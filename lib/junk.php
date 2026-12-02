@@ -453,16 +453,18 @@ function junk_whitelist_del($path) {
 // ---- данные для экрана ----
 
 function junk_view() {
-    $out = ['kpi' => ['n' => 0, 'cut' => 0, 'dry' => 0, 'peak' => 0, 'ips' => 0, 'top' => ''], 'hours' => [], 'log' => [], 'paths' => [], 'ips' => [], 'rules' => []];
+    $out = ['kpi' => ['n' => 0, 'cut' => 0, 'dry' => 0, 'peak' => 0, 'ips' => 0, 'top' => '', 'prev' => null], 'hours' => [], 'log' => [], 'paths' => [], 'ips' => [], 'rules' => []];
     $now = time();
     $h0 = intdiv($now, 3600) * 3600 - 23 * 3600;
     $byh = [];
+    $since = 0;
     $ok = junk_ensure();
     if ($ok) {
         try {
             $st = db()->prepare('SELECT h, n, cut, dry FROM junk_hour WHERE h >= ?');
-            $st->execute([$h0]);
+            $st->execute([$h0 - 24 * 3600]);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $byh[(int) $r['h']] = $r;
+            $since = (int) db()->query('SELECT MIN(h) FROM junk_hour')->fetchColumn();
         } catch (Throwable $e) {}
     }
     for ($i = 0; $i < 24; $i++) {
@@ -473,6 +475,17 @@ function junk_view() {
         $out['kpi']['cut'] += (int) $r['cut'];
         $out['kpi']['dry'] += (int) $r['dry'];
         $out['kpi']['peak'] = max($out['kpi']['peak'], (int) $r['n']);
+    }
+    // Прошлое окно той же длины, что текущее (23 часа и часть текущего), иначе в начале часа сравнение занижено.
+    $f = ($now - ($h0 + 23 * 3600)) / 3600;
+    if ($since > 0 && $since <= $h0 - 24 * 3600) {
+        $pn = 0.0; $pc = 0.0;
+        for ($i = -24; $i < 0; $i++) {
+            $r = $byh[$h0 + $i * 3600] ?? ['n' => 0, 'cut' => 0];
+            $k = $i === -24 ? $f : 1;
+            $pn += (int) $r['n'] * $k; $pc += (int) $r['cut'] * $k;
+        }
+        $out['kpi']['prev'] = ['n' => (int) round($pn), 'cut' => (int) round($pc)];
     }
     if (!$ok) return $out;
     $p = db();
