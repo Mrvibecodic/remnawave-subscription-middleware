@@ -207,6 +207,11 @@ t_ok('экран: рост к прошлым суткам — красная с�
 db()->exec('DELETE FROM junk_hour WHERE h = ' . ($h0 - 5 * 3600));
 [, , $p0] = t_http('GET', $mw . '/admin/index.php?tab=reqlog&view=junk', [], null, $jar);
 t_ok('экран: за прошлые сутки ноль — стрелка вверх без процента', preg_match('~<span class="jk-tr up ico" data-tip="Было за прошлые 24 часа: 0"><svg[^>]*>.*?</svg></span>~', $p0) === 1);
+$k = junk_view()['kpi'];
+db()->exec('INSERT INTO junk_hour (h, n, cut, dry) VALUES (' . ($h0 - 5 * 3600) . ', ' . (int) $k['n'] . ', ' . (int) $k['cut'] . ', 0)');
+[, , $p0] = t_http('GET', $mw . '/admin/index.php?tab=reqlog&view=junk', [], null, $jar);
+t_ok('экран: столько же, сколько в прошлые сутки — серая стрелка и 0%', substr_count($p0, '<span class="jk-tr eq" data-tip="Было за прошлые 24 часа: ') === 3 && strpos($p0, 'jk-tr up') === false && strpos($p0, '</svg>0%</span>') !== false);
+db()->exec('DELETE FROM junk_hour WHERE h = ' . ($h0 - 5 * 3600));
 t_ok('экран: нет блокировки по IP', strpos($p, 'Заблокировать') === false && strpos($p, 'Автоблок') === false && strpos($p, 'data-t="ip"') === false);
 preg_match('~name="csrf" value="([0-9a-f]+)"~', $p, $m);
 $post = static function (array $f) use ($mw, $jar, $m) { return t_http('POST', $mw . '/admin/index.php', ['content-type' => 'application/x-www-form-urlencoded'], http_build_query(['csrf' => $m[1]] + $f), $jar); };
