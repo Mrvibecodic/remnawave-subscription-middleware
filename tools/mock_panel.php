@@ -115,6 +115,8 @@ if ($path === '/api/users') {
 }
 
 if (preg_match('~^/api/users/by-username/([^/]+)$~', $path, $m)) {
+    // un_fail: true — поиск по имени отвечает 502, остальные адреса работают.
+    if (!empty($state['un_fail'])) { mp_json(502, ['message' => 'Bad Gateway']); exit; }
     $name = rawurldecode($m[1]);
     foreach (array_keys($users) as $i => $short) {
         if ((string) (($users[$short]['username'] ?? null) ?? ('user' . $i)) === $name) { mp_json(200, ['response' => mp_user($short, (array) $users[$short], (int) $i)]); exit; }

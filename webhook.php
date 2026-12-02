@@ -145,6 +145,7 @@ if ($short_uuid !== '') {
         delete_override('shortuuid', $short_uuid, 'webhook');
         grace_cleanup($short_uuid);
         fc_del($short_uuid);
+        addsub_swap_drop($short_uuid);
         wglease_purge_user($short_uuid);
         if (function_exists('hostov_purge_user')) hostov_purge_user($short_uuid);
         if (function_exists('chan_index_drop')) {

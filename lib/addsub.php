@@ -78,6 +78,7 @@ function addsub_map_set($short, $url, $note = '') {
     $short = trim((string) $short); $url = trim((string) $url);
     if ($short === '' || $url === '' || !($p = db())) return false;
     addsub_ensure();
+    $was = addsub_map_get($short);
     try {
         if (db_driver() === 'mysql') {
             $st = $p->prepare('INSERT INTO addsub_map (main_short, add_url, note) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE add_url = VALUES(add_url), note = VALUES(note)');
@@ -86,6 +87,7 @@ function addsub_map_set($short, $url, $note = '') {
         }
         $ok = $st->execute([$short, $url, ($note !== '' ? mb_substr((string) $note, 0, 191) : null)]);
         addsub_cache_drop($short);
+        if ($ok && $was !== $url) addsub_swap_drop($short);
         return $ok;
     } catch (Throwable $e) { error_log('submw addsub map_set: ' . $e->getMessage()); return false; }
 }
@@ -94,7 +96,7 @@ function addsub_map_del($short) {
     $short = trim((string) $short);
     if ($short === '' || !($p = db())) return false;
     addsub_ensure();
-    try { $p->prepare('DELETE FROM addsub_map WHERE main_short = ?')->execute([$short]); addsub_cache_drop($short); return true; }
+    try { $p->prepare('DELETE FROM addsub_map WHERE main_short = ?')->execute([$short]); addsub_cache_drop($short); addsub_swap_drop($short); return true; }
     catch (Throwable $e) { return false; }
 }
 
@@ -269,11 +271,21 @@ function addsub_resolve($short) {
     if ($suf !== '' && substr($uname, -strlen($suf)) === $suf) { addsub_cache_put($short, null); return null; }
 
     if (function_exists('apistat_expect')) apistat_expect(404);
-    $userB = remnawave_get_user_by_username($uname . $suf, $err);
-    if (!is_array($userB)) { addsub_cache_put($short, null); return null; }
+    $codeB = 0;
+    $userB = remnawave_get_user_by_username($uname . $suf, $err, $codeB);
+    // Второй нет или она отключена — запомненное «Резервом» стираем; ошибка панели его не трогает.
+    if (!is_array($userB)) {
+        addsub_cache_put($short, null);
+        if ($codeB === 404 || ($err === '' && $codeB >= 200 && $codeB < 300)) addsub_swap_drop($short);
+        return null;
+    }
 
     $status = strtoupper((string) ($userB['status'] ?? ''));
-    if ($status === 'DISABLED' || $status === 'EXPIRED') { addsub_cache_put($short, null); return null; }
+    if ($status === 'DISABLED' || $status === 'EXPIRED') {
+        addsub_cache_put($short, null);
+        if ($status === 'DISABLED') addsub_swap_drop($short);
+        return null;
+    }
 
     $shortB = (string) ($userB['shortUuid'] ?? '');
     if ($shortB === '') { addsub_cache_put($short, null); return null; }
@@ -749,6 +761,9 @@ function addsub_swap_save($short, array $map, array $old) {
     ksort($map); ksort($old);
     $enc = json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($enc === false || $enc === json_encode($old, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) return;
+    // Параллельный запрос уже признал вторую отсутствующей и стёр запомненное — не возвращать его.
+    $c = addsub_cache_get($short);
+    if ($c['hit'] && $c['url'] === null) return;
     addsub_swap_ensure();
     try {
         if (db_driver() === 'mysql') {
@@ -758,6 +773,14 @@ function addsub_swap_save($short, array $map, array $old) {
         }
         $st->execute([$short, $enc, time()]);
     } catch (Throwable $e) { error_log('submw addsub swap save: ' . $e->getMessage()); }
+}
+
+function addsub_swap_drop($short) {
+    $short = trim((string) $short);
+    if ($short === '' || !($p = db())) return;
+    addsub_swap_ensure();
+    try { $p->prepare('DELETE FROM addsub_swap WHERE main_short = ?')->execute([$short]); }
+    catch (Throwable $e) { error_log('submw addsub swap drop: ' . $e->getMessage()); }
 }
 
 function addsub_swap_is_label_addr($addr) {
