@@ -692,19 +692,20 @@ function remnawave_get_user_by_short($shortUuid, &$error = '', &$http_code = 0) 
     return $u;
 }
 
-function remnawave_get_user_by_username($username, &$error = '') {
-    $error = '';
+function remnawave_get_user_by_username($username, &$error = '', &$http_code = 0) {
+    $error = ''; $http_code = 0;
     $username = (string) $username;
     if ($username === '') { $error = 'Пустой username'; return null; }
     $k = 'un:' . $username;
-    if (($m = rw_user_memo($k)) !== null) { $error = $m['e']; return $m['u']; }
+    if (($m = rw_user_memo($k)) !== null) { $error = $m['e']; $http_code = $m['c']; return $m['u']; }
     [$ok, $code, $data, $e] = remnawave_api_request('GET', '/api/users/by-username/' . rawurlencode($username));
-    if (!$ok) { $error = $e ?: ('HTTP ' . $code); rw_user_memo($k, ['u' => null, 'e' => $error, 'c' => (int) $code]); return null; }
+    $http_code = (int) $code;
+    if (!$ok) { $error = $e ?: ('HTTP ' . $code); rw_user_memo($k, ['u' => null, 'e' => $error, 'c' => $http_code]); return null; }
     $resp = $data['response'] ?? $data;
     if (is_array($resp) && isset($resp['users']) && is_array($resp['users'])) $resp = $resp['users'][0] ?? null;
     elseif (is_array($resp) && isset($resp[0]) && is_array($resp[0])) $resp = $resp[0];
     $u = is_array($resp) ? $resp : null;
-    rw_user_memo($k, ['u' => $u, 'e' => '', 'c' => (int) $code]);
+    rw_user_memo($k, ['u' => $u, 'e' => '', 'c' => $http_code]);
     return $u;
 }
 
