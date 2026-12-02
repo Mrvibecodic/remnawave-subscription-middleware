@@ -3,6 +3,14 @@ $jk      = is_array($jk ?? null) ? $jk : junk_view();
 $jk_k    = $jk['kpi'];
 $jk_resp = junk_resps();
 $jk_pass = max(0, $jk_k['n'] - $jk_k['cut']);
+$jk_prev = $jk_k['prev'];
+$jk_tr   = static function ($cur, $prev) {
+    if ($prev === null || $prev <= 0) return '';
+    $pct = (int) round(abs($cur - $prev) * 100 / $prev);
+    if ($pct === 0) return '';
+    $up = $cur > $prev;
+    return ' <span class="jk-tr ' . ($up ? 'up' : 'down') . '" data-tip="Было за прошлые 24 часа: ' . number_format($prev, 0, '', ' ') . '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' . ($up ? '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>' : '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>') . '</svg>' . $pct . '%</span>';
+};
 $jk_max  = 1;
 foreach ($jk['hours'] as $jh) $jk_max = max($jk_max, $jh['n']);
 $jk_sets = ['paths' => junk_set_row('paths'), 'bots' => junk_set_row('bots')];
@@ -31,6 +39,9 @@ $jk_state = static function ($r, $cut_word) {
     .rl-kpi .v{font-size:1.55rem;font-weight:700;color:var(--text-strong);line-height:1.2;font-variant-numeric:tabular-nums}
     .rl-kpi .v small{font-size:.95rem;font-weight:500;color:var(--muted)}
     .rl-kpi .d{font-size:.76rem;color:var(--muted);margin-top:auto}
+    .jk-tr{display:inline-flex;align-items:center;gap:.15rem;font-size:.76rem;font-weight:600;line-height:1;padding:.2rem .45rem .2rem .35rem;border-radius:999px;vertical-align:middle;white-space:nowrap}
+    .jk-tr.up{color:var(--c-bad-fg);background:var(--c-bad-bg)}
+    .jk-tr.down{color:var(--c-ok-fg);background:var(--c-ok-bg)}
     @media(max-width:1100px){.rl-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:340px){.rl-kpis{grid-template-columns:1fr}}
     .jk-spark{display:flex;align-items:flex-end;gap:3px;height:56px}
@@ -120,9 +131,9 @@ $jk_state = static function ($r, $cut_word) {
             </div>
         </div>
         <div class="rl-kpis" style="margin-top:1rem">
-            <div class="rl-kpi"><span class="k">Мусорных запросов</span><span class="v"><?= number_format($jk_k['n'], 0, '', ' ') ?></span><span class="d">в час до <?= number_format($jk_k['peak'], 0, '', ' ') ?></span></div>
-            <div class="rl-kpi"><span class="k">Отрезано правилами</span><span class="v"><?= number_format($jk_k['cut'], 0, '', ' ') ?><?php if ($jk_k['n'] > 0): ?> <small><?= (int) round($jk_k['cut'] * 100 / $jk_k['n']) ?>%</small><?php endif; ?></span><span class="d">панель не трогали</span></div>
-            <div class="rl-kpi"><span class="k">Ушло в панель</span><span class="v"><?= number_format($jk_pass, 0, '', ' ') ?></span><span class="d"><?= $jk_k['dry'] > 0 ? 'ещё ' . number_format($jk_k['dry'], 0, '', ' ') . ' отрезал бы режим «только считать»' : 'прошли без правил' ?></span></div>
+            <div class="rl-kpi"><span class="k">Мусорных запросов</span><span class="v"><?= number_format($jk_k['n'], 0, '', ' ') ?><?= $jk_tr($jk_k['n'], $jk_prev['n'] ?? null) ?></span><span class="d">в час до <?= number_format($jk_k['peak'], 0, '', ' ') ?></span></div>
+            <div class="rl-kpi"><span class="k">Отрезано правилами</span><span class="v"><?= number_format($jk_k['cut'], 0, '', ' ') ?><?php if ($jk_k['n'] > 0): ?> <small><?= (int) round($jk_k['cut'] * 100 / $jk_k['n']) ?>%</small><?php endif; ?><?= $jk_tr($jk_k['cut'], $jk_prev['cut'] ?? null) ?></span><span class="d">панель не трогали</span></div>
+            <div class="rl-kpi"><span class="k">Ушло в панель</span><span class="v"><?= number_format($jk_pass, 0, '', ' ') ?><?= $jk_tr($jk_pass, $jk_prev ? max(0, $jk_prev['n'] - $jk_prev['cut']) : null) ?></span><span class="d"><?= $jk_k['dry'] > 0 ? 'ещё ' . number_format($jk_k['dry'], 0, '', ' ') . ' отрезал бы режим «только считать»' : 'прошли без правил' ?></span></div>
             <div class="rl-kpi"><span class="k">Уникальных IP</span><span class="v"><?= number_format($jk_k['ips'], 0, '', ' ') ?></span><span class="d"><?= $jk_k['top'] !== '' ? 'больше всех: ' . h($jk_k['top']) : '—' ?></span></div>
         </div>
         <div class="jk-spark" id="jkSpark">

@@ -190,12 +190,18 @@ $ip = db()->query("SELECT * FROM junk_ip WHERE ip = '45.155.205.233'")->fetch(PD
 t_ok('сводка по IP: запросы и разные пути', (int) $ip['hits'] >= 4 && (int) $ip['paths'] >= 3);
 $v = junk_view();
 t_ok('экран: сводка за сутки', $v['kpi']['n'] >= 9 && $v['kpi']['cut'] >= 4 && $v['kpi']['ips'] >= 3 && count($v['hours']) === 24);
+t_ok('экран: без статистики за прошлые сутки сравнения нет', $v['kpi']['prev'] === null);
+$h0 = intdiv(time(), 3600) * 3600 - 23 * 3600;
+db()->exec('INSERT INTO junk_hour (h, n, cut, dry) VALUES (' . ($h0 - 24 * 3600) . ', 0, 0, 0), (' . ($h0 - 5 * 3600) . ', 2, 1, 0), (' . ($h0 - 25 * 3600) . ', 50, 50, 0)');
+$v = junk_view();
+t_eq('экран: прошлые сутки той же длины, старше не берутся', $v['kpi']['prev'], ['n' => 2, 'cut' => 1]);
 
 // Экран в админке.
 $jar = t_admin_login($mw);
 [$c, , $p] = t_http('GET', $mw . '/admin/index.php?tab=reqlog&view=junk', [], null, $jar);
 t_ok('экран «Мусор» открывается', $c === 200 && strpos($p, 'id="jkReq"') !== false && strpos($p, '</html>') !== false, 'код ' . $c);
 t_ok('экран: строки запросов, путей и IP', strpos($p, '<code class="ip">45.155.205.233</code>') !== false && strpos($p, '<code>/backup.sql</code>') !== false);
+t_ok('экран: рост к прошлым суткам — красная стрелка вверх', strpos($p, '<span class="jk-tr up" data-tip="Было за прошлые 24 часа: 2">') !== false);
 t_ok('экран: нет блокировки по IP', strpos($p, 'Заблокировать') === false && strpos($p, 'Автоблок') === false && strpos($p, 'data-t="ip"') === false);
 preg_match('~name="csrf" value="([0-9a-f]+)"~', $p, $m);
 $post = static function (array $f) use ($mw, $jar, $m) { return t_http('POST', $mw . '/admin/index.php', ['content-type' => 'application/x-www-form-urlencoded'], http_build_query(['csrf' => $m[1]] + $f), $jar); };
