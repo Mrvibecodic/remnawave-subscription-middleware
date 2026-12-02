@@ -5,11 +5,11 @@ $jk_resp = junk_resps();
 $jk_pass = max(0, $jk_k['n'] - $jk_k['cut']);
 $jk_prev = $jk_k['prev'];
 $jk_tr   = static function ($cur, $prev) {
-    if ($prev === null || $prev <= 0) return '';
-    $pct = (int) round(abs($cur - $prev) * 100 / $prev);
+    if ($prev === null || ($prev <= 0 && $cur <= 0)) return '';
+    $pct = $prev > 0 ? (int) round(abs($cur - $prev) * 100 / $prev) : -1;
     if ($pct === 0) return '';
     $up = $cur > $prev;
-    return ' <span class="jk-tr ' . ($up ? 'up' : 'down') . '" data-tip="Было за прошлые 24 часа: ' . number_format($prev, 0, '', ' ') . '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' . ($up ? '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>' : '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>') . '</svg>' . $pct . '%</span>';
+    return ' <span class="jk-tr ' . ($up ? 'up' : 'down') . ($pct > 0 ? '' : ' ico') . '" data-tip="Было за прошлые 24 часа: ' . number_format($prev, 0, '', ' ') . '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' . ($up ? '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>' : '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>') . '</svg>' . ($pct > 0 ? $pct . '%' : '') . '</span>';
 };
 $jk_max  = 1;
 foreach ($jk['hours'] as $jh) $jk_max = max($jk_max, $jh['n']);
@@ -40,6 +40,7 @@ $jk_state = static function ($r, $cut_word) {
     .rl-kpi .v small{font-size:.95rem;font-weight:500;color:var(--muted)}
     .rl-kpi .d{font-size:.76rem;color:var(--muted);margin-top:auto}
     .jk-tr{display:inline-flex;align-items:center;gap:.15rem;font-size:.76rem;font-weight:600;line-height:1;padding:.2rem .45rem .2rem .35rem;border-radius:999px;vertical-align:middle;white-space:nowrap}
+    .jk-tr.ico{padding:.2rem .35rem}
     .jk-tr.up{color:var(--c-bad-fg);background:var(--c-bad-bg)}
     .jk-tr.down{color:var(--c-ok-fg);background:var(--c-ok-bg)}
     @media(max-width:1100px){.rl-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

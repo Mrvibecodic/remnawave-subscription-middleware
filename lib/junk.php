@@ -70,6 +70,7 @@ function junk_ensure() {
     if (setting('junk_tables', '') === '2') return $ok = true;
     try {
         foreach (junk_ddl(db_driver()) as $sql) $p->exec($sql);
+        if (setting('junk_since', '') === '') set_setting('junk_since', (string) time());
         set_setting('junk_tables', '2');
         $ok = true;
     } catch (Throwable $e) { error_log('submw junk tables: ' . $e->getMessage()); $ok = false; }
@@ -416,6 +417,7 @@ function junk_clear_stats() {
     foreach (['junk_log', 'junk_hits', 'junk_ip', 'junk_pair', 'junk_hour'] as $t) {
         try { db()->exec('DELETE FROM ' . $t); } catch (Throwable $e) {}
     }
+    set_setting('junk_since', (string) time());
 }
 
 // Прежние index.php и admin/index.php в окне пофайлового обновления зовут старые имена.
@@ -457,14 +459,12 @@ function junk_view() {
     $now = time();
     $h0 = intdiv($now, 3600) * 3600 - 23 * 3600;
     $byh = [];
-    $since = 0;
     $ok = junk_ensure();
     if ($ok) {
         try {
             $st = db()->prepare('SELECT h, n, cut, dry FROM junk_hour WHERE h >= ?');
             $st->execute([$h0 - 24 * 3600]);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) $byh[(int) $r['h']] = $r;
-            $since = (int) db()->query('SELECT MIN(h) FROM junk_hour')->fetchColumn();
         } catch (Throwable $e) {}
     }
     for ($i = 0; $i < 24; $i++) {
@@ -477,8 +477,9 @@ function junk_view() {
         $out['kpi']['peak'] = max($out['kpi']['peak'], (int) $r['n']);
     }
     // Прошлое окно той же длины, что текущее (23 часа и часть текущего), иначе в начале часа сравнение занижено.
+    // Часы без мусора в junk_hour не пишутся, поэтому начало сбора — отдельной отметкой (ставится при создании таблиц и очистке; на установках до неё история полная).
     $f = ($now - ($h0 + 23 * 3600)) / 3600;
-    if ($since > 0 && $since <= $h0 - 24 * 3600) {
+    if ($ok && (int) setting('junk_since', '0') <= 2 * $h0 - $now) {
         $pn = 0.0; $pc = 0.0;
         for ($i = -24; $i < 0; $i++) {
             $r = $byh[$h0 + $i * 3600] ?? ['n' => 0, 'cut' => 0];
