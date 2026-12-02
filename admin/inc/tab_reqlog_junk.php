@@ -50,6 +50,7 @@ $jk_state = static function ($r, $cut_word) {
     .jk-search svg{position:absolute;left:.65rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
     .jk-wrap{border:1px solid var(--line);border-radius:12px;overflow-x:auto;overflow-y:hidden}
     .jk-tbl{min-width:62rem;border-collapse:separate;font-size:.86rem;width:100%}
+    .jk-tbl.jk-req{min-width:66rem}
     .jk-tbl th{background:var(--bg2);font-size:.71rem;padding:.6rem .75rem;box-shadow:inset 0 -1px 0 var(--line);white-space:nowrap;text-align:left}
     .jk-tbl td{padding:.5rem .75rem;box-shadow:inset 0 -1px 0 var(--line);vertical-align:middle}
     .jk-tbl tr:last-child td{box-shadow:none}
@@ -146,8 +147,8 @@ $jk_state = static function ($r, $cut_word) {
                 <div class="pgr" id="jkReqPg"></div>
             </div>
             <div class="jk-wrap">
-                <table class="jk-tbl tcards">
-                    <thead><tr><th style="width:8rem">Время</th><th style="width:9rem">IP</th><th>Путь</th><th>User-Agent</th><th style="width:12rem">Ответ</th><th style="width:5rem"></th></tr></thead>
+                <table class="jk-tbl jk-req tcards">
+                    <thead><tr><th style="width:6rem">Дата</th><th style="width:6rem">Время</th><th style="width:9rem">IP</th><th>Путь</th><th>User-Agent</th><th style="width:12rem">Ответ</th><th style="width:5rem"></th></tr></thead>
                     <tbody id="jkReq">
                     <?php foreach ($jk['log'] as $r):
                         $rk = (string) $r['kind'];
@@ -156,9 +157,9 @@ $jk_state = static function ($r, $cut_word) {
                         elseif ($rk === 'dry') $tag = '<span class="tag jk-dry" data-tip="Правило в режиме «только считать»">отрезал бы · ' . $rs . '</span><span class="jk-rule">' . h($r['rule']) . '</span>';
                         else $tag = '<span class="tag jk-pass">в панель · ' . ((int) $r['code'] ? (int) $r['code'] : 'нет ответа') . '</span>';
                     ?>
-                    <tr data-k="<?= h($rk) ?>" data-q="<?= h(mb_strtolower($r['ip'] . ' /' . $r['path'] . ' ' . $r['ua'])) ?>"><td class="ts" data-label="Время"><span class="jk-t" data-ts="<?= (int) $r['ts'] ?>" data-f="t"><?= h(date('H:i:s', (int) $r['ts'])) ?></span></td><td data-label="IP"><code class="ip"><?= h($r['ip']) ?></code></td><td data-label="Путь" data-wide><code>/<?= h($r['path']) ?></code></td><td data-label="User-Agent" data-wide><span class="jk-ua" data-tip="<?= h($r['ua']) ?>"><?= $r['ua'] !== '' ? h($r['ua']) : '—' ?></span></td><td data-label="Ответ" data-wide><?= $tag ?></td><td data-acts><div class="jk-act"><button class="jk-ib" type="button" data-new="path" data-v="<?= h($r['path']) ?>" data-tip="Правило на путь"><?= $jk_ico['rule'] ?></button><?php if ($r['ua'] !== ''): ?><button class="jk-ib" type="button" data-new="ua" data-v="<?= h(mb_substr($r['ua'], 0, 191)) ?>" data-tip="Правило на User-Agent"><?= $jk_ico['ua'] ?></button><?php endif; ?></div></td></tr>
+                    <tr data-k="<?= h($rk) ?>" data-q="<?= h(mb_strtolower($r['ip'] . ' /' . $r['path'] . ' ' . $r['ua'])) ?>"><td class="ts" data-label="Дата"><span class="jk-t" data-ts="<?= (int) $r['ts'] ?>" data-f="d"><?= h(date('d.m', (int) $r['ts'])) ?></span></td><td class="ts" data-label="Время"><span class="jk-t" data-ts="<?= (int) $r['ts'] ?>" data-f="t"><?= h(date('H:i:s', (int) $r['ts'])) ?></span></td><td data-label="IP"><code class="ip"><?= h($r['ip']) ?></code></td><td data-label="Путь" data-wide><code>/<?= h($r['path']) ?></code></td><td data-label="User-Agent" data-wide><span class="jk-ua" data-tip="<?= h($r['ua']) ?>"><?= $r['ua'] !== '' ? h($r['ua']) : '—' ?></span></td><td data-label="Ответ" data-wide><?= $tag ?></td><td data-acts><div class="jk-act"><button class="jk-ib" type="button" data-new="path" data-v="<?= h($r['path']) ?>" data-tip="Правило на путь"><?= $jk_ico['rule'] ?></button><?php if ($r['ua'] !== ''): ?><button class="jk-ib" type="button" data-new="ua" data-v="<?= h(mb_substr($r['ua'], 0, 191)) ?>" data-tip="Правило на User-Agent"><?= $jk_ico['ua'] ?></button><?php endif; ?></div></td></tr>
                     <?php endforeach; ?>
-                    <?php if (!$jk['log']): ?><tr class="jk-empty"><td colspan="6">Пока пусто — мусор до прослойки не доходил</td></tr><?php endif; ?>
+                    <?php if (!$jk['log']): ?><tr class="jk-empty"><td colspan="7">Пока пусто — мусор до прослойки не доходил</td></tr><?php endif; ?>
                     </tbody>
                 </table>
             </div>
@@ -311,8 +312,10 @@ $jk_state = static function ($r, $cut_word) {
     document.querySelectorAll('.jk-t[data-ts]').forEach(function(el){
         var d=new Date(parseInt(el.dataset.ts,10)*1000);if(isNaN(d.getTime()))return;
         var hm=p2(d.getHours())+':'+p2(d.getMinutes());
+        var dm=d.toDateString()===today.toDateString()?'сегодня':p2(d.getDate())+'.'+p2(d.getMonth()+1);
         if(el.dataset.f==='t'){el.textContent=hm+':'+p2(d.getSeconds());return;}
-        el.textContent=(d.toDateString()===today.toDateString()?'сегодня ':p2(d.getDate())+'.'+p2(d.getMonth()+1)+' ')+hm;
+        if(el.dataset.f==='d'){el.textContent=dm;return;}
+        el.textContent=dm+' '+hm;
     });
     document.querySelectorAll('#jkSpark i').forEach(function(el){
         var d=new Date(parseInt(el.dataset.h,10)*1000);
