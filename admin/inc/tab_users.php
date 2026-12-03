@@ -212,7 +212,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
 @media(min-width:1101px){.ux-tbl.hide-id .c-id,.ux-tbl.hide-st .c-st,.ux-tbl.hide-tr .c-tr,.ux-tbl.hide-ex .c-ex,.ux-tbl.hide-sq .c-sq,.ux-tbl.hide-on .c-on{display:none}}
 .ux-ov{position:fixed;inset:0;z-index:95;background:rgba(2,6,23,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .16s}
 .ux-ov.open{opacity:1;pointer-events:auto}
-.ux-dr{position:absolute;top:0;right:0;bottom:0;width:min(760px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;transform:translateX(24px);transition:transform .18s ease-out;border-radius:var(--radius) 0 0 var(--radius)}
+.ux-dr{position:absolute;top:0;right:0;bottom:0;width:min(100vw,max(760px,64vw));background:var(--card);border-left:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;transform:translateX(24px);transition:transform .18s ease-out;border-radius:var(--radius) 0 0 var(--radius)}
 .ux-ov.open .ux-dr{transform:none}
 .ux-dh{padding:1rem 1.2rem .8rem;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:.7rem}
 .ux-dh .r1{display:flex;align-items:flex-start;gap:.8rem}
