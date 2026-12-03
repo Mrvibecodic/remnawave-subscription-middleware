@@ -250,7 +250,7 @@ html{scrollbar-gutter:stable}
 .ux-dr .ux-tabs button.on{color:var(--accent-text);border-bottom-color:var(--accent)}
 .ux-dr .ux-tabs button:disabled{opacity:.45;cursor:not-allowed}
 .ux-tabs .n{font-size:.7rem;background:var(--hover);color:var(--muted);border-radius:999px;padding:.02rem .4rem;font-weight:700}
-.ux-db{flex:1;overflow:auto;padding:1rem 1.2rem 1.4rem}
+.ux-db{flex:1;overflow:auto;scrollbar-gutter:stable;padding:1rem 1.2rem 1.4rem}
 .ux-df{border-top:1px solid var(--line);padding:.75rem 1.2rem;display:flex;align-items:center;gap:.6rem;background:var(--card);border-radius:0 0 0 var(--radius)}
 .ux-df .sp{flex:1}
 .ux-df .chg{font-size:.82rem;color:var(--muted)}
@@ -1697,12 +1697,20 @@ function head(u){
   '<button type="button" class="ux-ib x" data-close aria-label="Закрыть">'+ico('x',18)+'</button></div></div>'+qkBar(u)+'</div>'+
   '<div class="ux-tabs" role="tablist">'+[['ov','Обзор'],['edit','Изменить'],['dev','Устройства'],['sess','Сессии'],['anom','Аномалии'],['usage','Трафик'],['hist','История']].filter(function(t){return ((t[0]!=='sess'&&t[0]!=='anom')||SESS)&&(t[0]!=='usage'||USG);}).map(function(t){var sf=t[0]==='anom'?sesFlag(u):null;return '<button type="button" role="tab" data-tab="'+t[0]+'" class="'+(CARD.tab===t[0]?'on':'')+'"'+(t[0]==='edit'&&!canW('users:update')?' disabled data-tip="'+esc(roTip('users:update'))+'"':'')+'>'+t[1]+(sf?'<span class="n '+(sf.lvl==='bad'?'b':'w')+'">'+sf.n+'</span>':'')+'</button>';}).join('')+'</div>';
 }
+// Карточка перерисовывается целиком: ряд вкладок сохраняет прокрутку, выбранная вкладка остаётся на виду.
+function tabsKeep(dr,sl){
+ var t=dr.querySelector('.ux-tabs'),b=t&&t.querySelector('button.on');if(!t)return;
+ t.scrollLeft=sl;if(!b)return;
+ var r=b.getBoundingClientRect(),q=t.getBoundingClientRect();
+ if(r.left<q.left)t.scrollLeft-=q.left-r.left+8;else if(r.right>q.right)t.scrollLeft+=r.right-q.right+8;
+}
 function drawCard(){
  if(!CARD)return;
  var dr=$('uxDr'),u=CARD.u;
+ var tb=dr.querySelector('.ux-tabs'),tsl=tb?tb.scrollLeft:0;
  dr.setAttribute('data-view',CARD.create?'create':CARD.tab);
  if(CARD.create){dr.innerHTML=CARD.done?createDone():formHtml(true);if(!CARD.done)bindForm(true);applyRo(dr);if(CARD.done)qrLib().then(function(){var b=$('uxOkQr');if(b&&CARD&&CARD.done)b.innerHTML=qrSvg(CARD.done.lk);},function(){});return;}
- if(CARD.tab==='edit'){dr.innerHTML=head(u)+formHtml(false);bindForm(false);applyRo(dr);return;}
+ if(CARD.tab==='edit'){dr.innerHTML=head(u)+formHtml(false);tabsKeep(dr,tsl);bindForm(false);applyRo(dr);return;}
  var h=head(u)+'<div class="ux-db">'+(CARD.err?'<div class="ux-warn">'+esc(CARD.err)+'</div>':'');
  if(CARD.tab==='ov')h+=ovHtml(u);
  else if(CARD.tab==='dev')h+=devHtml(u);
@@ -1710,7 +1718,7 @@ function drawCard(){
  else if(CARD.tab==='anom')h+=anomHtml(u);
  else if(CARD.tab==='usage')h+=usageHtml(u);
  else h+=histHtml(u);
- dr.innerHTML=h+'</div>';applyRo(dr);
+ dr.innerHTML=h+'</div>';tabsKeep(dr,tsl);applyRo(dr);
  if((CARD.tab==='dev'||CARD.tab==='ov')&&CARD.devs===null)loadDevs();
  if(CARD.tab==='ov'&&CARD.sess===null&&SESS&&SESS.on)loadSess();
  if(CARD.tab==='hist'&&CARD.hist===null)loadHist();
