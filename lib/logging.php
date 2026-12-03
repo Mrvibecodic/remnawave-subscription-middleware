@@ -310,21 +310,39 @@ function reqlog_fail_reason($curl_errno) {
 }
 
 function reqlog_today_stats() {
-    $out = ['today_users' => 0, 'today_devices' => 0, 'total_devices' => 0, 'label' => date('d.m.Y')];
+    $out = ['today_users' => 0, 'today_devices' => 0, 'total_devices' => 0, 'label' => date('d.m.Y'), 'prev_users' => null, 'prev_devices' => null];
     if (!($p = db())) return $out;
     ensure_reqlog_hwid();
+    $now      = time();
     $tzoff    = isset($_COOKIE['tzoff']) ? max(-720, min(840, (int) $_COOKIE['tzoff'])) * 60 : (int) date('Z');
-    $nowLocal = time() + $tzoff;
+    $nowLocal = $now + $tzoff;
     $dayStart = $nowLocal - ($nowLocal % 86400) - $tzoff;
     $out['label'] = gmdate('d.m.Y', $nowLocal);
+    $args = [$dayStart, $now - 86400, $dayStart - 86400];
+    $ep   = sql_epoch('ts');
     try {
-        $st = $p->prepare("SELECT COUNT(DISTINCT short_uuid) FROM request_log WHERE short_uuid IS NOT NULL AND is_app = 1 AND decision NOT IN ('browser', 'error') AND " . sql_epoch('ts') . " >= ?");
-        $st->execute([$dayStart]); $out['today_users'] = (int) $st->fetchColumn();
-        $st = $p->prepare("SELECT COUNT(DISTINCT hwid) FROM request_log WHERE hwid IS NOT NULL AND hwid <> '' AND " . sql_epoch('ts') . " >= ?");
-        $st->execute([$dayStart]); $out['today_devices'] = (int) $st->fetchColumn();
+        $st = $p->prepare("SELECT COUNT(DISTINCT CASE WHEN $ep >= ? THEN short_uuid END) AS c, COUNT(DISTINCT CASE WHEN $ep < ? THEN short_uuid END) AS w
+                           FROM request_log WHERE short_uuid IS NOT NULL AND is_app = 1 AND decision NOT IN ('browser', 'error') AND $ep >= ?");
+        $st->execute($args); $u = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+        $out['today_users'] = (int) ($u['c'] ?? 0);
+        $st = $p->prepare("SELECT COUNT(DISTINCT CASE WHEN $ep >= ? THEN hwid END) AS c, COUNT(DISTINCT CASE WHEN $ep < ? THEN hwid END) AS w
+                           FROM request_log WHERE hwid IS NOT NULL AND hwid <> '' AND $ep >= ?");
+        $st->execute($args); $d = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+        $out['today_devices'] = (int) ($d['c'] ?? 0);
         $out['total_devices'] = (int) $p->query("SELECT COUNT(DISTINCT hwid) FROM request_log WHERE hwid IS NOT NULL AND hwid <> ''")->fetchColumn();
+        if (reqlog_covers($dayStart - 86400)) {
+            $out['prev_users']   = (int) ($u['w'] ?? 0);
+            $out['prev_devices'] = (int) ($d['w'] ?? 0);
+        }
     } catch (Throwable $e) {}
     return $out;
+}
+
+// Строки удаляются только с самых старых (лимит хранения, очистка по сроку), поэтому первая строка — начало полной истории.
+function reqlog_covers($ts) {
+    if (!($p = db())) return false;
+    try { $first = $p->query('SELECT ' . sql_epoch('ts') . ' FROM request_log ORDER BY id LIMIT 1')->fetchColumn(); } catch (Throwable $e) { return false; }
+    return $first !== false && $first !== null && (int) $first <= (int) $ts;
 }
 
 function reqlog_day_start() {
@@ -381,14 +399,16 @@ function reqlog_fetch(array $f, array $name2short = [], $limit = 300) {
 }
 
 function reqlog_overview() {
-    $out = ['total' => 0, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0];
+    $out = ['total' => 0, 'prev_total' => null, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0];
     if (!($p = db())) return $out;
     ensure_reqlog_hwid();
     $from = time() - 86400;
     $ep   = sql_epoch('ts');
     try {
-        $st = $p->prepare("SELECT COUNT(*) FROM request_log WHERE decision <> 'browser' AND $ep >= ?");
-        $st->execute([$from]); $out['total'] = (int) $st->fetchColumn();
+        $st = $p->prepare("SELECT SUM(CASE WHEN $ep >= ? THEN 1 ELSE 0 END) AS c, SUM(CASE WHEN $ep < ? THEN 1 ELSE 0 END) AS w FROM request_log WHERE decision <> 'browser' AND $ep >= ?");
+        $st->execute([$from, $from, $from - 86400]); $r = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+        $out['total'] = (int) ($r['c'] ?? 0);
+        if (reqlog_covers($from - 86400)) $out['prev_total'] = (int) ($r['w'] ?? 0);
         $st = $p->prepare("SELECT COUNT(*) AS c, COUNT(DISTINCT short_uuid) AS u FROM request_log WHERE decision = 'blocked' AND $ep >= ?");
         $st->execute([$from]); $r = $st->fetch();
         $out['blocked'] = (int) ($r['c'] ?? 0); $out['blocked_users'] = (int) ($r['u'] ?? 0);

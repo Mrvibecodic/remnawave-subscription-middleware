@@ -130,10 +130,11 @@
         <a href="?tab=reqlog&amp;view=clients">Клиенты</a>
         <a href="?tab=reqlog&amp;view=junk">Мусор</a>
     </div>
+    <?php $rl_tr = rl_trend_set($rl_stats, $rl_over); ?>
     <div class="rl-kpis">
-        <div class="rl-kpi"><div class="k">Обновили подписку</div><div class="v"><span id="rlKpiUsers"><?= (int) $rl_today_users ?></span><small id="rlKpiUsersTot"><?= $rl_total_users ? ' / ' . (int) $rl_total_users : '' ?></small></div><div class="d">сегодня, <?= h($rl_today_label) ?></div></div>
-        <div class="rl-kpi"><div class="k">Устройств (HWID)</div><div class="v" id="rlKpiDev"><?= (int) $rl_today_devices ?></div><div class="d"><?= $rl_total_devices ? 'из ' . (int) $rl_total_devices . ' известных в логе' : 'за сегодня' ?></div></div>
-        <div class="rl-kpi"><div class="k">Запросов за сутки</div><div class="v" id="rlKpiTotal"><?= (int) $rl_over['total'] ?></div><div class="d" id="rlKpiPeak" data-ts="<?= (int) $rl_over['peak_h'] ?>" data-c="<?= (int) $rl_over['peak'] ?>"><?= $rl_over['peak'] ? 'пик в ' . h(date('H:i', (int) $rl_over['peak_h'])) . ' — ' . (int) $rl_over['peak'] . ' за час' : 'за последние 24 часа' ?></div></div>
+        <div class="rl-kpi"><div class="k">Обновили подписку</div><div class="v"><span id="rlKpiUsers"><?= (int) $rl_today_users ?></span><small id="rlKpiUsersTot"><?= $rl_total_users ? ' / ' . (int) $rl_total_users : '' ?></small><span id="rlTrUsers"><?= $rl_tr['users'] ?></span></div><div class="d">сегодня, <?= h($rl_today_label) ?></div></div>
+        <div class="rl-kpi"><div class="k">Устройств (HWID)</div><div class="v"><span id="rlKpiDev"><?= (int) $rl_today_devices ?></span><span id="rlTrDev"><?= $rl_tr['dev'] ?></span></div><div class="d"><?= $rl_total_devices ? 'из ' . (int) $rl_total_devices . ' известных в логе' : 'за сегодня' ?></div></div>
+        <div class="rl-kpi"><div class="k">Запросов за сутки</div><div class="v"><span id="rlKpiTotal"><?= (int) $rl_over['total'] ?></span><span id="rlTrTotal"><?= $rl_tr['total'] ?></span></div><div class="d" id="rlKpiPeak" data-ts="<?= (int) $rl_over['peak_h'] ?>" data-c="<?= (int) $rl_over['peak'] ?>"><?= $rl_over['peak'] ? 'пик в ' . h(date('H:i', (int) $rl_over['peak_h'])) . ' — ' . (int) $rl_over['peak'] . ' за час' : 'за последние 24 часа' ?></div></div>
         <div class="rl-kpi"><div class="k">Блокировок HWID</div><div class="v" id="rlKpiBlocked"><?= (int) $rl_over['blocked'] ?></div><div class="d<?= $rl_over['blocked_users'] ? ' alert' : '' ?>" id="rlKpiBlockedU"><?= $rl_over['blocked_users'] ? 'у ' . (int) $rl_over['blocked_users'] . ' пользователей' : 'за последние 24 часа' ?></div></div>
     </div>
 
@@ -365,6 +366,10 @@
                     kpi('rlKpiUsers', d.kpi.users); kpi('rlKpiDev', d.kpi.devices);
                     if(d.kpi.utotal) kpi('rlKpiUsersTot', ' / ' + d.kpi.utotal);
                     kpi('rlKpiTotal', d.kpi.total); kpi('rlKpiBlocked', d.kpi.blocked);
+                    if(d.trend) ['Users','Dev','Total'].forEach(function(k){
+                        var el = document.getElementById('rlTr' + k), v = d.trend[k.toLowerCase()];
+                        if(el && typeof v === 'string') el.innerHTML = v;
+                    });
                     var en = document.getElementById('rlErrN');
                     if(en && d.kpi.errors !== undefined && d.kpi.errors !== null){
                         var ec = parseInt(d.kpi.errors, 10) || 0;

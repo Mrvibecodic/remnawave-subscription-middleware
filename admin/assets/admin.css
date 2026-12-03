@@ -349,6 +349,11 @@
 .pgr-bot{margin-top:.85rem;display:flex;justify-content:center}
 html.lp tbody.lp-cap>tr:nth-child(n+51){display:none!important}
 html.lp .pgr-bot{min-height:36px}
+.kpi-tr{display:inline-flex;align-items:center;gap:.15rem;font-size:.76rem;font-weight:600;line-height:1;padding:.2rem .45rem .2rem .35rem;border-radius:999px;vertical-align:middle;white-space:nowrap}
+.kpi-tr.ico{padding:.2rem .35rem}
+.kpi-tr.good{color:var(--c-ok-fg);background:var(--c-ok-bg)}
+.kpi-tr.bad{color:var(--c-bad-fg);background:var(--c-bad-bg)}
+.kpi-tr.eq{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 @media(max-width:640px){.loghead-r{width:100%;justify-content:space-between}.pgr{flex:1 1 auto}}
     body{line-height:1.48}
     .rw-app{background:linear-gradient(180deg,var(--accent-light),transparent 260px),var(--bg)}

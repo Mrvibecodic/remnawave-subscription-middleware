@@ -18,6 +18,16 @@ if (is_installed() && app_only_closed()) {
 
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 
+function kpi_trend($cur, $prev, $tip, $up_good) {
+    if ($prev === null) return '';
+    $cur = (int) $cur; $prev = (int) $prev;
+    $pct = $prev > 0 ? (int) round(abs($cur - $prev) * 100 / $prev) : -1;
+    $dir = $pct === 0 || $cur === $prev ? 'eq' : ($cur > $prev ? 'up' : 'down');
+    $cls = $dir === 'eq' ? 'eq' : $dir . (($dir === 'up') === (bool) $up_good ? ' good' : ' bad');
+    $ico = ['up' => '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', 'down' => '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>', 'eq' => '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'][$dir];
+    return ' <span class="kpi-tr ' . $cls . ($pct < 0 ? ' ico' : '') . '" data-tip="' . h($tip . ': ' . number_format($prev, 0, '', ' ')) . '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' . $ico . '</svg>' . ($pct < 0 ? '' : $pct . '%') . '</span>';
+}
+
 if (!is_installed()) {
     require __DIR__ . '/inc/install.php';
     exit();
@@ -651,6 +661,7 @@ if (isset($_GET['ajax']) && is_auth()) {
                 'peak'    => (int) $ov['peak'],
                 'peak_h'  => (int) $ov['peak_h'],
             ],
+            'trend' => rl_trend_set($st, $ov),
         ], JSON_UNESCAPED_UNICODE);
         exit();
     }
@@ -2009,7 +2020,7 @@ $addsub_links = [];
 if ($tab === 'users' && $ux_view === '') { foreach (addsub_map_all() as $__r) $addsub_links[(string) $__r['main_short']] = (string) $__r['add_url']; }
 
 $reqlog = [];
-$rl_over = ['total' => 0, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0];
+$rl_over = ['total' => 0, 'prev_total' => null, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0];
 $rl_ctx  = [];
 $rl_f = reqlog_filters();
 if ($db_ok && $tab === 'reqlog' && $rl_view === '') {
@@ -2112,7 +2123,7 @@ if ($db_ok && $tab === 'fwdlog') {
 $chat_sessions = [];
 if ($db_ok && $tab === 'chat') { $chat_sessions = chat_sessions_list(100); }
 
-$rl_total_users = 0; $rl_today_users = 0; $rl_today_devices = 0; $rl_total_devices = 0; $rl_today_label = date('d.m.Y');
+$rl_total_users = 0; $rl_today_users = 0; $rl_today_devices = 0; $rl_total_devices = 0; $rl_today_label = date('d.m.Y'); $rl_stats = [];
 $junk_wl = []; $jk = null;
 $rl_outdated = 0;
 $cv_rows = []; $cv_builtin = []; $cv_groups = []; $cv_seen = []; $cv_checked = 0;
