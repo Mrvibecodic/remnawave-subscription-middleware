@@ -62,6 +62,41 @@ t_ok('сессия старше срока не попадает даже в 30 
 $d7 = cmap_build(cmap_period('7'));
 t_ok('за 7 дней — Анталья есть', in_array(['TR', 'Antalya'], $d7['R'], true));
 
+// Прошлые сутки для стрелок: boris (Свердловская) в обоих окнах, у anna вчера — только Алматы на первой ноде
+$put(1, $N1, '7.7.7.7', 'KZ', 9198, 'Kazakhtelecom', 'Almaty', $now - 150000, $now - 140000);
+$plog = $tt_pdo->prepare("INSERT INTO sess_poll (ts, eng, nodes, ok) VALUES (?, 'php', 2, ?)");
+$polls = static function (int $a, int $b, int $ok = 2) use ($plog) { for ($t = $a; $t <= $b; $t += 600) $plog->execute([$t, $ok]); };
+$hasP = static fn() => isset(cmap_build(cmap_period('1'))['P']);
+t_eq('журнала опросов нет — сравнения нет', $hasP(), false);
+$polls($now - 50 * 3600, $now);
+$dp = cmap_build(cmap_period('1'));
+$pr = static function (array $x) use ($dp) { $r = array_map(fn($i) => implode('|', $dp['P']['R'][$i]), $x[3]); sort($r); return [$x[0], $x[1], $x[2], $r]; };
+$ni = array_flip(array_column($dp['N'], 3));
+t_eq('прошлые сутки: клиенты, сумма IP, AS, регионы', $pr($dp['P']['a']), [2, 2, 2, ['KZ|Almaty', 'RU|Sverdlovsk Oblast']]);
+t_eq('прошлые сутки по нодам сводки', [count($dp['P']['n']), $pr($dp['P']['n'][$ni[$N1]]), $pr($dp['P']['n'][$ni[$N2]])], [2, [1, 1, 1, ['KZ|Almaty']], [1, 1, 1, ['RU|Sverdlovsk Oblast']]]);
+t_eq('за 7 дней — без сравнения', isset(cmap_build(cmap_period('7'))['P']), false);
+$tt_pdo->exec('DELETE FROM sess_poll WHERE ts BETWEEN ' . ($now - 30 * 3600) . ' AND ' . ($now - 28 * 3600));
+t_eq('перерыв в сборе дольше часа — сравнения нет', $hasP(), false);
+$polls($now - 30 * 3600, $now - 28 * 3600, 1);
+t_eq('не ответила одна из нод дольше часа — тоже перерыв', $hasP(), false);
+$tt_pdo->exec('DELETE FROM sess_poll WHERE ts BETWEEN ' . ($now - 30 * 3600) . ' AND ' . ($now - 28 * 3600));
+$polls($now - 30 * 3600 + 300, $now - 28 * 3600 + 300);
+t_eq('перерыв короче часа — сравнение есть', $hasP(), true);
+$tt_pdo->exec('DELETE FROM sess_poll WHERE ts > ' . ($now - 7200));
+t_eq('сбор остановлен — сравнения нет', $hasP(), false);
+$polls($now - 7200 + 300, $now);
+$tt_pdo->exec('DELETE FROM sess_poll WHERE ts < ' . ($now - 46 * 3600));
+t_eq('сбор моложе двух суток — сравнения нет', $hasP(), false);
+$polls($now - 50 * 3600, $now - 46 * 3600 - 600);
+t_eq('сбор снова обе сутки — сравнение есть', $hasP(), true);
+$tt_pdo->exec('ALTER TABLE sess_poll RENAME TO sess_poll_x');
+$elog = ini_set('error_log', $tt_root . '/data/expected-errors.log');
+$df = cmap_build(cmap_period('1'));
+ini_set('error_log', (string) $elog);
+t_eq('сбой прошлых суток — карта строится без стрелок', [count($df['U']), isset($df['P'])], [3, false]);
+$tt_pdo->exec('ALTER TABLE sess_poll_x RENAME TO sess_poll');
+$tt_pdo->exec("DELETE FROM conn_sess WHERE ip = '7.7.7.7'");
+
 // Кэш: повтор в пределах 15 минут — без запросов к панели и без пересчёта
 $tt_pdo->exec("DELETE FROM admin_cache WHERE k LIKE 'cmap%' OR k = 'pref_users'");
 unset($GLOBALS['submw_pusers_memo']);
@@ -139,6 +174,7 @@ $b0 = $usersCalls();
 [$code, , $page] = t_http('GET', $mw . '/admin/index.php?tab=users&view=map', [], null, $jar);
 t_eq('вкладка карты открывается', $code, 200);
 t_ok('сводка встроена в страницу', strpos($page, 'window.CMAP_CFG') !== false && strpos($page, 'assets/cis.js?v=') !== false);
+t_ok('в сводке за сутки — прошлые сутки и значки стрелок', strpos($page, '"P":{"R":') !== false && strpos($page, '"tr":{"up":') !== false);
 t_ok('сегмент «Список / Карта подключений»', strpos($page, 'view=map">Карта подключений</a>') !== false);
 t_eq('карта не тянет полный список пользователей из панели', $usersCalls() - $b0, 0);
 [$code, , $j] = t_http('GET', $mw . '/admin/index.php?ajax=cmap&p=7', [], null, $jar);

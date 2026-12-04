@@ -5,7 +5,7 @@ $cm_d = cmap_view(cmap_period((string) (cmap_presets()[0] ?? 1)), $cm_stale);
 $cm_has = is_array($cm_d) && !empty($cm_d['U']);
 $cm_keep = sess_keep_days();
 $cm_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
-$cm_cfg = ['on' => $cm_on, 'keep' => $cm_keep, 'presets' => cmap_presets(), 'ttl' => CMAP_TTL, 'd' => is_array($cm_d) ? ['stale' => $cm_stale] + $cm_d : null];
+$cm_cfg = ['on' => $cm_on, 'keep' => $cm_keep, 'presets' => cmap_presets(), 'ttl' => CMAP_TTL, 'tr' => KPI_TREND_ICO, 'd' => is_array($cm_d) ? ['stale' => $cm_stale] + $cm_d : null];
 // Большая сводка в HTML не встраивается — её приносит сжатый ajax из того же кэша.
 if ($cm_cfg['d'] !== null && strlen((string) json_encode($cm_cfg['d'], $cm_js)) > 200000) $cm_cfg['d'] = null;
 ?>
@@ -453,13 +453,26 @@ if ($cm_cfg['d'] !== null && strlen((string) json_encode($cm_cfg['d'], $cm_js)) 
             if (st.p === 'c') return tFmt(Math.max(st.f, minTs()), 'd') + ' – ' + tFmt(Math.min(st.t, nowS()), 'd');
             var d = +st.p; return d === 1 ? 'за 24 часа' : 'за ' + d + ' ' + plural(d, 'день', 'дня', 'дней');
         };
+        var was = function () {
+            var P = D.P, x = P ? (st.node >= 0 ? P.n[st.node] : P.a) : null, rg = {};
+            if (!x) return {};
+            x[3].forEach(function (i) { var id = regionOf(P.R[i][0], P.R[i][1]); if (id) rg[id] = 1; });
+            return {cl: x[0], ip: x[1], pv: x[2], rg: Object.keys(rg).length};
+        };
+        // Та же плашка, что kpi_trend() в admin/index.php; upGood не задан — рост и снижение серые.
+        var trend = function (cur, prev, upGood) {
+            if (prev == null) return '';
+            var pct = prev > 0 ? Math.round(Math.abs(cur - prev) * 100 / prev) : -1, dir = pct === 0 || cur === prev ? 'eq' : (cur > prev ? 'up' : 'down');
+            var cls = dir === 'eq' ? 'eq' : dir + (upGood == null ? ' neu' : ((dir === 'up') === upGood ? ' good' : ' bad'));
+            return ' <span class="kpi-tr ' + cls + (pct < 0 ? ' ico' : '') + '" data-tip="Было за прошлые 24 часа: ' + fmt(prev) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' + C.tr[dir] + '</svg>' + (pct < 0 ? '' : pct + '%') + '</span>';
+        };
         var kpis = function () {
-            var cl = AG.list.length, rgN = Object.keys(AG.RB).length, outN = Object.keys(AG.OUT).reduce(function (s, k) { return s + AG.OUT[k].n; }, 0), nn = Object.keys(AG.nodes).length;
+            var cl = AG.list.length, rgN = Object.keys(AG.RB).length, outN = Object.keys(AG.OUT).reduce(function (s, k) { return s + AG.OUT[k].n; }, 0), nn = Object.keys(AG.nodes).length, W = was();
             var K = [
-                ['Клиентов', fmt(cl), perText()],
-                ['IP-адресов', fmt(AG.ips), cl ? 'в среднем ' + (AG.ips / cl).toFixed(1).replace('.', ',') + ' на клиента' : '—'],
-                ['Регионов', fmt(rgN), AG.cc + ' ' + plural(AG.cc, 'страна', 'страны', 'стран') + (outN ? ', ' + outN + ' ' + plural(outN, 'клиент', 'клиента', 'клиентов') + ' вне СНГ' : '')],
-                ['Провайдеров', fmt(AG.prov), 'по номеру AS'],
+                ['Клиентов', fmt(cl) + trend(cl, W.cl, true), perText()],
+                ['IP-адресов', fmt(AG.ips) + trend(AG.ips, W.ip), cl ? 'в среднем ' + (AG.ips / cl).toFixed(1).replace('.', ',') + ' на клиента' : '—'],
+                ['Регионов', fmt(rgN) + trend(rgN, W.rg), AG.cc + ' ' + plural(AG.cc, 'страна', 'страны', 'стран') + (outN ? ', ' + outN + ' ' + plural(outN, 'клиент', 'клиента', 'клиентов') + ' вне СНГ' : '')],
+                ['Провайдеров', fmt(AG.prov) + trend(AG.prov, W.pv), 'по номеру AS'],
                 ['Нод', nn + (D.nk ? ' <span class="cm-of">из ' + D.nk + '</span>' : ''), st.node >= 0 ? 'фильтр: ' + esc(NODES[st.node].nm) : 'принимали подключения']
             ];
             $('cmKpi').innerHTML = K.map(function (x) { return '<div class="cm-kpi"><span class="k">' + x[0] + '</span><span class="v">' + x[1] + '</span><span class="d">' + x[2] + '</span></div>'; }).join('');
