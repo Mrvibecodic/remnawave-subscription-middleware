@@ -349,7 +349,7 @@ html.lp .pgr-bot{min-height:36px}
 .kpi-tr.ico{padding:.2rem .35rem}
 .kpi-tr.good{color:var(--c-ok-fg);background:var(--c-ok-bg)}
 .kpi-tr.bad{color:var(--c-bad-fg);background:var(--c-bad-bg)}
-.kpi-tr.eq{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.kpi-tr.eq,.kpi-tr.neu{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 @media(max-width:640px){.loghead-r{width:100%;justify-content:space-between}.pgr{flex:1 1 auto}}
     body{line-height:1.48}
     .rw-app{background:linear-gradient(180deg,var(--accent-light),transparent 260px),var(--bg)}

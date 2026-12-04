@@ -2,6 +2,7 @@
 
 const CMAP_TTL = 900;
 const CMAP_USER_ROWS = 3000;
+const CMAP_PREV_HOLE = 3600;
 
 function cmap_presets() {
     $keep = function_exists('sess_keep_days') ? sess_keep_days() : 30;
@@ -95,12 +96,59 @@ function cmap_build(array $per, $refreshNames = false) {
         error_log('submw cmap: ' . $e->getMessage());
         return null;
     }
+    $P = $per['p'] === '1' ? cmap_prev($p, $per, $Ni) : null;
     $names = $U ? cmap_names($refreshNames) : [];
     foreach ($U as $i => $u) {
         $nm = $names[(string) $u[0]] ?? null;
         if ($nm) { $U[$i][1] = $nm[0]; $U[$i][2] = $nm[1]; }
     }
-    return ['ts' => time(), 'nk' => count($known), 'p' => $per['p'], 'id' => $per['id'], 'from' => $from, 'to' => $to, 'U' => $U, 'R' => $R, 'N' => $N, 'G' => $G, 'A' => (object) $A];
+    return ['ts' => time(), 'nk' => count($known), 'p' => $per['p'], 'id' => $per['id'], 'from' => $from, 'to' => $to, 'U' => $U, 'R' => $R, 'N' => $N, 'G' => $G, 'A' => (object) $A] + ($P !== null ? ['P' => $P] : []);
+}
+
+// Прошлые сутки для стрелок: клиенты, сумма их IP, AS и регионы (cc|sub) — всего и по нодам сводки, как их считает карта.
+// Сравнение — только если полные опросы шли обе сутки без перерывов дольше CMAP_PREV_HOLE и идут сейчас: неполные сутки дали бы ложный рост или падение.
+function cmap_prev(PDO $p, array $per, array $Ni) {
+    $from = (int) $per['from'] - 86400;
+    $to = (int) $per['from'];
+    try {
+        $st = $p->prepare('SELECT ts FROM sess_poll WHERE ts >= ? AND nodes > 0 AND ok = nodes ORDER BY ts');
+        $st->execute([$from]);
+        $at = $from;
+        while (($t = $st->fetchColumn()) !== false) {
+            if ((int) $t - $at > CMAP_PREV_HOLE) { $st->closeCursor(); return null; }
+            $at = (int) $t;
+        }
+        if ((int) $per['to'] - $at > CMAP_PREV_HOLE) return null;
+        $ips = [];
+        $st = $p->prepare('SELECT uid, COUNT(DISTINCT ip) FROM conn_sess WHERE last_ts >= ? AND start_ts <= ? GROUP BY uid');
+        $st->execute([$from, $to]);
+        while ($r = $st->fetch(PDO::FETCH_NUM)) $ips[(int) $r[0]] = (int) $r[1];
+        $R = []; $Ri = []; $B = [];
+        $st = $p->prepare('SELECT uid, node, cc, sub, asn FROM conn_sess WHERE last_ts >= ? AND start_ts <= ? GROUP BY uid, node, cc, sub, asn');
+        $st->execute([$from, $to]);
+        while ($r = $st->fetch(PDO::FETCH_NUM)) {
+            $rk = $r[2] . '|' . $r[3];
+            if (!isset($Ri[$rk])) { $Ri[$rk] = count($R); $R[] = [(string) $r[2], (string) $r[3]]; }
+            foreach (['a', $Ni[(string) $r[1]] ?? null] as $k) {
+                if ($k === null) continue;
+                $B[$k]['u'][(int) $r[0]] = 1;
+                $B[$k]['r'][$Ri[$rk]] = 1;
+                if ((int) $r[4] > 0) $B[$k]['a'][(int) $r[4]] = 1;
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('submw cmap prev: ' . $e->getMessage());
+        return null;
+    }
+    $sum = static function ($b) use ($ips) {
+        if ($b === null) return [0, 0, 0, []];
+        $n = 0;
+        foreach ($b['u'] as $u => $_) $n += $ips[$u] ?? 0;
+        return [count($b['u']), $n, count($b['a'] ?? []), array_keys($b['r'])];
+    };
+    $n = array_fill(0, count($Ni), null);
+    foreach ($Ni as $i) $n[$i] = $sum($B[$i] ?? null);
+    return ['R' => $R, 'a' => $sum($B['a'] ?? null), 'n' => $n];
 }
 
 function cmap_lock($wait) {

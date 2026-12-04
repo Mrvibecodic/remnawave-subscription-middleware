@@ -18,14 +18,15 @@ if (is_installed() && app_only_closed()) {
 
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 
+const KPI_TREND_ICO = ['up' => '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', 'down' => '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>', 'eq' => '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'];
+
 function kpi_trend($cur, $prev, $tip, $up_good) {
     if ($prev === null) return '';
     $cur = (int) $cur; $prev = (int) $prev;
     $pct = $prev > 0 ? (int) round(abs($cur - $prev) * 100 / $prev) : -1;
     $dir = $pct === 0 || $cur === $prev ? 'eq' : ($cur > $prev ? 'up' : 'down');
     $cls = $dir === 'eq' ? 'eq' : $dir . (($dir === 'up') === (bool) $up_good ? ' good' : ' bad');
-    $ico = ['up' => '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', 'down' => '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>', 'eq' => '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'][$dir];
-    return ' <span class="kpi-tr ' . $cls . ($pct < 0 ? ' ico' : '') . '" data-tip="' . h($tip . ': ' . number_format($prev, 0, '', ' ')) . '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' . $ico . '</svg>' . ($pct < 0 ? '' : $pct . '%') . '</span>';
+    return ' <span class="kpi-tr ' . $cls . ($pct < 0 ? ' ico' : '') . '" data-tip="' . h($tip . ': ' . number_format($prev, 0, '', ' ')) . '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' . KPI_TREND_ICO[$dir] . '</svg>' . ($pct < 0 ? '' : $pct . '%') . '</span>';
 }
 
 if (!is_installed()) {
