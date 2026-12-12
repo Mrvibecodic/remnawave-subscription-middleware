@@ -217,7 +217,7 @@ function reqlog_client($ua, $dv = null) {
                'wireguard' => 'WireGuard', 'sfa' => 'sing-box (Android)', 'sfi' => 'sing-box (iOS)', 'sfm' => 'sing-box (macOS)',
                'sft' => 'sing-box (tvOS)', 'koala-clash' => 'Koala Clash', 'clodclash' => 'Clod Clash',
                'clashmetaforandroid' => 'Clash Meta for Android', 'clashx' => 'ClashX Meta', 'v2raya' => 'v2rayA',
-               'clash-meta/rabbithole' => 'RabbitHole'];
+               'clash-meta/rabbithole' => 'RabbitHole', 'prizrak-box' => 'Prizrak-Box'];
     $name = ''; $key = ''; $ver = ''; $os = '';
     if (preg_match('~^FlClash ?X/v?([0-9][0-9A-Za-z._-]*)~i', $ua, $m)) {
         $name = 'FlClashX'; $key = 'flclashx'; $ver = $m[1];
@@ -225,6 +225,10 @@ function reqlog_client($ua, $dv = null) {
         $name = $m[1]; $key = strtolower($m[1]); $ver = $m[3]; $os = reqlog_os_norm($m[2]);
     } elseif (preg_match('~^([A-Za-z0-9._-]+)/v?([0-9][0-9A-Za-z._-]*)/([A-Za-z][A-Za-z0-9]{1,14})~', $ua, $m)) {
         $name = $m[1]; $key = strtolower($m[1]); $ver = $m[2]; $os = reqlog_os_norm($m[3]);
+    } elseif (preg_match('~^prizrak-box/v?([0-9][0-9A-Za-z._-]*)(?=\s|\(|$)~i', $ua, $m)) {
+        // Prizrak-Box/v2.0.0 (Apple Build; …): после косой черты версия, а не название.
+        $name = 'Prizrak-Box'; $key = 'prizrak-box'; $ver = $m[1];
+        if (preg_match('~\(\s*Apple Build\s*[;)]~i', $ua)) $os = 'ios';
     } elseif (preg_match('~^([A-Za-z0-9._-]+)/([A-Za-z][A-Za-z0-9._-]{1,29})\s*\(~', $ua, $m)) {
         // «Rabbit-Hole/iOS (1.7.1-245; …)»: после косой черты платформа, а не название
         if (preg_match('~^(ios|ipados|tvos|android|windows|macos|linux)$~i', $m[2])) { $name = $m[1]; $key = strtolower($m[1]); $os = reqlog_os_norm($m[2]); }
