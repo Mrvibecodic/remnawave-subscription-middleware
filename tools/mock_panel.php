@@ -219,6 +219,25 @@ if (empty($state['no_usage']) && preg_match('~^/api/bandwidth-stats/users/([^/]+
     mp_json(200, ['response' => ['categories' => $cats, 'sparklineData' => $spark, 'topNodes' => array_map(static fn($x) => array_diff_key($x, ['data' => 1]), $series), 'series' => $series]]);
     exit;
 }
+// today: {"<nodeUuid>": {"<id пользователя>": байт за сутки}} или "403" — трафик по нодам (POST /api/bandwidth-stats/nodes/usage)
+if ($path === '/api/bandwidth-stats/nodes/usage' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    if (($state['today'] ?? null) === '403') { mp_json(403, ['message' => 'Forbidden', 'statusCode' => 403]); exit; }
+    $q = [];
+    parse_str((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY), $q);
+    $body = json_decode((string) file_get_contents('php://input'), true);
+    $want = is_array($body) ? (array) ($body['nodesUuids'] ?? []) : [];
+    if (!$want) { mp_json(400, ['message' => 'Validation failed', 'statusCode' => 400]); exit; }
+    if ($log !== '') @file_put_contents($log, 'TODAY ' . (string) ($q['start'] ?? '') . ' ' . (string) ($q['end'] ?? '') . ' ' . (string) ($q['minTotalBytes'] ?? '') . ' ' . implode(',', $want) . "\n", FILE_APPEND | LOCK_EX);
+    $out = [];
+    foreach ((array) ($state['today'] ?? []) as $nu => $us) {
+        if (!in_array($nu, $want, true)) continue;
+        $rows = [];
+        foreach ((array) $us as $id => $b) if ((int) $b >= (int) ($q['minTotalBytes'] ?? 0)) $rows[] = ['id' => (int) $id, 'totalBytes' => (int) $b];
+        if ($rows) $out[] = ['uuid' => (string) $nu, 'users' => $rows];
+    }
+    mp_json(200, ['response' => ['nodes' => $out]]);
+    exit;
+}
 if (($path === '/api/connections/drop' || $path === '/api/ip-control/drop-connections') && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($log !== '') @file_put_contents($log, 'DROP ' . (string) file_get_contents('php://input') . "\n", FILE_APPEND | LOCK_EX);
     mp_json(202, ['response' => true]);

@@ -441,6 +441,13 @@ if (isset($_GET['ajax']) && is_auth()) {
         exit();
     }
 
+    if ($a === 'utoday' && function_exists('usage_today')) {
+        $ue = '';
+        $ut = usage_today($ue);
+        echo json_encode($ut === null ? ['ok' => false, 'error' => $ue] : ['ok' => true, 'day' => $ut['day'], 'm' => (object) $ut['m']], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit();
+    }
+
     if ($a === 'sess_drop' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && function_exists('sess_drop')) {
         if (!csrf_ok()) { http_response_code(400); echo json_encode(['ok' => false, 'error' => 'CSRF']); exit(); }
         $se = '';

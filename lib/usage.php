@@ -62,3 +62,76 @@ function usage_fetch($ref, $days, &$err = '', $sq = null) {
     usort($series, fn($a, $b) => $b['total'] <=> $a['total']);
     return ['days' => $cats, 'tot' => $tot, 'series' => $series, 'sum' => array_sum($tot), 'd' => usage_days($days), 'ts' => time()];
 }
+
+// Трафик всех пользователей за текущие сутки панели (UTC) — для списка «Пользователи».
+// Один запрос: POST /api/bandwidth-stats/nodes/usage (Remnawave 3.0+) по всем нодам,
+// панель отдаёт суммы по нодам и числовому id пользователя, здесь они складываются.
+
+const USAGE_TODAY_TTL = 60;
+
+function usage_today_scope() { return 'bandwidth-stats:node-usage'; }
+
+function usage_today_path() {
+    $d = gmdate('Y-m-d');
+    return '/api/bandwidth-stats/nodes/usage?start=' . $d . '&end=' . $d . '&minTotalBytes=1';
+}
+
+// Свежий результат из кэша (тех же суток и той же панели) или null.
+function usage_today_cached($maxAge = USAGE_TODAY_TTL) {
+    $c = admin_cache_get('usage_today', max(1, (int) $maxAge));
+    if (!is_array($c) || ($c['day'] ?? '') !== gmdate('Y-m-d') || ($c['src'] ?? '') !== panel_users_src()) return null;
+    return $c;
+}
+
+function usage_today(&$err = '', $maxAge = USAGE_TODAY_TTL) {
+    $err = '';
+    $c = usage_today_cached($maxAge);
+    if ($c === null) $c = usage_today_fetch();
+    if (isset($c['err'])) { $err = (string) $c['err']; return null; }
+    return ['day' => (string) $c['day'], 'm' => (array) ($c['m'] ?? []), 'ts' => (int) ($c['ts'] ?? 0)];
+}
+
+function usage_today_fetch() {
+    $c = ['day' => gmdate('Y-m-d'), 'src' => panel_users_src(), 'ts' => time()];
+    $ne = '';
+    $list = panel_ref('nodes', USAGE_TODAY_TTL, $ne);
+    $nodes = [];
+    if (is_array($list)) foreach ($list as $n) if (is_array($n) && !empty($n['uuid'])) $nodes[] = (string) $n['uuid'];
+    if (!is_array($list)) {
+        $c += ['err' => $ne !== '' ? $ne : 'Список нод недоступен', 'code' => 0];
+    } elseif (!$nodes) {
+        $c['m'] = [];
+    } else {
+        [$ok, $code, $data, $e] = remnawave_api_request('POST', usage_today_path(), ['nodesUuids' => $nodes], ['timeout' => 15]);
+        $r = $ok && is_array($data) ? ($data['response']['nodes'] ?? null) : null;
+        if (!is_array($r)) {
+            $msg = is_array($data) ? (string) ($data['message'] ?? '') : '';
+            $c += ['err' => $code === 403 ? 'Нет права ' . usage_today_scope() . ' у API-токена' : ($msg !== '' ? $msg : ($e !== '' ? $e : 'Панель вернула неожиданный ответ')), 'code' => (int) $code];
+        } else {
+            $m = [];
+            foreach ($r as $n) {
+                if (!is_array($n)) continue;
+                foreach ((array) ($n['users'] ?? []) as $u) {
+                    if (!is_array($u) || !isset($u['id'])) continue;
+                    $id = (string) $u['id'];
+                    $b = (int) ($u['totalBytes'] ?? 0);
+                    if ($id !== '' && $b > 0) $m[$id] = ($m[$id] ?? 0) + $b;
+                }
+            }
+            $c['m'] = $m;
+        }
+    }
+    // Ключи — id пользователей; объект, чтобы числовые id не превратились в JSON-массив.
+    admin_cache_put('usage_today', isset($c['m']) ? ['m' => (object) $c['m']] + $c : $c);
+    return $c;
+}
+
+// Для страницы: свежие данные сразу (без лишнего запроса и мигания) и признак «права нет» —
+// тогда место под цифру в строке не резервируется, пока запрос не пройдёт.
+function usage_today_cfg() {
+    $c = usage_today_cached();
+    $d = is_array($c) && isset($c['m']) ? ['day' => (string) $c['day'], 'm' => (object) (array) $c['m']] : null;
+    $last = $d ? null : admin_cache_get('usage_today', 86400);
+    $off = is_array($last) && ($last['src'] ?? '') === panel_users_src() && (int) ($last['code'] ?? 0) === 403;
+    return ['sc' => usage_today_scope(), 'd' => $d, 'off' => $off];
+}

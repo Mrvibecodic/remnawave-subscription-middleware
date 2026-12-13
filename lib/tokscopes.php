@@ -7,7 +7,8 @@ function tokscope_catalog() {
     $sess = function_exists('sess_enabled') && sess_enabled();
     $uuid = '00000000-0000-4000-8000-' . substr(md5($rnd), 0, 12);
     $v3 = function_exists('sess_api_v3') ? sess_api_v3() : panel_api_v3();
-    $usage = function_exists('usage_path') ? [['s' => usage_scope(), 'm' => 'GET', 'p' => usage_path($v3 ? '0' : $uuid, 7), 'w' => 'Трафик по дням и хостам в карточке пользователя', 'need' => false]] : [];
+    $usage = function_exists('usage_path') ? [['s' => usage_scope(), 'm' => 'GET', 'p' => usage_path($v3 ? '0' : $uuid, 7), 'w' => 'Трафик по дням и хостам в карточке пользователя', 'need' => false],
+        ['s' => usage_today_scope(), 'm' => 'POST', 'p' => usage_today_path(), 'b' => json_encode(['nodesUuids' => [$uuid]]), 'w' => 'Трафик за сегодня в списке «Пользователи»', 'need' => false]] : [];
     $conn = $v3 ? [
         ['s' => 'connections:by-node', 'm' => 'POST', 'p' => '/api/connections/by-node/' . $uuid, 'w' => 'Сессии: опрос нод планировщиком', 'need' => $sess],
         ['s' => 'connections:by-node-result', 'm' => 'GET', 'p' => '/api/connections/by-node/' . $rnd, 'w' => 'Сессии: результат опроса нод', 'need' => $sess],

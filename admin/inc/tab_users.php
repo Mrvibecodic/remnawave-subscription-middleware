@@ -33,6 +33,7 @@ $ux_cfg = [
     'sx'    => (object) [],
     'nodes' => (object) [],
     'usage' => function_exists('usage_fetch') ? ['sc' => usage_scope(), 'opts' => usage_days_opts()] : null,
+    'utd'   => function_exists('usage_today_cfg') ? usage_today_cfg() : null,
     'hvfp'  => function_exists('hostov_fp_values') ? hostov_fp_values() : [],
     'hvfpr' => function_exists('hostov_fp_values') ? hostov_fp_values('reality') : [],
     'hvpr'  => function_exists('hostov_presets') ? hostov_presets() : ['frag' => [], 'noise' => []],
@@ -158,6 +159,9 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
 .ux-bar.lv-w i{background:var(--c-warn-fg)}
 .ux-bar.lv-b i{background:var(--c-bad-fg)}
 .ux-bar.lv-i i{background:var(--muted);opacity:.45}
+.ux-bw{display:flex;align-items:center;gap:.4rem;margin-top:.3rem}
+.ux-bw .ux-bar{flex:1;min-width:0;margin-top:0}
+.ux-tdy{flex:none;width:3.7rem;margin:-4px 0;text-align:right;font-style:normal;font-size:.7rem;line-height:12px;color:var(--c-ok-fg);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ux-dt{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ux-dt .r{display:block;font-size:.76rem;color:var(--muted)}
 .ux-dt .r.lv-w{color:var(--c-warn-fg)}
@@ -1242,6 +1246,7 @@ try{var a0=localStorage.getItem('utbl_anp');if(['0','1','7','a'].indexOf(a0)>-1)
 if(S.anp==='a'&&SESS_ANK<=7)S.anp='7';
 var STRAT=[['NO_RESET','Без сброса'],['DAY','Каждый день'],['WEEK','Каждую неделю'],['MONTH','Каждый месяц'],['MONTH_ROLLING','Ежемесячно от даты создания']];
 var STRAT_S={NO_RESET:'',DAY:'день',WEEK:'неделя',MONTH:'мес',MONTH_ROLLING:'мес ↻'};
+var UTD=C.utd||null,TD=null,TDS=false,TDL=false,TDA=0;
 var SQN={};U.forEach(function(u){u.sq.forEach(function(id,i){if(u.sqn[i])SQN[id]=u.sqn[i];});});
 var META=null,METAP=null;
 function $(id){return document.getElementById(id);}
@@ -1407,6 +1412,40 @@ function skey(u){switch(S.sort){
  case 'exp':return u.exp;
  case 'on':return -u.on;
 }return 0;}
+function tdyTxt(id){var t=TD&&Object.prototype.hasOwnProperty.call(TD.m,id)?+TD.m[id]||0:0;return t>0?'+'+fb(t):'';}
+function trBar(u,bc,pc){
+ var b='<div class="ux-bar '+bc+'"><i style="width:'+(u.tl?pc.toFixed(1):100)+'%"></i></div>';
+ if(!TDS)return b;
+ var t=tdyTxt(u.id);
+ return '<div class="ux-bw">'+b+'<i class="ux-tdy" data-id="'+esc(u.id)+'"'+(t?' data-tip="'+TDTIP+'"':'')+'>'+t+'</i></div>';
+}
+var TDTIP='За сегодня, сутки UTC';
+function utcDay(){return new Date().toISOString().slice(0,10);}
+function tdyPaint(){document.querySelectorAll('#uxTbl .ux-tdy').forEach(function(el){var t=tdyTxt(el.getAttribute('data-id'));el.textContent=t;if(t)el.setAttribute('data-tip',TDTIP);else el.removeAttribute('data-tip');});}
+function tdyLoad(){
+ if(TDL)return;TDL=true;TDA=Date.now();
+ getj('utoday').then(function(r){
+  TDL=false;
+  if(r&&r.ok&&r.m){
+   // Часы браузера ушли в новые сутки раньше панели — вчерашние цифры не показывать, спросить ещё раз через минуту.
+   if(TD&&r.day<TD.day){TDA=Date.now()-240000;return;}
+   TD={day:r.day,m:r.m};if(!TDS){TDS=true;render();}else tdyPaint();return;
+  }
+  if(!TD&&TDS){TDS=false;render();}
+ });
+}
+function tdyInit(){
+ if(!UTD||!canW(UTD.sc))return;
+ if(UTD.d){TD={day:UTD.d.day,m:UTD.d.m};TDA=Date.now();}
+ TDS=!!TD||!UTD.off;
+ if(!TD)tdyLoad();
+ var cd=utcDay();
+ setInterval(function(){
+  // Новые сутки UTC: вчерашние цифры убрать сразу, не дожидаясь ответа.
+  if(utcDay()!==cd){cd=utcDay();if(TD){TD={day:cd,m:{}};tdyPaint();}TDA=0;}
+  if(document.visibilityState==='visible'&&Date.now()-TDA>=300000)tdyLoad();
+ },60000);
+}
 function rowHtml(u){
  var e=expMs(u),pc=u.tl?Math.min(100,u.used/u.tl*100):0;
  var bc=u.tl?(pc>=100?'lv-b':(pc>=80?'lv-w':'')):'lv-i';
@@ -1418,7 +1457,7 @@ function rowHtml(u){
   '<td class="c-nm"><div class="u-nm"><span>'+esc(u.un)+'</span>'+sesBadge(u)+(u.tag?'<span class="ux-tag">'+esc(u.tag)+'</span>':'')+(C.ovb[u.su]?'<span class="ux-pill st-bad" data-tip="Заблокирован в оверрайдах" style="font-size:.66rem">блок</span>':'')+(fcPend(u.su)?'<span class="ux-pill st-info" data-tip="'+esc('Срок '+durTxt(fcPend(u.su).dur)+' пойдёт с первого подключения')+'" style="font-size:.66rem">ждёт подключения</span>':'')+'</div><span class="u-sub">'+sub+'</span></td>'+
   '<td class="c-id">'+(u.id?esc(u.id):'<span class="muted">—</span>')+'</td>'+
   '<td class="c-st" data-l="Статус">'+pill(u)+'</td>'+
-  '<td class="c-tr" data-l="Трафик"><div class="ux-tr"><div class="t"><b>'+fb(u.used)+'</b><span>'+(u.tl?'из '+fb(u.tl):'без лимита')+(STRAT_S[u.ts]?' · '+STRAT_S[u.ts]:'')+'</span></div><div class="ux-bar '+bc+'"><i style="width:'+(u.tl?pc.toFixed(1):100)+'%"></i></div></div></td>'+
+  '<td class="c-tr" data-l="Трафик"><div class="ux-tr"><div class="t"><b>'+fb(u.used)+'</b><span>'+(u.tl?'из '+fb(u.tl):'без лимита')+(STRAT_S[u.ts]?' · '+STRAT_S[u.ts]:'')+'</span></div>'+trBar(u,bc,pc)+'</div></td>'+
   '<td class="c-ex" data-l="Истекает"><div class="ux-dt">'+(u.exp?fdt(e)+'<span class="r '+rc+'">'+(isGr(u)?'грейс, ':'')+rel(e)+'</span>':'—')+'</div></td>'+
   '<td class="c-sq" data-l="Сквады"><div class="ux-sqs">'+(sh||'<span class="muted">—</span>')+'</div></td>'+
   '<td class="c-on" data-l="Онлайн"><div class="ux-onw"><span class="ux-on'+(live?' live':'')+'"><i></i>'+(u.on?ago(ot):'не подключался')+'</span>'+nodeCell(u)+'</div></td>'+
@@ -2874,7 +2913,7 @@ document.addEventListener('mouseover',function(e){var r=e.target.closest&&e.targ
 document.addEventListener('mouseout',function(e){var r=e.target.closest&&e.target.closest('#uxDr .ux-ut>div[data-n],#uxDr .ux-tdl>div[data-n],#uxDr .ux-cs b[data-n]');if(!r||!CARD||CARD.uht==null)return;if(e.relatedTarget&&r.contains(e.relatedTarget))return;CARD.uht=null;uhlApply();});
 document.addEventListener('scroll',function(e){if(e.target&&e.target.closest&&e.target.closest('#uxMenu'))return;closeMenu();},true);
 document.addEventListener('click',function(e){if(!$('uxMenu').classList.contains('open')||!matchMedia('(max-width:600px)').matches||(e.target.closest&&e.target.closest('#uxMenu')))return;e.preventDefault();e.stopPropagation();closeMenu();},true);
-fillSelects();render();
+tdyInit();fillSelects();render();
 (function(){var m=/[?&]card=([^&#]+)/.exec(location.search);if(!m)return;var su=decodeURIComponent(m[1]),ct=/[?&]ct=edit(&|$)/.test(location.search)&&canW('users:update')?'edit':(/[?&]ct=dev(&|$)/.test(location.search)?'dev':'sess');try{history.replaceState(null,'',location.pathname+'?tab=users'+location.hash);}catch(e){}for(var i=0;i<U.length;i++)if(U[i].su===su){openCard(U[i],ct);if(ct==='edit')setTimeout(function(){var s=$('hvSec');if(s)s.scrollIntoView({block:'start'});},400);break;}})();
 (function(){
 var G=C.go||null;if(!G)return;
