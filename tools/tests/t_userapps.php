@@ -147,6 +147,29 @@ t_eq('лог запросов: версия из User-Agent важнее заг�
 $rc = reqlog_client('Clash-Meta/RabbitHole (Build 224; language ru_RU)', ['av' => '1.7.0']);
 t_eq('лог запросов: старый вид RabbitHole — как раньше, версия из заголовка', [$rc['app'], $rc['key'], $rc['ver']], ['RabbitHole 1.7.0', 'clash-meta/rabbithole', '1.7.0']);
 
+// Prizrak-Box: единый ключ приложения, версия с v и без v, Apple Build.
+$prizrak_cases = [
+    ['prizrak-box/v2.0.0 (Apple Build; Prizrak-Core v1.19.34-r3)', '2.0.0', 'ios', 'iOS', 'ios'],
+    ['prizrak-box/v2.0.0 (Apple Build; Prizrak-Core v1.19.34-r3)', '2.0.0', 'ios', 'tvOS', 'tv'],
+    ['prizrak-box/2.0.0 (Android Build; Prizrak-Core v1.19.34-r3)', '2.0.0', 'android', 'Android', 'android'],
+    ['prizrak-box/v2.0.0 (Android Build; Prizrak-Core v1.19.34-r3)', '2.0.0', 'android', 'Android', 'android'],
+    ['prizrak-box/2.0.0 (Desktop Build; Windows OS; Prizrak-Core v1.19.34-r3)', '2.0.0', 'desktop', 'Windows', 'windows'],
+    ['prizrak-box/v2.0.0 (Desktop Build; Linux OS; Prizrak-Core v1.19.34-r3)', '2.0.0', 'desktop', 'Linux', 'linux'],
+    ['prizrak-box/v2.0.0-rc05 (Desktop Build; macOS; Prizrak-Core v1.19.34-r3)', '2.0.0-rc05', 'desktop', 'macOS', 'macos'],
+];
+$prizrak_devices = []; $prizrak_rows = [];
+foreach ($prizrak_cases as $i => [$ua, $ver, $os, $pl, $pk]) {
+    $rc = reqlog_client($ua, ['av' => '9.9.9']);
+    t_eq('Prizrak-Box: разбор User-Agent ' . $i, [$rc['key'], $rc['app'], $rc['ver'], $rc['os']], ['prizrak-box', 'Prizrak-Box ' . $ver, $ver, $os]);
+    $prizrak_devices[] = $dev('prizrak' . $i, $ua, $pl);
+    $prizrak_rows[] = 'Prizrak-Box|' . $pk . '|3|' . $ver . '|anna';
+}
+$tt_pdo->exec("DELETE FROM admin_cache WHERE k = 'pref_hwdev'");
+file_put_contents($state, json_encode(['hwdev' => [$uu(0) => $prizrak_devices]] + $base));
+sort($prizrak_rows);
+$pv = uapps_view($e);
+t_eq('Prizrak-Box: все платформы в одной группе', [$pv['A'], $rows($pv)], [[['prizrak-box', 'Prizrak-Box']], $prizrak_rows]);
+
 // Админка
 $put();
 $tt_pdo->exec("DELETE FROM admin_cache WHERE k = 'pref_hwdev'");
