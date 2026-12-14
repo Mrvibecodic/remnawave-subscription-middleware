@@ -11,6 +11,7 @@ ENV SUBMW_DOCKER=1 SUBMW_VERSION=${SUBMW_VERSION} SUBMW_REF=${SUBMW_REF}
 COPY --chown=www-data:www-data . /var/www/html
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/healthcheck.php /usr/local/share/submw-healthcheck.php
 RUN set -eux; \
     rm -rf /var/www/html/docker; \
     rm -f /etc/nginx/sites-enabled/default; \
@@ -22,5 +23,5 @@ RUN set -eux; \
     chmod +x /entrypoint.sh
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD php -r '$c=@fsockopen("127.0.0.1",9000,$e,$s,2); exit($c?0:1);' || exit 1
+  CMD php -r '$c=curl_init("http://127.0.0.1/_submw_health"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
 ENTRYPOINT ["/entrypoint.sh"]
