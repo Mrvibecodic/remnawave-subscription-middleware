@@ -443,7 +443,6 @@ function addsub_fetch_body($url, $client_override = null) {
     if (!$ch) return [null, null];
     $body = curl_exec($ch);
     $out  = addsub_fetch_collect($ch, $st, is_string($body) ? $body : null);
-    curl_close($ch);
     return $out;
 }
 

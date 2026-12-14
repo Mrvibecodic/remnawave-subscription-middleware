@@ -917,7 +917,6 @@ function bk_tg_api($method, array $fields, $token = null, $timeout = 15) {
     $resp = curl_exec($ch);
     $cerr = curl_error($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($resp === false || $cerr !== '') return [false, null, 'нет связи с Telegram (' . ($cerr !== '' ? $cerr : 'пустой ответ') . ')', 0];
     $d = json_decode((string) $resp, true);
     if (!is_array($d) || empty($d['ok'])) return [false, is_array($d) ? $d : null, is_array($d) && isset($d['description']) ? (string) $d['description'] : 'HTTP ' . $code, $code];

@@ -50,7 +50,7 @@ jobs:
           SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go
         run: php tools/test.php
       - name: PHP 8.6 — тесты с MariaDB и живым Go
-        if: matrix.php == '8.6'
+        if: always() && !cancelled() && matrix.php == '8.6'
         env:
           SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go
           SUBMW_TEST_MYSQL: host=127.0.0.1;port=${{ job.services.mariadb.ports[3306] }};name=submw_test;user=submw_test;pass=ci-test-only
@@ -80,9 +80,10 @@ jobs:
           docker run -d --name submw-ci -e SUBMW_SCENARIO=standalone submw:ci
           trap 'docker logs submw-ci; docker rm -f submw-ci' EXIT
           for i in $(seq 1 60); do
-            if docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1/admin/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); curl_exec($c); $s=curl_getinfo($c,CURLINFO_RESPONSE_CODE); exit($s>=200 && $s<400 ? 0 : 1);'; then
+            if docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1/admin/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); $s=curl_getinfo($c,CURLINFO_RESPONSE_CODE); exit($s===403 && is_string($body) && str_contains($body,"Откройте прослойку по домену") ? 0 : 1);'; then
               exit 0
             fi
+            if [ "$(docker inspect -f '{{.State.Running}}' submw-ci)" != true ]; then exit 1; fi
             sleep 2
           done
           exit 1

@@ -461,7 +461,6 @@ function app_gh_get($url, &$err = '', $fh = null, $max = 1048576) {
         $ok   = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $cerr = curl_error($ch);
-        curl_close($ch);
         if ($ok === false) { $err = $got > $max ? 'файл больше ' . (int) ($max / 1048576) . ' МБ' : 'сеть: ' . $cerr; return null; }
         if ($code >= 300 && $code < 400 && $loc !== '') {
             if ($loc[0] === '/') $loc = 'https://' . (string) parse_url($url, PHP_URL_HOST) . $loc;

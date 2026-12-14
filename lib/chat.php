@@ -546,7 +546,6 @@ function chat_tg_api($method, array $params, $token = null, $timeout = 10) {
     $err   = curl_error($ch);
     $errno = curl_errno($ch);
     $code  = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($err !== '') {
         if (in_array($errno, [5, 6, 7, 28, 35], true)) set_setting('chat_tg_down_ts', (string) time());
         return [false, null, $err];
@@ -741,7 +740,6 @@ function chat_webhook_out($session, $sender, $body) {
     curl_exec($ch);
     $err  = curl_error($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     return $err === '' && $code >= 200 && $code < 300;
 }
 

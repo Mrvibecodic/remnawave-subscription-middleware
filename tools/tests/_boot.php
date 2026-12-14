@@ -132,7 +132,6 @@ function t_http(string $method, string $url, array $headers = [], ?string $body 
     if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
     $out  = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
     return [$code, $resp, is_string($out) ? $out : ''];
 }
 
