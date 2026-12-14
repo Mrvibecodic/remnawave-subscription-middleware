@@ -58,6 +58,7 @@ t_ok('известные таблицы найдены в исходниках',
 $t0 = microtime(true);
 $name = backup_create('manual', '', false, null, $err);
 t_ok('бэкап создан', $name !== '', $err);
+if ($name === '') t_done();
 $ms = (int) ((microtime(true) - $t0) * 1000);
 echo "  (выгрузка 20k строк лога: {$ms} мс, " . metrics_fmt_bytes(filesize(backup_dir() . '/' . $name)) . ")\n";
 $list = backup_list();
@@ -94,6 +95,7 @@ $res = backup_restore($name, '', ['keep_login' => false, 'no_logs' => false], st
 $ms = (int) ((microtime(true) - $t0) * 1000);
 echo "  (восстановление со снимком: {$ms} мс)\n";
 t_ok('восстановление прошло', is_array($res), $err);
+if (!is_array($res)) t_done();
 bt_fresh_settings();
 t_ok('данные как в момент бэкапа', bt_state() === $orig);
 t_eq('этапы: снимок, очистка, загрузка', array_keys(array_intersect_key($ticks, ['snap' => 1, 'wipe' => 1, 'load' => 1])), ['snap', 'wipe', 'load']);
@@ -156,7 +158,14 @@ $names0 = array_column(backup_list(), 'name');
 t_ok('пропала строка: отказ уже после очистки — всё откатилось', backup_restore('lost.json.gz', '', [], null, $err) === null && bt_state() === $before && strpos($err, 'не хватает записей') !== false, $err);
 t_eq('пропала строка: лишний снимок убран', array_column(backup_list(), 'name'), $names0);
 // Снимки «перед восстановлением»: неудачное восстановление не съедает самый старый из трёх.
-while ($preN() < 3) backup_restore($name, '', [], null, $err);
+for ($attempt = 0; $preN() < 3 && $attempt < 3; $attempt++) {
+    $beforeN = $preN();
+    $restored = backup_restore($name, '', [], null, $err);
+    $ok = is_array($restored) && $preN() > $beforeN;
+    t_ok('создание очередного снимка перед восстановлением', $ok, (string) $err);
+    if (!$ok) t_done();
+}
+t_eq('перед проверкой хранения есть три снимка', $preN(), 3);
 $pre3 = array_column(array_values(array_filter(backup_list(), static function ($b) { return $b['kind'] === 'pre'; })), 'name');
 backup_restore('lost.json.gz', '', [], null, $err);
 t_eq('неудачное восстановление: три прежних снимка на месте', array_column(array_values(array_filter(backup_list(), static function ($b) { return $b['kind'] === 'pre'; })), 'name'), $pre3);

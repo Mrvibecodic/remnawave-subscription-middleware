@@ -404,7 +404,7 @@ function bk_create($kind, $pass, $lite, ?callable $tick, &$err) {
     $w = bk_w_open($dir . '/.part-' . bin2hex(random_bytes(6)), $pass, $err);
     if ($w === null) return '';
     $tx = false;
-    $unbuf = $drv === 'mysql' && defined('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY');
+    $unbuf = $drv === 'mysql' ? db_mysql_buffered_attr() : null;
     try {
         // Одна читающая транзакция — все таблицы из одного момента.
         $p->beginTransaction();
@@ -446,7 +446,7 @@ function bk_create($kind, $pass, $lite, ?callable $tick, &$err) {
             if ($t === 'settings') {
                 foreach ($set as $row) { $buf .= bk_row_line($row, $t) . "\n"; $per[$t]++; }
             } elseif ($m['n'] > 0) {
-                if ($unbuf) $p->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+                if ($unbuf !== null) $p->setAttribute($unbuf, false);
                 $st = $p->query('SELECT ' . implode(',', array_map(static function ($c) use ($drv) { return bk_q($c, $drv); }, $m['c'])) . ' FROM ' . bk_q($t, $drv));
                 while (($row = $st->fetch(PDO::FETCH_NUM)) !== false) {
                     $buf .= bk_row_line($row, $t) . "\n";
@@ -459,7 +459,7 @@ function bk_create($kind, $pass, $lite, ?callable $tick, &$err) {
                     if ($tick && ($per[$t] & 1023) === 0) $tick('dump', $t, $done + $per[$t], $total);
                 }
                 $st->closeCursor();
-                if ($unbuf) $p->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+                if ($unbuf !== null) $p->setAttribute($unbuf, true);
             }
             if ($buf !== '') bk_w_put($w, $buf);
             if ($w['err'] !== '') throw new RuntimeException($w['err']);
@@ -471,7 +471,7 @@ function bk_create($kind, $pass, $lite, ?callable $tick, &$err) {
         $tx = false;
     } catch (Throwable $e) {
         if ($tx) { try { $p->rollBack(); } catch (Throwable $e2) {} }
-        if ($unbuf) { try { $p->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true); } catch (Throwable $e2) {} }
+        if ($unbuf !== null) { try { $p->setAttribute($unbuf, true); } catch (Throwable $e2) {} }
         bk_w_abort($w);
         $err = $e->getMessage();
         return '';

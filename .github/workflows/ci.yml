@@ -50,6 +50,7 @@ jobs:
           SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go
         run: php tools/test.php
       - name: PHP 8.6 — тесты с MariaDB и живым Go
+        timeout-minutes: 20
         if: always() && !cancelled() && matrix.php == '8.6'
         env:
           SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go

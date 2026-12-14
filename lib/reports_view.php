@@ -671,14 +671,14 @@ function rep_view_map(array $f, $since, array $panel = [], $limit = 300000) {
     $devs = rep_view_devmap();
     [$w, $a] = rep_view_where($f, 'last_seen', $since, ['kind', 'cc', 'node']);
     $vcut = time() - REP_VIEW_VERDICT_TTL;
-    $unbuf = db_driver() === 'mysql' && defined('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY');
+    $unbuf = db_driver() === 'mysql' ? db_mysql_buffered_attr() : null;
     try {
-        if ($unbuf) $p->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+        if ($unbuf !== null) $p->setAttribute($unbuf, false);
         $st = $p->prepare('SELECT short_uuid, hwid, net, nkey, kind, ip4, ip6, cc, asn, org, verdict, vat, pn, pf, pmed, last_seen, ' . rep_sel(['loc', 'hist_h', 'sub', 'rpn', 'rpf', 'hc'])
             . " FROM rep_state WHERE $w ORDER BY last_seen DESC LIMIT " . ((int) $limit + 1));
         $st->execute($a);
     } catch (Throwable $e) {
-        if ($unbuf) $p->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+        if ($unbuf !== null) $p->setAttribute($unbuf, true);
         error_log('submw rep map: ' . $e->getMessage());
         return $out;
     }
@@ -735,7 +735,7 @@ function rep_view_map(array $f, $since, array $panel = [], $limit = 300000) {
         unset($x);
     }
     $st->closeCursor();
-    if ($unbuf) $p->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+    if ($unbuf !== null) $p->setAttribute($unbuf, true);
     $places = rep_view_dev_places($since);
     $fall = [];
     foreach ($nets as $x) {
