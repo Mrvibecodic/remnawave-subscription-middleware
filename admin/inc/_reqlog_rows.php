@@ -159,7 +159,7 @@ function rl_trend_set(array $st, array $ov) {
     return [
         'users' => kpi_trend($st['today_users'] ?? 0, $st['prev_users'] ?? null, 'Вчера к этому времени', true),
         'dev'   => kpi_trend($st['today_devices'] ?? 0, $st['prev_devices'] ?? null, 'Вчера к этому времени', true),
-        'total' => kpi_trend($ov['total'] ?? 0, $ov['prev_total'] ?? null, 'Было за прошлые 24 часа', true),
+        'total' => kpi_trend($ov['total'] ?? 0, $ov['prev_total'] ?? null, 'Вчера к этому времени', true),
     ];
 }
 

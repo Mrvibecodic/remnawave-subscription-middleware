@@ -318,10 +318,8 @@ function reqlog_today_stats() {
     if (!($p = db())) return $out;
     ensure_reqlog_hwid();
     $now      = time();
-    $tzoff    = isset($_COOKIE['tzoff']) ? max(-720, min(840, (int) $_COOKIE['tzoff'])) * 60 : (int) date('Z');
-    $nowLocal = $now + $tzoff;
-    $dayStart = $nowLocal - ($nowLocal % 86400) - $tzoff;
-    $out['label'] = gmdate('d.m.Y', $nowLocal);
+    $dayStart = reqlog_day_start();
+    $out['label'] = gmdate('d.m.Y', $dayStart + reqlog_tzoff());
     $args = [$dayStart, $now - 86400, $dayStart - 86400];
     $ep   = sql_epoch('ts');
     try {
@@ -349,8 +347,12 @@ function reqlog_covers($ts) {
     return $first !== false && $first !== null && (int) $first <= (int) $ts;
 }
 
+function reqlog_tzoff() {
+    return isset($_COOKIE['tzoff']) ? max(-720, min(840, (int) $_COOKIE['tzoff'])) * 60 : (int) date('Z');
+}
+
 function reqlog_day_start() {
-    $tzoff    = isset($_COOKIE['tzoff']) ? max(-720, min(840, (int) $_COOKIE['tzoff'])) * 60 : (int) date('Z');
+    $tzoff    = reqlog_tzoff();
     $nowLocal = time() + $tzoff;
     return $nowLocal - ($nowLocal % 86400) - $tzoff;
 }
@@ -403,18 +405,19 @@ function reqlog_fetch(array $f, array $name2short = [], $limit = 300) {
 }
 
 function reqlog_overview() {
-    $out = ['total' => 0, 'prev_total' => null, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0];
+    $out = ['total' => 0, 'prev_total' => null, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0, 'day_peak' => 0, 'day_peak_h' => 0];
     if (!($p = db())) return $out;
     ensure_reqlog_hwid();
     $from = time() - 86400;
+    $ds   = reqlog_day_start();
     $ep   = sql_epoch('ts');
     try {
         $st = $p->prepare("SELECT SUM(CASE WHEN $ep >= ? THEN 1 ELSE 0 END) AS c, SUM(CASE WHEN $ep < ? THEN 1 ELSE 0 END) AS w FROM request_log WHERE decision <> 'browser' AND $ep >= ?");
-        $st->execute([$from, $from, $from - 86400]); $r = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+        $st->execute([$ds, $from, $ds - 86400]); $r = $st->fetch(PDO::FETCH_ASSOC) ?: [];
         $out['total'] = (int) ($r['c'] ?? 0);
-        if (reqlog_covers($from - 86400)) $out['prev_total'] = (int) ($r['w'] ?? 0);
+        if (reqlog_covers($ds - 86400)) $out['prev_total'] = (int) ($r['w'] ?? 0);
         $st = $p->prepare("SELECT COUNT(*) AS c, COUNT(DISTINCT short_uuid) AS u FROM request_log WHERE decision = 'blocked' AND $ep >= ?");
-        $st->execute([$from]); $r = $st->fetch();
+        $st->execute([$ds]); $r = $st->fetch();
         $out['blocked'] = (int) ($r['c'] ?? 0); $out['blocked_users'] = (int) ($r['u'] ?? 0);
         $st = $p->prepare("SELECT COUNT(*) FROM request_log WHERE decision = 'error' AND $ep >= ?");
         $st->execute([$from]); $out['errors'] = (int) $st->fetchColumn();
@@ -426,6 +429,10 @@ function reqlog_overview() {
             if ($i >= 0 && $i < 24) $out['hourly'][$i] = (int) $r['c'];
         }
         foreach ($out['hourly'] as $i => $c) if ($c > $out['peak']) { $out['peak'] = $c; $out['peak_h'] = ($base + $i) * 3600; }
+        $hd = "($ep - " . (int) $ds . ') ' . (db_driver() === 'mysql' ? 'DIV' : '/') . ' 3600';
+        $st = $p->prepare("SELECT $hd AS h, COUNT(*) AS c FROM request_log WHERE decision <> 'browser' AND $ep >= ? GROUP BY h ORDER BY c DESC, h LIMIT 1");
+        $st->execute([$ds]);
+        if ($r = $st->fetch(PDO::FETCH_ASSOC)) { $out['day_peak'] = (int) $r['c']; $out['day_peak_h'] = $ds + (int) $r['h'] * 3600; }
     } catch (Throwable $e) { error_log('submw reqlog_overview: ' . $e->getMessage()); }
     return $out;
 }

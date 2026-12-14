@@ -666,8 +666,8 @@ if (isset($_GET['ajax']) && is_auth()) {
                 'blocked' => (int) $ov['blocked'],
                 'blocked_users' => (int) $ov['blocked_users'],
                 'errors'  => (int) $ov['errors'],
-                'peak'    => (int) $ov['peak'],
-                'peak_h'  => (int) $ov['peak_h'],
+                'peak'    => (int) $ov['day_peak'],
+                'peak_h'  => (int) $ov['day_peak_h'],
             ],
             'trend' => rl_trend_set($st, $ov),
         ], JSON_UNESCAPED_UNICODE);
@@ -2028,7 +2028,7 @@ $addsub_links = [];
 if ($tab === 'users' && $ux_view === '') { foreach (addsub_map_all() as $__r) $addsub_links[(string) $__r['main_short']] = (string) $__r['add_url']; }
 
 $reqlog = [];
-$rl_over = ['total' => 0, 'prev_total' => null, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0];
+$rl_over = ['total' => 0, 'prev_total' => null, 'blocked' => 0, 'blocked_users' => 0, 'errors' => 0, 'hourly' => array_fill(0, 24, 0), 'peak' => 0, 'peak_h' => 0, 'day_peak' => 0, 'day_peak_h' => 0];
 $rl_ctx  = [];
 $rl_f = reqlog_filters();
 if ($db_ok && $tab === 'reqlog' && $rl_view === '') {
