@@ -13,7 +13,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.3', '8.4', '8.5', '8.6']
+    services:
+      mariadb:
+        image: ${{ matrix.php == '8.6' && 'mariadb:11' || '' }}
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: submw_test
+          MARIADB_USER: submw_test
+          MARIADB_PASSWORD: ci-test-only
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -36,6 +49,12 @@ jobs:
         env:
           SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go
         run: php tools/test.php
+      - name: PHP 8.6 — тесты с MariaDB и живым Go
+        if: matrix.php == '8.6'
+        env:
+          SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go
+          SUBMW_TEST_MYSQL: host=127.0.0.1;port=${{ job.services.mariadb.ports[3306] }};name=submw_test;user=submw_test;pass=ci-test-only
+        run: php tools/test.php
   images:
     name: Сборка образов
     runs-on: ubuntu-latest
@@ -53,4 +72,17 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: submw:ci
           cache-from: type=gha
+      - name: Проверка запуска образа
+        run: |
+          docker run -d --name submw-ci -e SUBMW_SCENARIO=standalone submw:ci
+          trap 'docker logs submw-ci; docker rm -f submw-ci' EXIT
+          for i in $(seq 1 60); do
+            if docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1/admin/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); curl_exec($c); $s=curl_getinfo($c,CURLINFO_RESPONSE_CODE); exit($s>=200 && $s<400 ? 0 : 1);'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
