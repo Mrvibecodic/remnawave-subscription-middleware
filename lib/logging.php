@@ -421,7 +421,7 @@ function reqlog_overview() {
         $out['blocked'] = (int) ($r['c'] ?? 0); $out['blocked_users'] = (int) ($r['u'] ?? 0);
         $st = $p->prepare("SELECT COUNT(*) FROM request_log WHERE decision = 'error' AND $ep >= ?");
         $st->execute([$from]); $out['errors'] = (int) $st->fetchColumn();
-        $st = $p->prepare("SELECT ($ep / 3600) AS h, COUNT(*) AS c FROM request_log WHERE decision <> 'browser' AND $ep >= ? GROUP BY h");
+        $st = $p->prepare("SELECT $ep " . (db_driver() === 'mysql' ? 'DIV' : '/') . " 3600 AS h, COUNT(*) AS c FROM request_log WHERE decision <> 'browser' AND $ep >= ? GROUP BY h");
         $st->execute([$from]);
         $base = intdiv(time(), 3600) - 23;
         foreach ($st as $r) {
