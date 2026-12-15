@@ -22,6 +22,7 @@ RUN set -eux; \
     chown www-data:www-data /var/www/html/data; \
     chmod +x /entrypoint.sh
 EXPOSE 80
+# The probe is strictly local; deployment proxy variables must not route it elsewhere.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD php -r '$c=curl_init("http://127.0.0.1/_submw_health"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
+  CMD php -r '$c=curl_init("http://127.0.0.1/_submw_health"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_NOPROXY=>"*",CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
 ENTRYPOINT ["/entrypoint.sh"]
