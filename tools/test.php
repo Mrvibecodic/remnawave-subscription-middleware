@@ -44,6 +44,39 @@ function tt_rm(string $dir): void
     @rmdir($dir);
 }
 
+// Linux: setsid из util-linux запускает отдельную группу для каждого теста.
+function tt_setsid(): ?string
+{
+    if (PHP_OS_FAMILY !== 'Linux' || !function_exists('posix_getpgid') || !function_exists('posix_kill')) return null;
+    foreach (['/usr/bin/setsid', '/bin/setsid'] as $path) {
+        if (is_executable($path)) return $path;
+    }
+    return null;
+}
+
+function tt_stop_timed_out($proc, int $pid, bool $session): bool
+{
+    // Отрицательный PID — вся группа. Не сигналим группе раннера:
+    // сначала убеждаемся, что отдельная группа действительно создана.
+    if ($session && $pid > 1 && @posix_getpgid($pid) === $pid && @posix_kill(-$pid, 15)) {
+        $grace = hrtime(true) + 1000000000;
+        do {
+            usleep(50000);
+            if (!@posix_kill(-$pid, 0)) return true;
+        } while (hrtime(true) < $grace);
+        if (@posix_kill(-$pid, 9) || !@posix_kill(-$pid, 0)) return true;
+    }
+
+    // На других системах или без setsid можно остановить только сам тест.
+    if (proc_get_status($proc)['running']) {
+        proc_terminate($proc);
+        $grace = hrtime(true) + 1000000000;
+        while (proc_get_status($proc)['running'] && hrtime(true) < $grace) usleep(50000);
+        if (proc_get_status($proc)['running']) proc_terminate($proc, 9);
+    }
+    return false;
+}
+
 tt_copy($src, $box, $skip);
 mkdir($box . '/data', 0700, true);
 $db = "['driver' => 'sqlite', 'path' => __DIR__ . '/data/submw.sqlite']";
@@ -66,6 +99,7 @@ echo 'PHP ' . PHP_VERSION . ((string) getenv('SUBMW_TEST_MYSQL') !== '' ? ', MyS
 $bad = [];
 $t0  = microtime(true);
 $ran = 0;
+$setsid = tt_setsid();
 foreach ($tests as $t) {
     $ran++;
     echo "старт  {$t}\n";
@@ -77,7 +111,9 @@ foreach ($tests as $t) {
     $stdout = tmpfile();
     $stderr = tmpfile();
     if ($stdout === false || $stderr === false) throw new RuntimeException('Не создать файлы вывода теста');
-    $proc = proc_open([PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'error_reporting=-1', $box . '/' . $t], [1 => $stdout, 2 => $stderr], $pipes, $box, $env);
+    $cmd = [PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'error_reporting=-1', $box . '/' . $t];
+    if ($setsid !== null) array_unshift($cmd, $setsid, '--');
+    $proc = proc_open($cmd, [1 => $stdout, 2 => $stderr], $pipes, $box, $env);
     if (!is_resource($proc)) {
         fclose($stdout);
         fclose($stderr);
@@ -90,7 +126,9 @@ foreach ($tests as $t) {
     while (($status = proc_get_status($proc))['running']) {
         if (hrtime(true) >= $deadline) {
             $timedOut = true;
-            proc_terminate($proc, 9);
+            if (!tt_stop_timed_out($proc, (int) $status['pid'], $setsid !== null)) {
+                echo "Группа теста недоступна: завершение дочерних процессов не гарантировано.\n";
+            }
             break;
         }
         usleep(100000);
