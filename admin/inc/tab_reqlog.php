@@ -134,8 +134,8 @@
     <div class="rl-kpis">
         <div class="rl-kpi"><div class="k">Обновили подписку</div><div class="v"><span id="rlKpiUsers"><?= (int) $rl_today_users ?></span><small id="rlKpiUsersTot"><?= $rl_total_users ? ' / ' . (int) $rl_total_users : '' ?></small><span id="rlTrUsers"><?= $rl_tr['users'] ?></span></div><div class="d">сегодня, <?= h($rl_today_label) ?></div></div>
         <div class="rl-kpi"><div class="k">Устройств (HWID)</div><div class="v"><span id="rlKpiDev"><?= (int) $rl_today_devices ?></span><span id="rlTrDev"><?= $rl_tr['dev'] ?></span></div><div class="d"><?= $rl_total_devices ? 'из ' . (int) $rl_total_devices . ' известных в логе' : 'за сегодня' ?></div></div>
-        <div class="rl-kpi"><div class="k">Запросов за сутки</div><div class="v"><span id="rlKpiTotal"><?= (int) $rl_over['total'] ?></span><span id="rlTrTotal"><?= $rl_tr['total'] ?></span></div><div class="d" id="rlKpiPeak" data-ts="<?= (int) $rl_over['peak_h'] ?>" data-c="<?= (int) $rl_over['peak'] ?>"><?= $rl_over['peak'] ? 'пик в ' . h(date('H:i', (int) $rl_over['peak_h'])) . ' — ' . (int) $rl_over['peak'] . ' за час' : 'за последние 24 часа' ?></div></div>
-        <div class="rl-kpi"><div class="k">Блокировок HWID</div><div class="v" id="rlKpiBlocked"><?= (int) $rl_over['blocked'] ?></div><div class="d<?= $rl_over['blocked_users'] ? ' alert' : '' ?>" id="rlKpiBlockedU"><?= $rl_over['blocked_users'] ? 'у ' . (int) $rl_over['blocked_users'] . ' пользователей' : 'за последние 24 часа' ?></div></div>
+        <div class="rl-kpi"><div class="k">Запросов за сутки</div><div class="v"><span id="rlKpiTotal"><?= (int) $rl_over['total'] ?></span><span id="rlTrTotal"><?= $rl_tr['total'] ?></span></div><div class="d" id="rlKpiPeak" data-ts="<?= (int) $rl_over['day_peak_h'] ?>" data-c="<?= (int) $rl_over['day_peak'] ?>"><?= $rl_over['day_peak'] ? 'пик в ' . h(date('H:i', (int) $rl_over['day_peak_h'])) . ' — ' . (int) $rl_over['day_peak'] . ' за час' : 'за сегодня' ?></div></div>
+        <div class="rl-kpi"><div class="k">Блокировок HWID</div><div class="v" id="rlKpiBlocked"><?= (int) $rl_over['blocked'] ?></div><div class="d<?= $rl_over['blocked_users'] ? ' alert' : '' ?>" id="rlKpiBlockedU"><?= $rl_over['blocked_users'] ? 'у ' . (int) $rl_over['blocked_users'] . ' пользователей' : 'за сегодня' ?></div></div>
     </div>
 
     <div class="card">
@@ -301,7 +301,7 @@
             var pk = document.getElementById('rlKpiPeak');
             if(pk){
                 var c = parseInt(pk.getAttribute('data-c'),10)||0, t = locHM(pk.getAttribute('data-ts'));
-                pk.textContent = (c && t) ? ('пик в '+t+' — '+c+' за час') : 'за последние 24 часа';
+                pk.textContent = (c && t) ? ('пик в '+t+' — '+c+' за час') : 'за сегодня';
             }
         }
         function localize(root){
@@ -379,7 +379,7 @@
                     var bu = document.getElementById('rlKpiBlockedU');
                     if(bu && d.kpi.blocked_users !== undefined && d.kpi.blocked_users !== null){
                         var bn = parseInt(d.kpi.blocked_users, 10) || 0;
-                        bu.textContent = bn ? ('у ' + bn + ' пользователей') : 'за последние 24 часа';
+                        bu.textContent = bn ? ('у ' + bn + ' пользователей') : 'за сегодня';
                         bu.classList.toggle('alert', bn > 0);
                     }
                     var sp = document.getElementById('rlSpark'); if(sp && d.spark) sp.innerHTML = d.spark;

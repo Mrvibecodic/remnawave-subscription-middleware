@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/_boot.php';
 
-// Стрелки на плитках лога запросов: «сегодня» против вчера к этому же времени, «за сутки» против прошлых 24 часов.
+// Плитки лога запросов считают за сегодня, стрелки — против вчера к этому же времени.
 
 // Окна «сегодня» привязаны к полуночи: у самой границы суток не стартуем.
 $left = 86400 - (time() - reqlog_day_start());
@@ -30,11 +30,14 @@ $add($yd, 'UserBBBBBBBBBBB2', 'normal', 'hw-b');
 $add($yd, 'UserCCCCCCCCCCC3', 'error');
 $add($yd, null, 'browser', null, 0);
 $add($cur, 'UserAAAAAAAAAAA1', 'normal', 'hw-a');
+for ($i = 0; $i < 3; $i++) $add($ds - 10, 'UserDDDDDDDDDDD4', 'blocked');
 
 $ov = reqlog_overview();
 $st = reqlog_today_stats();
-t_eq('за сутки: текущие 24 часа как раньше', $ov['total'], 1);
-t_eq('за сутки: прошлые 24 часа без браузеров и старых строк', $ov['prev_total'], 3);
+t_eq('запросы: только с полуночи', $ov['total'], 1);
+t_eq('запросы: вчера к этому времени без браузеров и старых строк', $ov['prev_total'], 3);
+t_eq('блокировки: только с полуночи', [$ov['blocked'], $ov['blocked_users']], [0, 0]);
+t_eq('пик: час до полуночи с бо́льшим числом не берётся', [$ov['day_peak'], $ov['day_peak_h']], [1, $ds + intdiv($cur - $ds, 3600) * 3600]);
 t_eq('сегодня: обновили подписку как раньше', $st['today_users'], 1);
 t_eq('сегодня: вчера к этому времени без ошибок', $st['prev_users'], 2);
 t_eq('сегодня: устройства и вчерашние устройства', [$st['today_devices'], $st['prev_devices']], [1, 2]);
@@ -43,7 +46,7 @@ $mw  = t_serve($tt_root, $tt_root . '/tools/tests/_router.php');
 $jar = t_admin_login($mw);
 [$c, , $p] = t_http('GET', $mw . '/admin/index.php?tab=reqlog', [], null, $jar);
 t_ok('страница: открывается целиком', $c === 200 && strpos($p, '</html>') !== false, 'код ' . $c);
-t_ok('страница: меньше, чем за прошлые сутки — красная вниз', preg_match('~<span id="rlTrTotal"> <span class="kpi-tr down bad" data-tip="Было за прошлые 24 часа: 3"><svg[^>]*><path d="M12 5v14"/>.*?</svg>67%</span></span>~', $p) === 1);
+t_ok('страница: запросов меньше, чем вчера к этому времени — красная вниз', preg_match('~<span id="rlTrTotal"> <span class="kpi-tr down bad" data-tip="Вчера к этому времени: 3"><svg[^>]*><path d="M12 5v14"/>.*?</svg>67%</span></span>~', $p) === 1);
 t_ok('страница: меньше, чем вчера к этому времени — красная вниз', preg_match('~<span id="rlTrUsers"> <span class="kpi-tr down bad" data-tip="Вчера к этому времени: 2"><svg[^>]*>.*?</svg>50%</span></span>~', $p) === 1 && strpos($p, '<span id="rlTrDev"> <span class="kpi-tr down bad" data-tip="Вчера к этому времени: 2">') !== false);
 t_ok('страница: числа плиток на месте', strpos($p, '<span id="rlKpiTotal">1</span>') !== false && strpos($p, '<span id="rlKpiDev">1</span>') !== false && strpos($p, '<span id="rlKpiUsers">1</span>') !== false);
 t_eq('страница: у блокировок стрелки нет', substr_count($p, 'class="kpi-tr '), 3);
@@ -51,7 +54,7 @@ t_eq('страница: у блокировок стрелки нет', substr_c
 $ajax = static function () use ($mw, $jar): array { [, , $b] = t_http('GET', $mw . '/admin/index.php?tab=reqlog&ajax=reqlog', [], null, $jar); return json_decode($b, true)['trend'] ?? []; };
 for ($i = 0; $i < 5; $i++) $add($cur, 'UserBBBBBBBBBBB2', 'normal', 'hw-b2');
 $tr = $ajax();
-t_ok('автообновление: больше — зелёная вверх с процентом', preg_match('~^ <span class="kpi-tr up good" data-tip="Было за прошлые 24 часа: 3"><svg[^>]*><path d="M12 19V5"/>.*?</svg>100%</span>$~', $tr['total'] ?? '') === 1);
+t_ok('автообновление: больше — зелёная вверх с процентом', preg_match('~^ <span class="kpi-tr up good" data-tip="Вчера к этому времени: 3"><svg[^>]*><path d="M12 19V5"/>.*?</svg>100%</span>$~', $tr['total'] ?? '') === 1);
 t_ok('автообновление: столько же — серая с 0%', preg_match('~^ <span class="kpi-tr eq" data-tip="Вчера к этому времени: 2"><svg[^>]*>.*?</svg>0%</span>$~', $tr['users'] ?? '') === 1);
 
 db()->exec("DELETE FROM request_log WHERE $ep >= " . ($ds - 86400) . " AND $ep < " . ($now - 86400));
@@ -59,7 +62,7 @@ $tr = $ajax();
 t_ok('вчера ноль, сегодня есть — зелёная вверх без процента', preg_match('~^ <span class="kpi-tr up good ico" data-tip="Вчера к этому времени: 0"><svg[^>]*>.*?</svg></span>$~', $tr['dev'] ?? '') === 1);
 db()->exec("DELETE FROM request_log WHERE $ep >= " . ($now - 86400));
 $tr = $ajax();
-t_ok('ноль и там, и там — серая без процента', preg_match('~^ <span class="kpi-tr eq ico" data-tip="Было за прошлые 24 часа: 0"><svg[^>]*>.*?</svg></span>$~', $tr['total'] ?? '') === 1);
+t_ok('ноль и там, и там — серая без процента', preg_match('~^ <span class="kpi-tr eq ico" data-tip="Вчера к этому времени: 0"><svg[^>]*>.*?</svg></span>$~', $tr['total'] ?? '') === 1);
 
 db()->exec("DELETE FROM request_log WHERE short_uuid = 'OldOldOldOldOld0'");
 $add($cur, 'UserAAAAAAAAAAA1', 'normal', 'hw-a');

@@ -76,15 +76,31 @@ jobs:
           load: true
           tags: submw:ci
           cache-from: type=gha
-      - name: Проверка запуска образа
+      - name: Проверка HTTP healthcheck
         run: |
-          docker run -d --name submw-ci -e SUBMW_SCENARIO=standalone submw:ci
+          docker run -d --name submw-ci -e SUBMW_SCENARIO=standalone -e http_proxy=http://127.0.0.1:9 submw:ci
           trap 'docker logs submw-ci; docker rm -f submw-ci' EXIT
           for i in $(seq 1 60); do
-            if docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1/admin/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); $s=curl_getinfo($c,CURLINFO_RESPONSE_CODE); exit($s===403 && is_string($body) && str_contains($body,"Откройте прослойку по домену") ? 0 : 1);'; then
-              exit 0
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = healthy ]; then
+              break
             fi
             if [ "$(docker inspect -f '{{.State.Running}}' submw-ci)" != true ]; then exit 1; fi
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = healthy
+          docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1:8081/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_NOPROXY=>"*",CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
+          docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1/admin/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_NOPROXY=>"*",CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); $s=curl_getinfo($c,CURLINFO_RESPONSE_CODE); exit($s===403 && is_string($body) && str_contains($body,"Откройте прослойку по домену") ? 0 : 1);'
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' submw-ci)
+          if curl --noproxy '*' -s --max-time 5 -o /dev/null "http://$ip:8081/"; then exit 1; fi
+          docker exec submw-ci sh -ec '
+            master=$(cat /run/nginx.pid)
+            kill -STOP "$master"
+            workers=$(cat "/proc/$master/task/$master/children")
+            test -n "$workers"
+            for pid in $workers; do kill -STOP "$pid"; done
+          '
+          for i in $(seq 1 75); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = unhealthy ]; then exit 0; fi
             sleep 2
           done
           exit 1

@@ -134,6 +134,15 @@ svg{flex:none;display:block}
 .pre3 .lnch{bottom:0;height:48px;padding:0 22px 0 19px;border-radius:14px 14px 0 0}
 .pre3 .lnch:hover,.pre3 .lnch:active{transform:none}
 .lnch::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;pointer-events:none;animation:pls 2.2s ease-out 1s 4}
+@media(max-device-width:520px){
+.lnch{bottom:14px;font-size:13.5px;gap:7px}
+.lnch svg{width:22px;height:22px}
+.pos-right .lnch{right:14px}
+.pos-left .lnch{left:14px}
+.pre1 .lnch{width:48px;height:48px}
+.pre2 .lnch{height:42px;padding:0 16px 0 13px}
+.pre3 .lnch{height:40px;padding:0 17px 0 14px}
+}
 @keyframes pls{from{box-shadow:0 0 0 0 var(--pulse)}to{box-shadow:0 0 0 16px transparent}}
 .bdg{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;background:#ef4444;color:#fff;font-size:11.5px;font-weight:700;line-height:21px;text-align:center;box-shadow:0 0 0 2px var(--bdg-ring,transparent)}
 .pos-left .bdg{right:auto;left:-5px}
