@@ -16,6 +16,7 @@ RUN set -eux; \
     rm -rf /var/www/html/docker; \
     rm -f /etc/nginx/sites-enabled/default; \
     printf '[www]\nlisten = 127.0.0.1:9000\npm = ondemand\npm.max_children = 8\npm.process_idle_timeout = 10s\npm.max_requests = 500\n' > /usr/local/etc/php-fpm.d/zz-submw.conf; \
+    printf '[health]\nuser = www-data\ngroup = www-data\nlisten = 127.0.0.1:9001\npm = ondemand\npm.max_children = 1\n' > /usr/local/etc/php-fpm.d/zz-submw-health.conf; \
     php-fpm -t; \
     printf 'display_errors = Off\ndisplay_startup_errors = Off\nlog_errors = On\n' > /usr/local/etc/php/conf.d/zz-submw.ini; \
     mkdir -p /var/www/html/data; \
@@ -24,5 +25,5 @@ RUN set -eux; \
 EXPOSE 80
 # The probe is strictly local; deployment proxy variables must not route it elsewhere.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD php -r '$c=curl_init("http://127.0.0.1/_submw_health"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_NOPROXY=>"*",CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
+  CMD php -r '$c=curl_init("http://127.0.0.1:8081/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_NOPROXY=>"*",CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
 ENTRYPOINT ["/entrypoint.sh"]
