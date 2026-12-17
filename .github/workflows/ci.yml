@@ -53,4 +53,33 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: submw:ci
           cache-from: type=gha
+      - name: Проверка HTTP healthcheck
+        run: |
+          docker run -d --name submw-ci -e SUBMW_SCENARIO=standalone submw:ci
+          trap 'docker logs submw-ci; docker rm -f submw-ci' EXIT
+          for i in $(seq 1 60); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = healthy ]; then
+              break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' submw-ci)" != true ]; then exit 1; fi
+            sleep 2
+          done
+          test "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = healthy
+          docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1/_submw_health"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' submw-ci)
+          test "$(curl --noproxy '*' -sS --max-time 5 -o /dev/null -w '%{http_code}' "http://$ip/_submw_health")" = 403
+          docker exec submw-ci sh -ec '
+            master=$(cat /run/nginx.pid)
+            kill -STOP "$master"
+            workers=$(cat "/proc/$master/task/$master/children")
+            test -n "$workers"
+            for pid in $workers; do kill -STOP "$pid"; done
+          '
+          for i in $(seq 1 75); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = unhealthy ]; then exit 0; fi
+            sleep 2
+          done
+          exit 1
