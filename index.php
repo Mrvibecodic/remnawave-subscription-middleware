@@ -241,18 +241,15 @@ if ($addsub_pre !== null && $addsub_pre['ch'] !== null) {
     [$addsub_pre['body'], $addsub_pre['info']] = addsub_fetch_collect($addsub_pre['ch'], $addsub_pre['st'], curl_multi_getcontent($addsub_pre['ch']));
     $addsub_pre['ms'] = (int) round(((float) curl_getinfo($addsub_pre['ch'], CURLINFO_TOTAL_TIME)) * 1000);
     curl_multi_remove_handle($mh, $addsub_pre['ch']);
-    curl_close($addsub_pre['ch']);
     $addsub_pre['ch'] = null;
     curl_multi_remove_handle($mh, $ch);
     curl_multi_close($mh);
-    curl_close($ch);
 } else {
     $response  = curl_exec($ch);
     $curl_err  = curl_error($ch);
     $curl_errno = curl_errno($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $proxy_ms  = curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000;
-    curl_close($ch);
 }
 if (function_exists('apistat_hit')) apistat_hit('GET', $to_panel ? '/api/sub/{x}' : '/{x}', $curl_err ? 0 : $http_code, $proxy_ms);
 if ($junk_path && !$curl_err && (int) $http_code === 404 && function_exists('junk_404_capture')) junk_404_capture($response, $grabbed_headers['content-type'] ?? '');

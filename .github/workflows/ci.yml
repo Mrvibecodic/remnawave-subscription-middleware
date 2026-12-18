@@ -13,7 +13,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.3', '8.4', '8.5', '8.6']
+    services:
+      mariadb:
+        image: ${{ matrix.php == '8.6' && 'mariadb:11' || '' }}
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: submw_test
+          MARIADB_USER: submw_test
+          MARIADB_PASSWORD: ci-test-only
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -35,6 +48,13 @@ jobs:
       - name: PHP — тесты с живым Go
         env:
           SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go
+        run: php tools/test.php
+      - name: PHP 8.6 — тесты с MariaDB и живым Go
+        timeout-minutes: 20
+        if: always() && !cancelled() && matrix.php == '8.6'
+        env:
+          SUBMW_TEST_GO_BIN: ${{ runner.temp }}/submw-go
+          SUBMW_TEST_MYSQL: host=127.0.0.1;port=${{ job.services.mariadb.ports[3306] }};name=submw_test;user=submw_test;pass=ci-test-only
         run: php tools/test.php
   images:
     name: Сборка образов
@@ -58,7 +78,7 @@ jobs:
           cache-from: type=gha
       - name: Проверка HTTP healthcheck
         run: |
-          docker run -d --name submw-ci -e SUBMW_SCENARIO=standalone submw:ci
+          docker run -d --name submw-ci -e SUBMW_SCENARIO=standalone -e http_proxy=http://127.0.0.1:9 submw:ci
           trap 'docker logs submw-ci; docker rm -f submw-ci' EXIT
           for i in $(seq 1 60); do
             if [ "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = healthy ]; then
@@ -68,7 +88,8 @@ jobs:
             sleep 2
           done
           test "$(docker inspect -f '{{.State.Health.Status}}' submw-ci)" = healthy
-          docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1:8081/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
+          docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1:8081/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_NOPROXY=>"*",CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && $body==="ok" ? 0 : 1);'
+          docker exec submw-ci php -r '$c=curl_init("http://127.0.0.1/admin/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_NOPROXY=>"*",CURLOPT_TIMEOUT=>3]); $body=curl_exec($c); $s=curl_getinfo($c,CURLINFO_RESPONSE_CODE); exit($s===403 && is_string($body) && str_contains($body,"Откройте прослойку по домену") ? 0 : 1);'
           ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' submw-ci)
           if curl --noproxy '*' -s --max-time 5 -o /dev/null "http://$ip:8081/"; then exit 1; fi
           docker exec submw-ci sh -ec '

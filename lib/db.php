@@ -344,6 +344,12 @@ function pdo_connect(array $c, &$err = '') {
     }
 }
 
+// С PHP 8.4 атрибуты драйвера есть в Pdo\Mysql, в 8.5 старые константы устарели.
+function db_mysql_buffered_attr(): ?int {
+    if (defined('Pdo\Mysql::ATTR_USE_BUFFERED_QUERY')) return \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY;
+    return defined('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY') ? PDO::MYSQL_ATTR_USE_BUFFERED_QUERY : null;
+}
+
 function db() {
     static $pdo = null;
     static $tried = false;
@@ -700,12 +706,12 @@ function db_migrate(array $from, array $to, &$err = '') {
     try {
         $dst->beginTransaction(); $tx = true;
         if ($drv === 'mysql') { try { $dst->exec('SET FOREIGN_KEY_CHECKS=0'); } catch (Throwable $e) {} }
-        $unbuf = $sdrv === 'mysql' && defined('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY');
+        $unbuf = $sdrv === 'mysql' ? db_mysql_buffered_attr() : null;
         foreach ($tables as $t) {
             if (!db_table_exists($dst, $drv, $t)) continue;
-            if ($unbuf) $src->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+            if ($unbuf !== null) $src->setAttribute($unbuf, false);
             try { $sel = $src->query("SELECT * FROM $t"); }
-            catch (Throwable $e) { if ($unbuf) $src->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true); continue; }
+            catch (Throwable $e) { if ($unbuf !== null) $src->setAttribute($unbuf, true); continue; }
             $ins = null;
             $keep = null;
             $text = [];
@@ -728,7 +734,7 @@ function db_migrate(array $from, array $to, &$err = '') {
                 $ins->execute($vals);
             }
             $sel->closeCursor();
-            if ($unbuf) $src->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+            if ($unbuf !== null) $src->setAttribute($unbuf, true);
         }
         if ($drv === 'mysql') { try { $dst->exec('SET FOREIGN_KEY_CHECKS=1'); } catch (Throwable $e) {} }
         $dst->commit(); $tx = false;

@@ -77,7 +77,6 @@ function brand_download_logo($url) {
     $body = curl_exec($ch);
     $ct   = strtolower((string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($body === false || $code < 200 || $code >= 300 || strlen($body) > 1048576) return '';
     $map = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/svg+xml' => 'svg', 'image/webp' => 'webp', 'image/gif' => 'gif', 'image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico'];
     $ext = '';

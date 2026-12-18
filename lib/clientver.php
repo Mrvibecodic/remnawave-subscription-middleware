@@ -234,7 +234,6 @@ function clientver_http($url, &$err = null, $accept = 'application/json', $heade
     $ok = curl_exec($ch);
     $neterr = ($ok === false) ? curl_error($ch) : '';
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     $body = $buf;
     if ($ok === false && !$capped) { $err = 'сеть: ' . $neterr; return null; }
     if ($code === 403 || $code === 429) { $err = 'лимит запросов (' . $code . '), попробуйте позже'; return null; }

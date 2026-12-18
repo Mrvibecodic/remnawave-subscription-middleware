@@ -44,7 +44,6 @@ function inst_http($method, $url, array $headers = [], array $o = []) {
         'ct'    => strtolower((string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE)),
         'ip'    => (string) curl_getinfo($ch, CURLINFO_PRIMARY_IP),
     ];
-    curl_close($ch);
     return $r;
 }
 
@@ -341,7 +340,6 @@ function inst_scopes_probe(array $c, array $need = []) {
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err  = curl_error($ch);
         curl_multi_remove_handle($mh, $ch);
-        curl_close($ch);
         $st = $err !== '' ? 'err' : inst_scope_class($code, $body);
         if ($st === 'err') $errs++;
         if ($st === 'auth') $auth++;

@@ -633,7 +633,6 @@ function pr_map(array $cfg, $hours = 168, &$error = '', $mode = '', $budget = 25
             $cerr = curl_error($ch);
             if (function_exists('apistat_hit')) apistat_hit('POST', $path, $cerr !== '' ? 0 : $code, curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000);
             curl_multi_remove_handle($mh, $ch);
-            curl_close($ch);
             $data = json_decode((string) $resp, true);
             if ($cerr !== '' || $code < 200 || $code >= 300) {
                 $msg = is_array($data) ? (string) ($data['message'] ?? '') : '';

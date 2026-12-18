@@ -545,7 +545,6 @@ function geoip_fetch($url, $dest, $gz = true, &$err = '') {
     $ok   = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     if (!$ok) $err = 'скачивание ' . basename($url) . ': ' . ($code > 0 ? 'HTTP ' . $code : curl_error($ch));
-    curl_close($ch);
     fclose($fh);
     if (!$ok) { @unlink($raw); return false; }
     if (!$gz) {
@@ -855,7 +854,6 @@ function ipinfo_fetch(array $ips, $timeout) {
         $body = curl_multi_getcontent($ch);
         $out[$k] = ['code' => (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE), 'body' => is_string($body) ? substr($body, 0, 65536) : '', 'err' => (string) curl_error($ch)];
         curl_multi_remove_handle($mh, $ch);
-        curl_close($ch);
     }
     curl_multi_close($mh);
 

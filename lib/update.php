@@ -99,7 +99,6 @@ function update_http_get($url, &$err = null, $accept = 'application/vnd.github+j
         $body = curl_exec($ch);
         $neterr = ($body === false) ? curl_error($ch) : '';
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         if ($body === false) { $err = 'Сеть: ' . $neterr; if ($i < $attempts) { usleep(800000); continue; } return null; }
         if ($code === 403 || $code === 429) { $err = 'GitHub: лимит запросов (' . $code . '), попробуйте позже'; return null; }
         if ($code === 404) { $err = 'GitHub: не найдено (404) — проверьте репозиторий/ветку'; return null; }

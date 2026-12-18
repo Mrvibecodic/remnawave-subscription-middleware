@@ -1,8 +1,12 @@
-FROM php:8.4-fpm-bookworm
+FROM php:8.6-fpm-bookworm
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends nginx; \
     docker-php-ext-install -j"$(nproc)" pdo_mysql; \
+    if ! php -r 'exit(extension_loaded("mbstring") ? 0 : 1);'; then \
+        apt-get install -y --no-install-recommends libonig-dev; \
+        docker-php-ext-install -j"$(nproc)" mbstring; \
+    fi; \
     php -r 'foreach (["pdo_sqlite", "pdo_mysql", "curl", "mbstring", "dom", "sodium", "openssl", "zlib"] as $e) if (!extension_loaded($e)) { fwrite(STDERR, "нет расширения PHP: $e\n"); exit(1); }'; \
     rm -rf /var/lib/apt/lists/* /var/www/html/index.nginx-debian.html
 ARG SUBMW_VERSION=dev

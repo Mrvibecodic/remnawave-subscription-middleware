@@ -50,7 +50,6 @@ function remnawave_api_get($path, $assoc = true) {
     $err  = curl_error($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     if (function_exists('apistat_hit')) apistat_hit('GET', $path, $err ? 0 : $code, curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000);
-    curl_close($ch);
     if ($err) return [false, $code, null, $err];
     $json = json_decode($body, $assoc);
     if ($code < 200 || $code >= 300) {
@@ -136,7 +135,6 @@ function remnawave_api_request($method, $path, $body = null, array $opts = []) {
     $err  = curl_error($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     if (function_exists('apistat_hit')) apistat_hit($method, $path, $err ? 0 : $code, curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000);
-    curl_close($ch);
     if ($err) return [false, $code, null, $err];
     $data = json_decode($resp, true);
     if ($code < 200 || $code >= 300) return [false, $code, $data, 'HTTP ' . $code];

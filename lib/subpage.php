@@ -83,7 +83,6 @@ function subpage_external_proxy($path, $query) {
     $resp = curl_exec($ch);
     $err  = curl_error($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if ($err) { http_response_code(502); return; }
     if (mask_notfound() && $code === 404) { header_remove('X-Powered-By'); http_response_code(404); return; }

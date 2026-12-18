@@ -166,7 +166,6 @@ function go_call($method, $path, ?array $body, $timeout, &$kind = '', &$detail =
     $err = curl_error($ch);
     $errno = curl_errno($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($raw === false || $errno) {
         $kind = 'down';
         $detail = [28 => 'нет ответа за ' . (int) round($timeout) . ' с', 6 => 'адрес не найден', 7 => 'соединение отклонено'][$errno] ?? $err;
