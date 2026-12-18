@@ -22,7 +22,7 @@ RUN set -eux; \
     printf '[www]\nlisten = 127.0.0.1:9000\npm = ondemand\npm.max_children = 8\npm.process_idle_timeout = 10s\npm.max_requests = 500\n' > /usr/local/etc/php-fpm.d/zz-submw.conf; \
     printf '[health]\nuser = www-data\ngroup = www-data\nlisten = 127.0.0.1:9001\npm = ondemand\npm.max_children = 1\n' > /usr/local/etc/php-fpm.d/zz-submw-health.conf; \
     php-fpm -t; \
-    printf 'display_errors = Off\ndisplay_startup_errors = Off\nlog_errors = On\n' > /usr/local/etc/php/conf.d/zz-submw.ini; \
+    printf 'display_errors = Off\ndisplay_startup_errors = Off\nlog_errors = On\nmax_execution_time = 300\n' > /usr/local/etc/php/conf.d/zz-submw.ini; \
     mkdir -p /var/www/html/data; \
     chown www-data:www-data /var/www/html/data; \
     chmod +x /entrypoint.sh
