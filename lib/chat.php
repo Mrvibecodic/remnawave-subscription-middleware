@@ -432,9 +432,17 @@ function chat_tg_source_line($session) {
     return (chat_embed_enabled() || chat_subpage_enabled()) ? '🌐 Страница-заглушка' : '';
 }
 
+// Имя задаёт сам посетитель, а ответ из Telegram находит диалог по первой метке #s<id> — решётки в имени быть не должно.
+function chat_tg_who($session) {
+    $name = trim((string) preg_replace('~[#\s]+~u', ' ', (string) ($session['name'] ?? '')));
+    if ($name !== '') return $name;
+    $ip = (string) ($session['ip'] ?? '');
+    return $ip !== '' ? $ip : 'гость';
+}
+
 function chat_tg_format_history($session, $msgs, $note = '') {
     $esc = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
-    $who = $session['name'] ? $session['name'] : ($session['ip'] ?: 'гость');
+    $who = chat_tg_who($session);
     $agent = chat_agent_name();
     $lines = ["💬 <b>" . $esc($who) . "</b>  <code>#s" . (int) $session['id'] . "</code>"];
     $src = chat_tg_source_line($session);
@@ -629,7 +637,7 @@ function chat_tg_handle_callback(array $cq) {
     if (!$session) { $answer('Чат не найден'); return false; }
 
     if ($kind === 'r') {
-        $who = $session['name'] ? $session['name'] : ($session['ip'] ?: 'гость');
+        $who = chat_tg_who($session);
         $prompt = "✍️ Ответ клиенту <b>" . $esc($who) . "</b>  <code>#s{$sid}</code>\nНапишите сообщение ⤵️";
         chat_tg_api('sendMessage', [
             'chat_id'      => $chat_id,
