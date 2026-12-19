@@ -322,8 +322,16 @@ function chat_session_msg_count($sid) {
     } catch (Throwable $e) { return 0; }
 }
 
+// Сообщения удалённых диалогов остались в SQLite от прежних версий; в MySQL их убирает внешний ключ.
+function chat_gc_orphans($p) {
+    if (db_driver() !== 'sqlite') return;
+    try { $p->exec('DELETE FROM chat_messages WHERE session_id NOT IN (SELECT id FROM chat_sessions)'); }
+    catch (Throwable $e) { error_log('submw chat_gc: ' . $e->getMessage()); }
+}
+
 function chat_gc() {
     if (!ensure_chat_tables() || !($p = db())) return;
+    chat_gc_orphans($p);
     $days = chat_retention_days();
     if ($days <= 0) return;
     $cut = time() - $days * 86400;
@@ -332,8 +340,8 @@ function chat_gc() {
         $st->execute([$cut]);
         $ids = $st->fetchAll(PDO::FETCH_COLUMN);
         foreach ($ids as $sid) {
-            try { $p->prepare('DELETE FROM chat_messages WHERE session_id = ?')->execute([(int) $sid]); } catch (Throwable $e) {}
-            try { $p->prepare('DELETE FROM chat_sessions WHERE id = ?')->execute([(int) $sid]); } catch (Throwable $e) {}
+            try { chat_session_purge($p, $sid); }
+            catch (Throwable $e) { error_log('submw chat_gc: ' . $e->getMessage()); }
         }
     } catch (Throwable $e) { error_log('submw chat_gc: ' . $e->getMessage()); }
 }
@@ -354,13 +362,19 @@ function chat_session_set_name($id, $name) {
     catch (Throwable $e) {}
 }
 
+// Внешние ключи в SQLite выключены, поэтому сообщения удаляются явно.
+function chat_session_purge($p, $id) {
+    $p->prepare('DELETE FROM chat_messages WHERE session_id = ?')->execute([(int) $id]);
+    $p->prepare('DELETE FROM chat_sessions WHERE id = ?')->execute([(int) $id]);
+}
+
 function chat_session_delete($id) {
     if (!ensure_chat_tables() || !($p = db())) return false;
     $s = chat_session_by_id($id);
     if ($s && chat_tg_enabled() && !empty($s['tg_msg_id'])) {
         chat_tg_api('deleteMessage', ['chat_id' => chat_tg_chat_id(), 'message_id' => (int) $s['tg_msg_id']]);
     }
-    try { $p->prepare('DELETE FROM chat_sessions WHERE id = ?')->execute([(int) $id]); return true; }
+    try { chat_session_purge($p, $id); return true; }
     catch (Throwable $e) { error_log('submw chat_session_delete: ' . $e->getMessage()); return false; }
 }
 

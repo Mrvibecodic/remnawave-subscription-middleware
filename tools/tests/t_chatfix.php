@@ -25,4 +25,27 @@ t_eq('без имени — адрес', chat_tg_who(['name' => '', 'ip' => '1.1
 t_eq('имя из одних решёток — адрес', chat_tg_who(['name' => '###', 'ip' => '1.1.1.1']), '1.1.1.1');
 t_eq('ни имени, ни адреса', chat_tg_who(['name' => null, 'ip' => null]), 'гость');
 
+// Удаление диалога удаляет и его сообщения.
+chat_add_message($b['id'], 'visitor', 'site', 'останется');
+t_ok('диалог удалён', chat_session_delete($a['id']) && chat_session_by_id($a['id']) === null);
+t_eq('его сообщения удалены', $msgs((int) $a['id']), []);
+t_eq('чужие сообщения целы', $msgs((int) $b['id']), ['останется']);
+
+// Сообщения, оставшиеся от прежних удалений, убирает уборка; без срока хранения диалоги она не трогает.
+if (db_driver() === 'sqlite') $p->exec("INSERT INTO chat_messages (session_id, sender, body) VALUES (99999, 'visitor', 'хвост')");
+chat_gc();
+t_eq('уборка: хвосты убраны, живой диалог цел', $p->query('SELECT body FROM chat_messages')->fetchAll(PDO::FETCH_COLUMN), ['останется']);
+t_ok('уборка: диалог на месте', chat_session_by_id($b['id']) !== null);
+
+// Диалог, который не удалился, не мешает убрать остальные.
+$c = chat_session_create('10.0.0.3', 'ua');
+$p->exec("UPDATE chat_sessions SET last_msg_at = '2020-01-01 00:00:00'");
+t_settings(['chat_retention_days' => '1']);
+if (db_driver() === 'sqlite') $p->exec("CREATE TRIGGER t_keep BEFORE DELETE ON chat_sessions WHEN OLD.id = {$b['id']} BEGIN SELECT RAISE(ABORT, 'нельзя'); END");
+else $p->exec("CREATE TRIGGER t_keep BEFORE DELETE ON chat_sessions FOR EACH ROW BEGIN IF OLD.id = {$b['id']} THEN SIGNAL SQLSTATE '45000'; END IF; END");
+ini_set('error_log', '/dev/null');
+chat_gc();
+t_eq('уборка: ошибка на одном диалоге не останавливает её', [chat_session_by_id($b['id']) !== null, chat_session_by_id($c['id'])], [true, null]);
+$p->exec('DROP TRIGGER t_keep');
+
 t_done();
