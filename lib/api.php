@@ -690,6 +690,18 @@ function remnawave_get_user_by_short($shortUuid, &$error = '', &$http_code = 0) 
     return $u;
 }
 
+// Пользователь по идентификатору панели: он не меняется при перевыпуске ссылки.
+function remnawave_get_user_by_ref($ref, &$error = '', &$http_code = 0) {
+    $error = ''; $http_code = 0;
+    $ref = rw_ref_coerce($ref);
+    if (!rw_ref_ok($ref)) { $error = 'Пустой идентификатор пользователя'; return null; }
+    [$ok, $code, $data, $e] = remnawave_api_request('GET', '/api/users/' . rawurlencode($ref['val']));
+    $http_code = (int) $code;
+    if (!$ok) { $error = $e ?: ('HTTP ' . $code); return null; }
+    $u = $data['response'] ?? $data;
+    return is_array($u) ? $u : null;
+}
+
 function remnawave_get_user_by_username($username, &$error = '', &$http_code = 0) {
     $error = ''; $http_code = 0;
     $username = (string) $username;

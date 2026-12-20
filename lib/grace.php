@@ -34,6 +34,66 @@ function ensure_grace_table() {
     if (db_has_cols($p, 'grace_users', ['orig_external_squad', 'grace_patch', 'ended_ts', 'retry_ts'])) set_setting('grace_cols', '2');
 }
 
+// Старты грейса, которые не удались из-за панели: их повторяет grace_retry_pending().
+const GRACE_QUEUE_KEEP = 3 * 86400;
+
+function grace_queue_ddl($drv) {
+    if ($drv === 'mysql') {
+        return ["CREATE TABLE IF NOT EXISTS grace_queue (
+            short_uuid VARCHAR(191) NOT NULL, username VARCHAR(191) NULL,
+            since INT NOT NULL DEFAULT 0, retry_ts INT NOT NULL DEFAULT 0, tries INT NOT NULL DEFAULT 0, PRIMARY KEY (short_uuid)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"];
+    }
+    return ["CREATE TABLE IF NOT EXISTS grace_queue (
+        short_uuid TEXT NOT NULL PRIMARY KEY, username TEXT NULL,
+        since INTEGER NOT NULL DEFAULT 0, retry_ts INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0
+    )"];
+}
+
+function grace_queue_ensure() {
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    if (!($p = db())) return false;
+    if (setting('grace_queue_table', '') === '1') return $ok = true;
+    try { foreach (grace_queue_ddl(db_driver()) as $sql) $p->exec($sql); set_setting('grace_queue_table', '1'); $ok = true; }
+    catch (Throwable $e) { error_log('submw grace_queue table: ' . $e->getMessage()); $ok = false; }
+    return $ok;
+}
+
+function grace_queue_put($short, $username) {
+    if (!grace_queue_ensure()) return;
+    $now = time();
+    $verb = db_driver() === 'mysql' ? 'REPLACE' : 'INSERT OR REPLACE';
+    try { db()->prepare("$verb INTO grace_queue (short_uuid, username, since, retry_ts, tries) VALUES (?, ?, ?, ?, 0)")->execute([(string) $short, $username, $now, $now + 60]); }
+    catch (Throwable $e) { error_log('submw grace queue: ' . $e->getMessage()); }
+}
+
+function grace_queue_drop($short) {
+    if (!grace_queue_ensure()) return;
+    try { db()->prepare('DELETE FROM grace_queue WHERE short_uuid = ?')->execute([(string) $short]); }
+    catch (Throwable $e) { error_log('submw grace queue: ' . $e->getMessage()); }
+}
+
+// Забирает до $limit стартов, которым пора: пауза растёт с минуты до часа, взять старт может только один процесс.
+function grace_queue_take($limit) {
+    if (!grace_queue_ensure()) return [];
+    $p = db();
+    $now = time();
+    $out = [];
+    try {
+        $st = $p->prepare('SELECT short_uuid, username, since, retry_ts, tries FROM grace_queue WHERE retry_ts <= ? ORDER BY retry_ts LIMIT ' . (int) $limit);
+        $st->execute([$now]);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+        $up = $p->prepare('UPDATE grace_queue SET retry_ts = ?, tries = tries + 1 WHERE short_uuid = ? AND retry_ts = ?');
+        foreach ($rows as $r) {
+            if ((int) $r['since'] < $now - GRACE_QUEUE_KEEP) { grace_queue_drop($r['short_uuid']); continue; }
+            $up->execute([$now + min(3600, 60 << min(6, (int) $r['tries'])), $r['short_uuid'], (int) $r['retry_ts']]);
+            if ($up->rowCount() === 1) $out[] = $r;
+        }
+    } catch (Throwable $e) { error_log('submw grace queue: ' . $e->getMessage()); }
+    return $out;
+}
+
 function grace_iso($ts) { return gmdate('Y-m-d\TH:i:s.000\Z', (int) $ts); }
 
 function grace_announce_normalize($raw) {
@@ -74,12 +134,16 @@ function grace_delete($short) {
 
 function grace_ended($row) { return is_array($row) && (int) ($row['ended_ts'] ?? 0) > 0; }
 
+// ended_ts: 0 — грейс идёт, меньше нуля — завершается с этого времени, больше — завершён.
+// Завершение, не законченное за GRACE_END_WAIT секунд (процесс убит), начинает заново grace_retry_pending().
+const GRACE_END_WAIT = 300;
+
 function grace_claim_end($short) {
     grace_memo();
     if (!($p = db()) || $short === '') return false;
     try {
         $st = $p->prepare('UPDATE grace_users SET ended_ts = ? WHERE short_uuid = ? AND ended_ts = 0');
-        $st->execute([time(), $short]);
+        $st->execute([-time(), $short]);
         return $st->rowCount() === 1;
     } catch (Throwable $e) { return null; }
 }
@@ -89,6 +153,13 @@ function grace_unclaim_end($short) {
     if (!($p = db()) || $short === '') return;
     try { $p->prepare('UPDATE grace_users SET ended_ts = 0, retry_ts = ? WHERE short_uuid = ?')->execute([time(), $short]); }
     catch (Throwable $e) {}
+}
+
+function grace_finish_end($short) {
+    grace_memo();
+    if (!($p = db()) || $short === '') return;
+    try { $p->prepare('UPDATE grace_users SET ended_ts = ? WHERE short_uuid = ?')->execute([time(), $short]); }
+    catch (Throwable $e) { error_log('submw grace finish: ' . $e->getMessage()); }
 }
 
 function grace_save($short, $uuid, $username, array $squads, $bytes, $strategy, $orig_expire, $hwid_limit, $orig_external_squad, $grace_until, $grace_patch = null) {
@@ -310,6 +381,7 @@ function grace_end(&$existing, $cur, $reason) {
         }
     }
     if (!$ok) { grace_unclaim_end($short); return 'grace_err'; }
+    grace_finish_end($short);
     grace_exit_reset_traffic($existing);
     if ($alive) delete_override('shortuuid', $short, 'webhook');
     else upsert_override('shortuuid', $short, 'expired', 'webhook', $existing['username'] ?? null, 'auto: grace end');
@@ -334,14 +406,34 @@ function grace_check($short, $data = null) {
     } else {
         $hc = 0;
         $cur = grace_state_fetch($short, $hc);
-        if (!is_array($cur) && $hc === 404) { grace_delete($short); return 'grace_off'; }
+        if (!is_array($cur) && $hc === 404) return grace_lost($existing, $due);
         if (!is_array($cur)) return $due ? 'grace_err' : 'grace_active';
+        // Дата в панели так и осталась прежней: перевод в грейс до неё не дошёл, откатывать нечего.
+        if ($due && grace_stale($existing, $cur)) { grace_delete($short); return 'grace_off'; }
     }
     $chg = grace_changed($existing, $cur);
     if ($chg) return grace_end($existing, $cur, 'ext');
     if (($cur['st'] ?? '') === 'EXPIRED') $due = true;
     if ($due) return grace_end($existing, $cur, 'due');
     return 'grace_active';
+}
+
+// Панель не знает этот shortUuid: ссылку перевыпустили, а вебхук об этом не дошёл, или пользователя удалили.
+function grace_lost($existing, $due) {
+    $short = (string) $existing['short_uuid'];
+    $e = ''; $code = 0;
+    $u = remnawave_get_user_by_ref((string) $existing['user_uuid'], $e, $code);
+    if (is_array($u)) {
+        $new = (string) ($u['shortUuid'] ?? '');
+        if ($new === '' || $new === $short) return $due ? 'grace_err' : 'grace_active';
+        user_moved($u);
+        return grace_check($new);
+    }
+    // У токена нет права смотреть пользователя по id, но менять его он может: по сроку возвращаем всё прежнее.
+    if ($code === 403) return $due ? grace_end($existing, null, 'due') : 'grace_active';
+    if ($code !== 404 && $code !== 400) return $due ? 'grace_err' : 'grace_active';
+    grace_delete($short);
+    return 'grace_off';
 }
 
 function grace_touch($short, $expire_ts = null) {
@@ -370,12 +462,34 @@ function grace_on_expired($short, $username = null, $allow_start = true, $data =
     }
 
     if (!$allow_start) return 'grace_off';
+    $g = grace_start($short, $username);
+    if ($g === 'grace_err') grace_queue_put($short, $username);
+    else grace_queue_drop($short);
+    return $g;
+}
+
+// Повтор старта из очереди. Строка грейса могла остаться от попытки, исход которой неизвестен.
+function grace_start_again($short, $username) {
+    $existing = grace_find($short);
+    if ($existing && !grace_ended($existing)) {
+        $hc = 0;
+        $cur = grace_state_fetch($short, $hc);
+        if (!is_array($cur)) return $hc === 404 ? 'grace_off' : 'grace_err';
+        if (!grace_stale($existing, $cur)) return grace_check($short);
+        grace_delete($short);
+    }
+    return grace_start($short, $username);
+}
+
+function grace_start($short, $username) {
     if (!grace_squad_active()) return 'grace_off';
 
-    $e = '';
-    $u = remnawave_get_user_by_short($short, $e);
+    $e = ''; $hc = 0;
+    $u = remnawave_get_user_by_short($short, $e, $hc);
+    if ($hc === 404) return 'grace_off';
     $ref = rw_user_ref($u);
     if (!is_array($u) || !rw_ref_ok($ref)) { error_log('submw grace start get: ' . $e); return 'grace_err'; }
+    if (strtoupper((string) ($u['status'] ?? '')) === 'DISABLED') return 'grace_off';
     $u_exp = !empty($u['expireAt']) ? strtotime((string) $u['expireAt']) : false;
     if (strtoupper((string) ($u['status'] ?? '')) !== 'EXPIRED' && $u_exp !== false && $u_exp > time() + 5) return 'grace_stale';
     $squads      = array_values(array_diff(grace_squads_from_user($u), [grace_squad_uuid()]));
@@ -411,7 +525,8 @@ function grace_on_expired($short, $username = null, $allow_start = true, $data =
         if (is_array($chk) && isset($chk['exp']) && abs((int) $chk['exp'] - $grace_until) <= 5) {
             error_log('submw grace start patch: ' . $e . ' — но панель уже применила, грейс сохранён');
         } else {
-            grace_delete($short);
+            // Не узнали, применила ли панель перевод: строка остаётся, иначе прежние сквады пропали бы.
+            if (is_array($chk)) grace_delete($short);
             error_log('submw grace start patch: ' . $e);
             return 'grace_err';
         }
@@ -424,7 +539,7 @@ function grace_on_expired($short, $username = null, $allow_start = true, $data =
     return 'grace_started';
 }
 
-function grace_cleanup($short) { grace_delete($short); }
+function grace_cleanup($short) { grace_delete($short); grace_queue_drop($short); }
 
 function grace_refresh_refs($limit = 200) {
     ensure_grace_table();
@@ -432,7 +547,7 @@ function grace_refresh_refs($limit = 200) {
     if (remnawave_url() === '' || remnawave_token() === '') { $out['error'] = 'Не заданы URL панели или API-токен'; return $out; }
     if (!($p = db())) { $out['error'] = 'Нет связи с БД'; return $out; }
     try {
-        $st = $p->query('SELECT short_uuid, user_uuid FROM grace_users WHERE ended_ts = 0 ORDER BY grace_until ASC');
+        $st = $p->query('SELECT short_uuid, user_uuid FROM grace_users WHERE ended_ts <= 0 ORDER BY grace_until ASC');
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) { $out['error'] = 'Ошибка чтения таблицы грейса'; return $out; }
 
@@ -467,7 +582,8 @@ function grace_refresh_refs($limit = 200) {
     return $out;
 }
 
-// Возвращает, сколько грейсов проверено и сколько из них не дождались ответа панели.
+// Завершает грейсы, которым пора, и повторяет сорвавшиеся старты. Возвращает, сколько проверено и сколько
+// из них не дождались ответа панели.
 function grace_retry_pending($limit = 2) {
     $none = ['n' => 0, 'err' => 0];
     if (remnawave_url() === '' || remnawave_token() === '') return $none;
@@ -476,18 +592,29 @@ function grace_retry_pending($limit = 2) {
     $now = time();
     try {
         if (random_int(1, 200) === 1) $p->prepare('DELETE FROM grace_users WHERE ended_ts > 0 AND ended_ts < ?')->execute([$now - 30 * 86400]);
-        $st = $p->prepare('SELECT short_uuid FROM grace_users WHERE ended_ts = 0 AND grace_until < ? AND retry_ts < ? ORDER BY retry_ts ASC, grace_until ASC LIMIT ' . (int) $limit);
-        $st->execute([$now - 120, $now - 60]);
+        $dead = -($now - GRACE_END_WAIT);
+        $st = $p->prepare('SELECT short_uuid FROM grace_users WHERE ((ended_ts = 0 AND grace_until < ?) OR (ended_ts < 0 AND ended_ts > ?)) AND retry_ts < ? ORDER BY retry_ts ASC, grace_until ASC LIMIT ' . (int) $limit);
+        $st->execute([$now - 120, $dead, $now - 60]);
         $rows = $st->fetchAll(PDO::FETCH_COLUMN);
         if ($rows) {
             $in = implode(',', array_fill(0, count($rows), '?'));
-            $p->prepare("UPDATE grace_users SET retry_ts = ? WHERE short_uuid IN ($in)")->execute(array_merge([$now], $rows));
+            $p->prepare("UPDATE grace_users SET retry_ts = ?, ended_ts = CASE WHEN ended_ts < 0 AND ended_ts > ? THEN 0 ELSE ended_ts END WHERE short_uuid IN ($in)")->execute(array_merge([$now, $dead], $rows));
         }
     } catch (Throwable $e) { return $none; }
     grace_memo();
     $err = 0;
     foreach ($rows as $short) if (grace_check((string) $short) === 'grace_err') $err++;
-    return ['n' => count($rows), 'err' => $err];
+    $starts = count($rows) < $limit ? grace_queue_take($limit - count($rows)) : [];
+    foreach ($starts as $q) {
+        $short = (string) $q['short_uuid'];
+        $g = grace_start_again($short, $q['username']);
+        if ($g === 'grace_err') { $err++; continue; }
+        grace_queue_drop($short);
+        if ($g !== 'grace_started' && $g !== 'grace_active') continue;
+        delete_override('shortuuid', $short, 'webhook');
+        squadconf_cache_drop($short);
+    }
+    return ['n' => count($rows) + count($starts), 'err' => $err];
 }
 
 function grace_is_active($short) {

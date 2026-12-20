@@ -107,6 +107,17 @@ function addsub_map_all() {
     catch (Throwable $e) { return []; }
 }
 
+// У второй подписки сменилась ссылка: ручные привязки и кэш, которые вели на прежнюю.
+function addsub_map_retarget(PDO $p, $old, $new) {
+    $st = $p->prepare('SELECT main_short, add_url FROM addsub_map WHERE add_url LIKE ?');
+    $st->execute(['%' . $old . '%']);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $url = preg_replace('~/' . preg_quote($old, '~') . '(?=/?(?:[?#]|$))~', '/' . $new, (string) $r['add_url']);
+        if ($url !== $r['add_url']) $p->prepare('UPDATE addsub_map SET add_url = ? WHERE main_short = ?')->execute([$url, $r['main_short']]);
+    }
+    $p->prepare('DELETE FROM addsub_cache WHERE add_url LIKE ?')->execute(['%' . $old . '%']);
+}
+
 function addsub_map_is_target($short) {
     $short = trim((string) $short);
     if ($short === '' || !($p = db())) return false;

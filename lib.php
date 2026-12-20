@@ -42,5 +42,6 @@ if (is_file(__DIR__ . '/lib/apistat.php')) require_once __DIR__ . '/lib/apistat.
 if (is_file(__DIR__ . '/lib/panelrules.php')) require_once __DIR__ . '/lib/panelrules.php';
 if (is_file(__DIR__ . '/lib/hostov.php')) require_once __DIR__ . '/lib/hostov.php';
 if (is_file(__DIR__ . '/lib/backup.php')) require_once __DIR__ . '/lib/backup.php';
+if (is_file(__DIR__ . '/lib/relink.php')) require_once __DIR__ . '/lib/relink.php';
 // Прежний апдейтер пишет lib.php раньше lib/cron.php.
 if (is_file(__DIR__ . '/lib/cron.php')) require_once __DIR__ . '/lib/cron.php';

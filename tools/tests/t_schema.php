@@ -7,7 +7,7 @@ $p = db();
 $drv = db_driver();
 
 // Реестр схемы знает все таблицы, которые создают модули
-foreach (['ensure_metrics_tables', 'ensure_forward_log', 'ensure_panel_write_log', 'ensure_grace_table', 'ensure_chat_tables', 'ensure_wg_user_cache',
+foreach (['ensure_metrics_tables', 'ensure_forward_log', 'ensure_panel_write_log', 'ensure_grace_table', 'grace_queue_ensure', 'ensure_chat_tables', 'ensure_wg_user_cache',
           'ensure_reqlog_hwid', 'whlog_ensure_meta', 'rep_ensure', 'sess_ensure', 'apistat_ensure', 'pr_snap_ensure', 'geonet_ensure', 'junk_ensure',
           'addsub_ensure', 'addsub_swap_ensure', 'app_ensure', 'chan_ensure', 'fc_ensure', 'squadconf_ensure', 'squadconf_cache_ensure', 'wglease_ensure',
           'ensure_login_attempts', 'gc_ensure', 'hostov_ensure'] as $f) {

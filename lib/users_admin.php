@@ -306,7 +306,7 @@ function ua_grace_map() {
     $out = [];
     if (!($p = db())) return $out;
     try {
-        foreach ($p->query('SELECT short_uuid FROM grace_users WHERE ended_ts = 0') as $r) {
+        foreach ($p->query('SELECT short_uuid FROM grace_users WHERE ended_ts <= 0') as $r) {
             $gi = ua_grace_info((string) $r['short_uuid']);
             if ($gi) $out[(string) $r['short_uuid']] = $gi;
         }
@@ -450,7 +450,10 @@ function ua_save($short, array $raw, $expect_upd = '', $reset = false) {
     $resp = null; $e = ''; $code = 0; $dr = null; $warn = '';
     if ($dis) {
         $de = ''; $dc = 0;
-        if (!remnawave_user_post($ref, 'disable', 'disable', null, $de, $dc, $dr)) return ['ok' => false, 'error' => $de];
+        if (!remnawave_user_post($ref, 'disable', 'disable', null, $de, $dc, $dr)) {
+            if ($claimed) grace_unclaim_end($short);
+            return ['ok' => false, 'error' => $de];
+        }
         $resp = $dr;
         api_ctx('admin', $short);
     }
@@ -459,8 +462,9 @@ function ua_save($short, array $raw, $expect_upd = '', $reset = false) {
         if (!$dis) return ['ok' => false, 'error' => panel_err_text($resp, $code, $e)];
         $warn = 'Выключен, но остальные поля не сохранились: ' . panel_err_text($resp, $code, $e);
         $resp = $dr;
-    } elseif (isset($fields['expireAt'])) {
-        fc_del($short);
+    } else {
+        if ($claimed) grace_finish_end($short);
+        if (isset($fields['expireAt'])) fc_del($short);
     }
     if ($claimed && $reset) {
         api_ctx('admin', $short);

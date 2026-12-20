@@ -432,6 +432,25 @@ function wglease_hwid_delete($user_uuid, $hwid, $short_uuid = '') {
     } catch (Throwable $e) {}
 }
 
+// Конфиги пользователя — на его новый shortUuid. Ключ привязки зависит от shortUuid, у ручной — и пул; автоматическая
+// возьмёт новый ключ сама при следующем запросе (wglease_rekey).
+function wglease_move(PDO $p, $old, $new) {
+    $st = $p->prepare('SELECT id, pool_id, lease_key, hwid FROM wg_lease WHERE short_uuid = ?');
+    $st->execute([$old]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $pool = $r['pool_id'] === 'manual:' . $old ? 'manual:' . $new : (string) $r['pool_id'];
+        $key = (string) $r['lease_key'];
+        foreach (['u:' => '', 's:' => '', 'd:' => '|' . $r['hwid']] as $pre => $post) {
+            if ($key === wglease_key($r['pool_id'], $pre . $old . $post)) { $key = wglease_key($pool, $pre . $new . $post); break; }
+        }
+        $busy = $p->prepare('SELECT 1 FROM wg_lease WHERE lease_key = ? AND id <> ?');
+        $busy->execute([$key, (int) $r['id']]);
+        if ($busy->fetchColumn() !== false) $p->prepare('DELETE FROM wg_lease WHERE id = ?')->execute([(int) $r['id']]);
+        else $p->prepare('UPDATE wg_lease SET short_uuid = ?, pool_id = ?, lease_key = ? WHERE id = ?')->execute([$new, $pool, $key, (int) $r['id']]);
+        $busy->closeCursor();
+    }
+}
+
 function wglease_purge_user($short_uuid) {
     wglease_ensure();
     $short_uuid = trim((string) $short_uuid);
