@@ -497,65 +497,33 @@ function addsub_merge_base64($a, $b) {
     return base64_encode(rtrim($da, "\r\n") . $sep . implode($sep, $add));
 }
 
-function addsub_clash_item_name($lines) {
-    foreach ($lines as $ln) {
-        if (preg_match('/^\s*-\s*\{.*?\bname:\s*("?)([^",}]+)\1/', $ln, $m)) return trim($m[2]);
-        if (preg_match('/^\s*-\s*name:\s*("?)(.*?)\1\s*$/', $ln, $m)) return trim($m[2]);
-        if (preg_match('/^\s*name:\s*("?)(.*?)\1\s*$/', $ln, $m)) return trim($m[2]);
+// Где в элементе списка Clash (узел или группа) стоит имя: [позиция, длина] или null.
+function addsub_clash_name_pos($item) {
+    if (preg_match('~^\s*-\s*\{~', $item)) {
+        $re = '~[{,]\s*"?name"?:\s*("(?:[^"\\\\]|\\\\.)*"|\'(?:[^\']|\'\')*\'|[^,}]+)~';
+    } else {
+        // Ключи элемента стоят под первым из них: «- type: ss», ниже «  name: …».
+        if (!preg_match('~^(\s*)-(\s*)~', $item, $m)) return null;
+        $pad = strlen(substr((string) strrchr("\n" . $m[0], "\n"), 1));
+        $re = '~(?:\A\s*-\s*|^ {' . $pad . '})"?name"?:[ \t]*(\S.*)$~m';
     }
-    return '';
+    return preg_match($re, $item, $m, PREG_OFFSET_CAPTURE) ? [$m[1][1], strlen($m[1][0])] : null;
 }
 
-function addsub_clash_rename($lines, $newname) {
-    $q = yaml_q($newname);
-    foreach ($lines as $i => $ln) {
-        if (preg_match('/^(\s*-\s*\{.*?\bname:\s*)("?)([^",}]+)(\2)(.*)$/', $ln, $m)) { $lines[$i] = $m[1] . $q . $m[5]; return $lines; }
-        if (preg_match('/^(\s*-\s*name:\s*).*$/', $ln, $m)) { $lines[$i] = $m[1] . $q; return $lines; }
-        if (preg_match('/^(\s*name:\s*).*$/', $ln, $m)) { $lines[$i] = $m[1] . $q; return $lines; }
-    }
-    return $lines;
+function addsub_clash_item_name($item) {
+    $at = addsub_clash_name_pos($item);
+    return $at ? yaml_scalar(substr($item, $at[0], $at[1])) : '';
 }
 
-function addsub_clash_names($yaml) {
+// Элементы списка верхнего уровня («proxies», «proxy-groups») целиком, строками.
+function addsub_clash_items($yaml, $key) {
+    $lines = preg_split('/\r\n|\r|\n/', (string) $yaml);
     $out = [];
-    foreach (preg_split('/\r\n|\r|\n/', (string) $yaml) as $ln) {
-        if (preg_match('/^\s*-\s*\{.*?\bname:\s*("?)([^",}]+)\1/', $ln, $m)) { $out[trim($m[2])] = true; continue; }
-        if (preg_match('/^\s*-\s*name:\s*("?)(.*?)\1\s*$/', $ln, $m)) { $out[trim($m[2])] = true; }
+    foreach ($lines as $i => $ln) {
+        if (!preg_match('~^' . $key . ':\s*(?:#.*)?$~', $ln)) continue;
+        foreach (yaml_list($lines, $i + 1, 0)[1] as [$from, $to]) $out[] = implode("\n", array_slice($lines, $from, $to - $from));
     }
     return $out;
-}
-
-function addsub_clash_extract($yaml) {
-    $lines = preg_split('/\r\n|\r|\n/', (string) $yaml);
-    $in = false; $items = []; $cur = null; $lit = null;
-    foreach ($lines as $line) {
-        if (!$in) {
-            if (preg_match('/^proxies:\s*\[\s*\]\s*$/', $line)) return [[], []];
-            if (preg_match('/^proxies:\s*$/', $line)) $in = true;
-            continue;
-        }
-        if ($line !== '' && preg_match('/^\S/', $line)) break;
-        if (preg_match('/^(\s*)-\s/', $line, $m)) {
-            $ind = strlen($m[1]);
-            if ($lit === null) $lit = $ind;
-            if ($ind === $lit) {
-                if ($cur !== null) $items[] = $cur;
-                $cur = [$line];
-                continue;
-            }
-        }
-        if ($cur !== null) $cur[] = $line;
-    }
-    if ($cur !== null) $items[] = $cur;
-
-    $blocks = []; $names = [];
-    foreach ($items as $it) {
-        $name = addsub_clash_item_name($it);
-        if ($name === '') continue;
-        $blocks[] = implode("\n", $it);
-        $names[] = $name;
-    }
-    return [$blocks, $names];
 }
 
 function addsub_label_vmess($line, $label) {
@@ -579,24 +547,22 @@ function addsub_label_vmess($line, $label) {
 }
 
 function addsub_merge_clash($a, $b) {
-    [$blocks, $names] = addsub_clash_extract($b);
-    if (!$blocks) return $a;
     $label = addsub_label();
-    $existing = addsub_clash_names($a);
-    $fb = []; $fn = [];
-    foreach ($blocks as $i => $blk) {
-        $nm = $names[$i];
-        if ($label !== '') {
-            $nm2 = $label . ' ' . $nm;
-            $blk = implode("\n", addsub_clash_rename(explode("\n", $blk), $nm2));
-            $nm = $nm2;
-        }
-        if (isset($existing[$nm])) continue;
-        $existing[$nm] = true;
-        $fb[] = $blk; $fn[] = $nm;
+    $taken = [];
+    foreach (array_merge(addsub_clash_items($a, 'proxies'), addsub_clash_items($a, 'proxy-groups')) as $item) $taken[addsub_clash_item_name($item)] = true;
+    $blocks = []; $names = [];
+    foreach (addsub_clash_items($b, 'proxies') as $item) {
+        $at = addsub_clash_name_pos($item);
+        $name = addsub_clash_item_name($item);
+        if ($name === '') continue;
+        if ($label !== '') $name = $label . ' ' . $name;
+        if (isset($taken[$name])) continue;
+        $taken[$name] = true;
+        // Имя в узле и в группах пишется одинаково, каким бы способом его ни записала вторая подписка.
+        $blocks[] = substr_replace($item, yaml_q($name), $at[0], $at[1]);
+        $names[] = $name;
     }
-    if (!$fb) return $a;
-    return clash_insert_proxies($a, $fb, $fn);
+    return $blocks ? clash_insert_proxies($a, $blocks, $names) : $a;
 }
 
 function addsub_singbox_is_node($o) {

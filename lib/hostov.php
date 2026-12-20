@@ -669,7 +669,7 @@ function hostov_apply_log($body, $format, array $rows) {
             if (!preg_match('~^(proxies|proxy-providers|proxy-groups)[ \t]*:~m', $body)) return [$body, []];
             $val = $v === 'off' ? 'silent' : $v;
             if (preg_match('~^log-level:[ \t]*([^\r\n]*)~m', $body, $m, PREG_OFFSET_CAPTURE)) {
-                $old = strtolower(hostov_yaml_scalar($m[1][0]));
+                $old = strtolower(yaml_scalar($m[1][0]));
                 $out = substr($body, 0, $m[0][1]) . 'log-level: ' . $val . substr($body, $m[0][1] + strlen($m[0][0]));
             } else {
                 $old = '';
@@ -912,23 +912,6 @@ function hostov_apply_links($body, array $rows) {
     return [$b64 ? base64_encode($out) : $out, $hits];
 }
 
-function hostov_yaml_scalar($s) {
-    $s = trim((string) $s);
-    if ($s === '') return '';
-    if ($s[0] === "'") {
-        $e = strrpos($s, "'");
-        return str_replace("''", "'", substr($s, 1, $e > 0 ? $e - 1 : strlen($s) - 1));
-    }
-    if ($s[0] === '"') {
-        $e = strrpos($s, '"');
-        $in = substr($s, 1, $e > 0 ? $e - 1 : strlen($s) - 1);
-        $j = json_decode('"' . $in . '"');
-        return is_string($j) ? $j : stripcslashes($in);
-    }
-    $c = strpos($s, ' #');
-    return rtrim($c === false ? $s : substr($s, 0, $c));
-}
-
 function hostov_yaml_val($v) {
     return preg_match('~^[0-9]~', (string) $v) ? '"' . $v . '"' : (string) $v;
 }
@@ -949,23 +932,7 @@ function hostov_apply_clash($body, array $rows) {
     $eol = strpos($body, "\r\n") !== false ? "\r\n" : "\n";
     $lines = explode("\n", str_replace("\r\n", "\n", $body));
     $items = [];
-    foreach (hostov_clash_lists($lines) as [$start, $keyInd]) {
-        $lit = null; $cur = null;
-        for ($i = $start; $i < count($lines); $i++) {
-            $ln = $lines[$i];
-            if (trim($ln) === '' || preg_match('~^\s*#~', $ln)) continue;
-            $ind = strlen($ln) - strlen(ltrim($ln));
-            $dash = (bool) preg_match('~^\s*-(\s|$)~', $ln);
-            if ($lit === null) {
-                if (!$dash || $ind < $keyInd) break;
-                $lit = $ind;
-            }
-            if ($dash && $ind === $lit) { if ($cur !== null) $items[] = $cur; $cur = [$i, $i + 1]; continue; }
-            if ($ind <= $lit) break;
-            $cur[1] = $i + 1;
-        }
-        if ($cur !== null) $items[] = $cur;
-    }
+    foreach (hostov_clash_lists($lines) as [$start, $keyInd]) $items = array_merge($items, yaml_list($lines, $start, $keyInd)[1]);
     if (!$items) return [$body, []];
 
     $nodes = []; $meta = [];
@@ -977,7 +944,7 @@ function hostov_apply_clash($body, array $rows) {
         if ($rest !== '' && $rest[0] === '{') {
             if (substr(rtrim($rest), -1) !== '}' || $e - $s > 1) { $nodes[] = $none; $meta[] = null; continue; }
             $get = static function ($k) use ($rest) {
-                return preg_match('~(?:^|[{,]\s*)' . preg_quote($k, '~') . ':\s*("(?:[^"\\\\]|\\\\.)*"|\'(?:[^\']|\'\')*\'|[^,}]+)~', $rest, $m) ? hostov_yaml_scalar($m[1]) : null;
+                return preg_match('~(?:^|[{,]\s*)' . preg_quote($k, '~') . ':\s*("(?:[^"\\\\]|\\\\.)*"|\'(?:[^\']|\'\')*\'|[^,}]+)~', $rest, $m) ? yaml_scalar($m[1]) : null;
             };
             $type = strtolower((string) $get('type'));
             $sec = strpos($rest, 'reality-opts') !== false ? 'reality' : ($type === 'trojan' || strtolower((string) $get('tls')) === 'true' ? 'tls' : 'none');
@@ -998,18 +965,18 @@ function hostov_apply_clash($body, array $rows) {
                 if ($m[2] === 'type') $typel = $i;
             } elseif ($m[2] === 'client-fingerprint' && strlen($m[1]) > $ki) {
                 $nested[] = $i;
-            } elseif ($m[2] === 'v2ray-http-upgrade' && strtolower(hostov_yaml_scalar($m[3])) === 'true') {
+            } elseif ($m[2] === 'v2ray-http-upgrade' && strtolower(yaml_scalar($m[3])) === 'true') {
                 $hu = true;
             }
         }
-        $type = strtolower(hostov_yaml_scalar($kv['type'] ?? ''));
-        $sec = array_key_exists('reality-opts', $kv) ? 'reality' : ($type === 'trojan' || strtolower(hostov_yaml_scalar($kv['tls'] ?? '')) === 'true' ? 'tls' : 'none');
-        $net = strtolower(hostov_yaml_scalar($kv['network'] ?? ''));
+        $type = strtolower(yaml_scalar($kv['type'] ?? ''));
+        $sec = array_key_exists('reality-opts', $kv) ? 'reality' : ($type === 'trojan' || strtolower(yaml_scalar($kv['tls'] ?? '')) === 'true' ? 'tls' : 'none');
+        $net = strtolower(yaml_scalar($kv['network'] ?? ''));
         if ($net === 'ws' && $hu) $net = 'httpupgrade';
-        $sni = hostov_yaml_scalar($kv['servername'] ?? ($kv['sni'] ?? ''));
-        $nodes[] = ['names' => [hostov_yaml_scalar($kv['name'] ?? '')], 'named' => true, 'a' => hostov_yaml_scalar($kv['server'] ?? ''), 'p' => (int) hostov_yaml_scalar($kv['port'] ?? '0'),
+        $sni = yaml_scalar($kv['servername'] ?? ($kv['sni'] ?? ''));
+        $nodes[] = ['names' => [yaml_scalar($kv['name'] ?? '')], 'named' => true, 'a' => yaml_scalar($kv['server'] ?? ''), 'p' => (int) yaml_scalar($kv['port'] ?? '0'),
                     'sec' => $sec, 'tr' => $net === '' ? 'tcp' : $net, 'sni' => $sni, 'g' => ''];
-        $meta[] = ['flow' => false, 's' => $s, 'ki' => $ki, 'fpl' => $fpl, 'typel' => $typel, 'nested' => $nested, 'old' => hostov_yaml_scalar($kv['client-fingerprint'] ?? ''),
+        $meta[] = ['flow' => false, 's' => $s, 'ki' => $ki, 'fpl' => $fpl, 'typel' => $typel, 'nested' => $nested, 'old' => yaml_scalar($kv['client-fingerprint'] ?? ''),
                    'tls' => $sec !== 'none' && in_array($type, ['vless', 'vmess', 'trojan'], true)];
     }
     $hits = []; $ins = [];
@@ -1019,7 +986,7 @@ function hostov_apply_clash($body, array $rows) {
         $v = hostov_yaml_val((string) $row['val']);
         if ($x['flow']) {
             $ln = $lines[$x['s']];
-            $old = preg_match('~client-fingerprint:\s*("[^"]*"|\'[^\']*\'|[^,}]+)~', $ln, $m) ? hostov_yaml_scalar($m[1]) : '';
+            $old = preg_match('~client-fingerprint:\s*("[^"]*"|\'[^\']*\'|[^,}]+)~', $ln, $m) ? yaml_scalar($m[1]) : '';
             $ln2 = preg_replace('~(client-fingerprint:\s*)("[^"]*"|\'[^\']*\'|[^,}]+?)(\s*[,}])~', '${1}' . $v . '$3', $ln, 1, $cnt);
             if (!$cnt) $ln2 = preg_replace('~\s*\}\s*$~', ', client-fingerprint: ' . $v . '}', $ln, 1);
             $lines[$x['s']] = $ln2;

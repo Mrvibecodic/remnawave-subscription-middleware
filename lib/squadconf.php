@@ -1386,56 +1386,39 @@ function squadconf_inject_xray_json($body, array $configs, array &$sent) {
     return $enc;
 }
 
+// Добавляет узлы в начало «proxies:», а их имена — в конец каждого списка «proxies:» у групп. Отступ узлов подгоняется
+// под подписку. Список одной строкой («proxies: [{…}]») не разбирается — тогда подписка возвращается как есть.
 function clash_insert_proxies($body, array $blocks, array $names) {
     $nl = (strpos($body, "\r\n") !== false) ? "\r\n" : "\n";
     $lines = preg_split('/\r\n|\r|\n/', (string) $body);
+    $top = null;
+    $after = [];
+    foreach ($lines as $i => $line) {
+        if (!preg_match('~^(\s*)proxies:(.*)$~', $line, $m)) continue;
+        $rest = trim(preg_replace('~^#.*$|\s#.*$~', '', $m[2]));
+        if ($m[1] === '') {
+            if ($top !== null || ($rest !== '' && !preg_match('~^\[\s*\]$~', $rest))) return $body;
+            $top = $i;
+            continue;
+        }
+        if ($rest !== '') continue;
+        [$ind, $items] = yaml_list($lines, $i + 1, strlen($m[1]));
+        $after[$items ? end($items)[1] - 1 : $i] = str_repeat(' ', $ind ?? strlen($m[1]));
+    }
+    [$ind] = $top === null ? [null] : yaml_list($lines, $top + 1, 0);
+    $nodes = [];
+    foreach ($blocks as $b) {
+        $bl = explode("\n", $b);
+        $was = strlen($bl[0]) - strlen(ltrim($bl[0]));
+        foreach ($bl as $l) $nodes[] = trim($l) === '' ? '' : str_repeat(' ', $ind ?? 2) . substr($l, min($was, strlen($l) - strlen(ltrim($l))));
+    }
     $out = [];
-    $injected = false;
-    $seen_top = false;
-    $in_list = false;
-    $item_indent = null;
-    $key_indent = 0;
-    foreach ($lines as $line) {
-        if ($in_list) {
-            if (preg_match('/^(\s*)-\s/', $line, $mm) && strlen($mm[1]) >= $key_indent) {
-                if ($item_indent === null) $item_indent = $mm[1];
-                $out[] = $line;
-                continue;
-            }
-            $ind = ($item_indent !== null) ? $item_indent : str_repeat(' ', $key_indent);
-            foreach ($names as $n) $out[] = $ind . '- ' . yaml_q($n);
-            $in_list = false;
-        }
-        if (!$injected && preg_match('/^proxies:\s*\[\s*\]\s*$/', $line)) {
-            $out[] = 'proxies:';
-            foreach ($blocks as $b) foreach (explode("\n", $b) as $bl) $out[] = $bl;
-            $injected = true; $seen_top = true;
-            continue;
-        }
-        if (!$injected && preg_match('/^proxies:\s*$/', $line)) {
-            $out[] = $line;
-            foreach ($blocks as $b) foreach (explode("\n", $b) as $bl) $out[] = $bl;
-            $injected = true; $seen_top = true;
-            continue;
-        }
-        if (preg_match('/^proxies:/', $line)) $seen_top = true;
-        if (preg_match('/^(\s+)proxies:\s*$/', $line, $m)) {
-            $out[] = $line;
-            $in_list = true;
-            $item_indent = null;
-            $key_indent = strlen($m[1]);
-            continue;
-        }
-        $out[] = $line;
+    foreach ($lines as $i => $line) {
+        if ($i === $top) array_push($out, 'proxies:', ...$nodes);
+        else $out[] = $line;
+        if (isset($after[$i])) foreach ($names as $n) $out[] = $after[$i] . '- ' . yaml_q($n);
     }
-    if ($in_list) {
-        $ind = ($item_indent !== null) ? $item_indent : str_repeat(' ', $key_indent);
-        foreach ($names as $n) $out[] = $ind . '- ' . yaml_q($n);
-    }
-    if (!$injected && !$seen_top) {
-        $out[] = 'proxies:';
-        foreach ($blocks as $b) foreach (explode("\n", $b) as $bl) $out[] = $bl;
-    }
+    if ($top === null) array_push($out, 'proxies:', ...$nodes);
     return implode($nl, $out);
 }
 

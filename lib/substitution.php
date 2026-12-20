@@ -36,6 +36,54 @@ function yaml_q($s) {
     return '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], (string) $s) . '"';
 }
 
+// Значение строки YAML без кавычек и комментария.
+function yaml_scalar($s) {
+    $s = trim((string) $s);
+    if ($s === '') return '';
+    if ($s[0] === "'") {
+        $e = strrpos($s, "'");
+        return str_replace("''", "'", substr($s, 1, $e > 0 ? $e - 1 : strlen($s) - 1));
+    }
+    if ($s[0] === '"') {
+        $e = strrpos($s, '"');
+        $in = substr($s, 1, $e > 0 ? $e - 1 : strlen($s) - 1);
+        // \xNN и \UNNNNNNNN есть только в YAML, остальное совпадает с JSON.
+        $js = preg_replace_callback('~\\\\(?:x([0-9A-Fa-f]{2})|U([0-9A-Fa-f]{8})|.)~s', static function ($m) {
+            if (($m[2] ?? '') !== '') return (string) mb_chr((int) hexdec($m[2]), 'UTF-8');
+            return ($m[1] ?? '') !== '' ? '\u00' . $m[1] : $m[0];
+        }, $in);
+        $j = json_decode('"' . $js . '"');
+        return is_string($j) ? $j : stripcslashes($in);
+    }
+    $c = strpos($s, ' #');
+    return rtrim($c === false ? $s : substr($s, 0, $c));
+}
+
+// Список YAML, который начинается со строки $from под ключом с отступом $key_ind: отступ элементов (null — список пуст)
+// и их границы [первая строка, строка за последней].
+function yaml_list(array $lines, $from, $key_ind) {
+    $ind = null; $cur = null; $items = [];
+    for ($i = $from, $n = count($lines); $i < $n; $i++) {
+        $ln = $lines[$i];
+        if (trim($ln) === '' || preg_match('~^\s*#~', $ln)) continue;
+        $x = strlen($ln) - strlen(ltrim($ln));
+        $dash = (bool) preg_match('~^\s*-(\s|$)~', $ln);
+        if ($ind === null) {
+            if (!$dash || $x < $key_ind) break;
+            $ind = $x;
+        }
+        if ($dash && $x === $ind) {
+            if ($cur !== null) $items[] = $cur;
+            $cur = [$i, $i + 1];
+            continue;
+        }
+        if ($x <= $ind) break;
+        $cur[1] = $i + 1;
+    }
+    if ($cur !== null) $items[] = $cur;
+    return [$ind, $items];
+}
+
 function clash_unique($names) {
     $seen = []; $out = [];
     foreach ($names as $n) {
