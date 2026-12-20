@@ -42,11 +42,21 @@ FPM=$!
 nginx -g 'daemon off;' &
 NGINX=$!
 
+# sh под номером 1 без обработчика сигналы не получает: docker stop ждал бы 10 секунд и обрывал запросы.
+stop() {
+  trap '' TERM QUIT INT
+  kill -QUIT "$FPM" "$NGINX" 2>/dev/null || true
+  wait "$FPM" "$NGINX" || true
+  exit 0
+}
+trap stop TERM QUIT INT
+
 # Запуск не ждёт предыдущий: долгая задача (скачивание гео-баз) не задерживает следующие, одновременность держит замок планировщика.
 ( while sleep 60; do setpriv --reuid=www-data --regid=www-data --init-groups php "$DEST/tools/cron.php" & done ) &
 
 while kill -0 "$FPM" 2>/dev/null && kill -0 "$NGINX" 2>/dev/null; do
-  sleep 5
+  sleep 5 &
+  wait $! || true
 done
 
 echo "submw: один из процессов завершился (fpm=$FPM nginx=$NGINX), выхожу для перезапуска контейнера" >&2
