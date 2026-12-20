@@ -587,24 +587,6 @@ function backup_restore($name, $pass, array $opt, ?callable $tick, &$err) {
     }
 }
 
-function bk_cfg_prepare(array $login, &$err) {
-    $C = cfg();
-    $C['admin_user'] = $login['user'];
-    $C['admin_pass_hash'] = $login['hash'];
-    $php = "<?php\nreturn " . var_export($C, true) . ";\n";
-    $dst = config_path();
-    $tmp = dirname($dst) . '/.config-' . bin2hex(random_bytes(6)) . '.php';
-    if (@file_put_contents($tmp, $php, LOCK_EX) !== strlen($php)) { @unlink($tmp); $err = 'Не удалось записать config.php: нет прав на запись в папку ' . dirname($dst); return ''; }
-    @chmod($tmp, 0640);
-    $chk = (static function ($f) { return include $f; })($tmp);
-    if (!is_array($chk) || ($chk['admin_user'] ?? null) !== $login['user'] || ($chk['admin_pass_hash'] ?? null) !== $login['hash'] || ($chk['db'] ?? null) !== ($C['db'] ?? null)) {
-        @unlink($tmp);
-        $err = 'Не удалось записать config.php';
-        return '';
-    }
-    return $tmp;
-}
-
 function bk_ins_prepare($p, $drv, $t, array $cols) {
     $verb = $drv === 'mysql' ? 'REPLACE' : 'INSERT OR REPLACE';
     $one = '(' . implode(',', array_fill(0, count($cols), '?')) . ')';
@@ -677,7 +659,7 @@ function bk_restore($name, $pass, array $opt, ?callable $tick, &$err) {
     $relogin = !$keep_login && ($login['user'] !== (string) ($C['admin_user'] ?? '') || $login['hash'] !== (string) ($C['admin_pass_hash'] ?? ''));
     $cfgTmp = '';
     if ($relogin) {
-        $cfgTmp = bk_cfg_prepare($login, $err);
+        $cfgTmp = config_prepare(['admin_user' => $login['user'], 'admin_pass_hash' => $login['hash']] + $C, $err);
         if ($cfgTmp === '') { bk_r_close($r); @unlink(backup_dir() . '/' . $snap); return null; }
     }
     $keepRows = [];
@@ -689,34 +671,14 @@ function bk_restore($name, $pass, array $opt, ?callable $tick, &$err) {
     $loaded = 0;
     $per = [];
     $tx = false;
-    // SQLite не следит за длиной и кодировкой колонок: в строгом режиме MySQL одна такая строка откатила бы всё
-    // восстановление, без него MySQL подгоняет значение под колонку, как при обычной записи.
-    $mode = null;
-    if ($drv === 'mysql') {
-        try {
-            $mode = (string) $p->query('SELECT @@SESSION.sql_mode')->fetchColumn();
-            $p->exec('SET SESSION sql_mode = ' . $p->quote(implode(',', array_diff(explode(',', $mode), ['STRICT_TRANS_TABLES', 'STRICT_ALL_TABLES']))));
-        } catch (Throwable $e) { $mode = null; }
-    }
-    $modeBack = static function () use ($p, &$mode) {
-        if ($mode === null) return;
-        try { $p->exec('SET SESSION sql_mode = ' . $p->quote($mode)); } catch (Throwable $e) {}
-        $mode = null;
-    };
+    $modeBack = db_lenient($p, $drv);
     try {
         if ($drv === 'mysql') { $p->beginTransaction(); $p->exec('SET FOREIGN_KEY_CHECKS=0'); }
         else $p->exec('BEGIN IMMEDIATE');
         $tx = true;
         foreach ($wipe as $t) {
             if ($tick) $tick('wipe', $t, 0, 0);
-            if ($drv === 'mysql') {
-                do {
-                    $n = $p->exec('DELETE FROM ' . bk_q($t, $drv) . ' LIMIT 5000');
-                    if ($tick) $tick('wipe', $t, 0, 0);
-                } while ($n >= 5000);
-            } else {
-                $p->exec('DELETE FROM ' . bk_q($t, $drv));
-            }
+            db_wipe($p, $drv, $t, $tick ? static function () use ($tick, $t) { $tick('wipe', $t, 0, 0); } : null);
         }
         $t = null;
         $b = null;
@@ -802,11 +764,9 @@ function bk_restore($name, $pass, array $opt, ?callable $tick, &$err) {
     unset($GLOBALS['submw_settings_cache']);
     $warn = '';
     if ($cfgTmp !== '') {
-        if (@rename($cfgTmp, config_path())) {
-            if (function_exists('opcache_invalidate')) @opcache_invalidate(config_path(), true);
+        if (config_commit($cfgTmp)) {
             set_setting('admin_sess_epoch', (string) max(time(), (int) setting('admin_sess_epoch', '0') + 1));
         } else {
-            @unlink($cfgTmp);
             $relogin = false;
             $warn = 'Данные восстановлены, но логин и пароль из бэкапа записать не удалось — вход остался прежним.';
         }

@@ -672,6 +672,45 @@ function db_table_exists($pdo, $drv, $name) {
     } catch (Throwable $e) { return false; }
 }
 
+// config.php пишется рядом и подменяется целиком: обрыв не оставит половину файла. Возвращает путь к готовому файлу.
+function config_prepare(array $conf, &$err = '') {
+    $php = "<?php\nreturn " . var_export($conf, true) . ";\n";
+    $tmp = dirname(config_path()) . '/.config-' . bin2hex(random_bytes(6)) . '.php';
+    if (@file_put_contents($tmp, $php, LOCK_EX) !== strlen($php)) { @unlink($tmp); $err = 'Не удалось записать config.php: нет прав на запись в папку ' . dirname($tmp); return ''; }
+    @chmod($tmp, 0640);
+    if ((static function ($f) { return include $f; })($tmp) !== $conf) { @unlink($tmp); $err = 'Не удалось записать config.php'; return ''; }
+    return $tmp;
+}
+
+function config_commit($tmp) {
+    if (!@rename($tmp, config_path())) { @unlink($tmp); return false; }
+    if (function_exists('opcache_invalidate')) @opcache_invalidate(config_path(), true);
+    return true;
+}
+
+// SQLite не следит за длиной и кодировкой колонок: в строгом режиме MySQL одна такая строка откатила бы весь перенос или
+// восстановление, без него MySQL подгоняет значение под колонку, как при обычной записи. Возвращает, как вернуть режим.
+function db_lenient(PDO $p, $drv) {
+    if ($drv !== 'mysql') return static function () {};
+    try {
+        $mode = (string) $p->query('SELECT @@SESSION.sql_mode')->fetchColumn();
+        $p->exec('SET SESSION sql_mode = ' . $p->quote(implode(',', array_diff(explode(',', $mode), ['STRICT_TRANS_TABLES', 'STRICT_ALL_TABLES']))));
+    } catch (Throwable $e) { return static function () {}; }
+    return static function () use ($p, $mode) {
+        try { $p->exec('SET SESSION sql_mode = ' . $p->quote($mode)); } catch (Throwable $e) {}
+    };
+}
+
+// Удаляет все строки внутри открытой транзакции; $tick зовётся между порциями.
+function db_wipe(PDO $p, $drv, $table, ?callable $tick = null) {
+    if ($drv !== 'mysql') { $p->exec('DELETE FROM "' . $table . '"'); return; }
+    do {
+        $n = $p->exec('DELETE FROM `' . $table . '` LIMIT 5000');
+        if ($tick) $tick();
+    } while ($n >= 5000);
+}
+
+// Приёмник после переноса — точная копия источника: его прежние строки в таблицах прослойки удаляются.
 function db_migrate(array $from, array $to, &$err = '') {
     $err = '';
     $e1 = ''; $e2 = '';
@@ -702,10 +741,16 @@ function db_migrate(array $from, array $to, &$err = '') {
         }
         $dst_cols[$t] = db_table_columns($dst, $drv, $t);
     }
+    $conf = cfg();
+    $conf['db'] = $to;
+    $cfg_tmp = config_prepare($conf, $err);
+    if ($cfg_tmp === '') return false;
+    $strict = db_lenient($dst, $drv);
     $tx = false;
     try {
         $dst->beginTransaction(); $tx = true;
         if ($drv === 'mysql') { try { $dst->exec('SET FOREIGN_KEY_CHECKS=0'); } catch (Throwable $e) {} }
+        foreach (array_intersect(db_list_tables($dst, $drv), array_merge(db_schema_tables($drv), $tables)) as $t) db_wipe($dst, $drv, $t);
         $unbuf = $sdrv === 'mysql' ? db_mysql_buffered_attr() : null;
         foreach ($tables as $t) {
             if (!db_table_exists($dst, $drv, $t)) continue;
@@ -740,13 +785,12 @@ function db_migrate(array $from, array $to, &$err = '') {
         $dst->commit(); $tx = false;
     } catch (Throwable $e) {
         if ($tx) { try { $dst->rollBack(); } catch (Throwable $e2) {} }
+        @unlink($cfg_tmp);
         $err = 'копирование: ' . $e->getMessage();
         return false;
+    } finally {
+        $strict();
     }
-    $conf = cfg();
-    $conf['db'] = $to;
-    $php = "<?php\nreturn " . var_export($conf, true) . ";\n";
-    if (@file_put_contents(config_path(), $php) === false) { $err = 'не удалось записать config.php'; return false; }
-    @chmod(config_path(), 0640);
+    if (!config_commit($cfg_tmp)) { $err = 'не удалось записать config.php'; return false; }
     return true;
 }

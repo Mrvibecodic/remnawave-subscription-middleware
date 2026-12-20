@@ -35,7 +35,14 @@ $src->prepare("INSERT INTO request_log (ip, short_uuid, path, user_agent) VALUES
 $src->prepare("INSERT INTO panel_rules_snap (ts, kind, note, n, panel_upd, hash, body) VALUES (?, 'manual', 'до переноса', 1, NULL, ?, ?)")
     ->execute([time(), str_repeat('a', 32), '{"rules":[]}']);
 $src->exec("INSERT INTO settings (k, v) VALUES ('pr_snap_table', '1')");
+$long = str_repeat('я', 300);
+$src->prepare("INSERT INTO overrides (match_type, match_value, reason, note) VALUES ('shortuuid', 'FromSource', 'blocked', ?)")->execute([$long]);
 $src = null;
+
+// В приёмнике остались строки от прежнего переноса: они не должны ожить.
+upsert_override('shortuuid', 'OldInTarget', 'blocked', 'manual');
+grace_save('OldInTarget', '7', 'old', ['s'], 0, 'NO_RESET', '', null, null, 1);
+set_setting('old_in_target', '1');
 
 // Приёмник без таблицы снимков, как новая база MySQL: прежде перенос её пропускал, а флаг из settings врал, что она есть.
 $p->exec('DROP TABLE panel_rules_snap');
@@ -48,6 +55,23 @@ $path = (string) $dst->query("SELECT path FROM request_log WHERE ip = '1.2.3.4'"
 t_ok('перенос: битый текст дошёл', $path !== '' && strpos($path, '/sub/') === 0, $path);
 if ($drv === 'mysql') t_ok('перенос: в MySQL текст стал валидным UTF-8', (bool) preg_match('//u', $path));
 t_ok('перенос: снимок правил переехал', (int) $dst->query("SELECT COUNT(*) FROM panel_rules_snap WHERE note = 'до переноса'")->fetchColumn() === 1);
+t_eq('перенос: прежних строк приёмника нет', [$dst->query('SELECT match_value FROM overrides')->fetchAll(PDO::FETCH_COLUMN), (int) $dst->query('SELECT COUNT(*) FROM grace_users')->fetchColumn(),
+    (int) $dst->query("SELECT COUNT(*) FROM settings WHERE k = 'old_in_target'")->fetchColumn()], [['FromSource'], 0, 0]);
+$note = (string) $dst->query('SELECT note FROM overrides')->fetchColumn();
+t_eq('перенос: длинная заметка не срывает его', $note, $drv === 'mysql' ? mb_substr($long, 0, 255) : $long);
+t_eq('перенос: config.php цел, временных файлов нет', [(include config_path())['db'], glob(dirname(config_path()) . '/.config-*')], [$to, []]);
+
+// Сорвавшийся перенос не трогает ни приёмник, ни config.php (MySQL без строгого режима пустой ключ принимает).
+if ($drv !== 'mysql') {
+$src = pdo_connect($from, $e);
+$src->exec('DROP TABLE junk_hits');
+$src->exec('CREATE TABLE junk_hits (path TEXT NULL, hits INTEGER, last_ts INTEGER)');
+$src->exec('INSERT INTO junk_hits VALUES (NULL, NULL, 1)');
+$src = null;
+$was = (string) file_get_contents(config_path());
+t_ok('сорванный перенос: сообщает об ошибке', !db_migrate($from, $to, $err) && $err !== '', $err);
+t_eq('сорванный перенос: прежнее на месте', [(int) $dst->query("SELECT COUNT(*) FROM overrides WHERE match_value = 'FromSource'")->fetchColumn(), file_get_contents(config_path()) === $was, glob(dirname(config_path()) . '/.config-*')], [1, true, []]);
+}
 $dst = null;
 
 // Бэкап и восстановление в текущую базу не трогают двоичные данные
