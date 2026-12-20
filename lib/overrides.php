@@ -37,8 +37,23 @@ function find_override_in($match_type, array $candidates) {
     }
 }
 
+// Блокировки и ручные записи снимает только админ, поэтому они в списке всегда и все; отметок об истечении от
+// вебхуков бывают тысячи — $auto последних. Возвращает [строки, сколько отметок не вошло].
+function overrides_list($auto = 500) {
+    if (!($p = db())) return [[], 0];
+    $own = "(reason = 'blocked' OR source = 'manual')";
+    try {
+        $rows = $p->query("SELECT * FROM overrides WHERE $own ORDER BY updated_at DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
+        $marks = $p->query("SELECT * FROM overrides WHERE NOT $own ORDER BY updated_at DESC, id DESC LIMIT " . (int) $auto)->fetchAll(PDO::FETCH_ASSOC);
+        $all = (int) $p->query("SELECT COUNT(*) FROM overrides WHERE NOT $own")->fetchColumn();
+        return [array_merge($rows, $marks), max(0, $all - count($marks))];
+    } catch (Throwable $e) { error_log('submw overrides_list: ' . $e->getMessage()); return [[], 0]; }
+}
+
 function upsert_override($match_type, $match_value, $reason, $source, $username = null, $note = null) {
-    if (!($p = db())) return false;
+    if (!($p = db()) || mb_strlen((string) $match_value) > 191) return false;
+    if ($username !== null) $username = mb_substr((string) $username, 0, 191);
+    if ($note !== null) $note = mb_substr((string) $note, 0, 255);
     if (db_driver() === 'mysql') {
         $stmt = $p->prepare(
             'INSERT INTO overrides (match_type, match_value, reason, source, username, note)

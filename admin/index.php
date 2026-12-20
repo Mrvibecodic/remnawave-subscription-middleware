@@ -474,7 +474,7 @@ if (isset($_GET['ajax']) && is_auth()) {
         $uname = trim($_POST['username'] ?? '');
         if ($hwid === '') { echo json_encode(['ok' => false, 'error' => 'empty hwid']); exit(); }
         if (($_POST['block'] ?? '1') === '1') {
-            upsert_override('hwid', $hwid, 'blocked', 'manual', $uname !== '' ? $uname : null, 'HWID-бан из «Устройств»');
+            if (!upsert_override('hwid', $hwid, 'blocked', 'manual', $uname !== '' ? $uname : null, 'HWID-бан из «Устройств»')) { echo json_encode(['ok' => false, 'error' => 'Не получилось заблокировать'], JSON_UNESCAPED_UNICODE); exit(); }
         } else {
             delete_override('hwid', $hwid);
         }
@@ -1408,7 +1408,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && is_auth()) {
         $mv = trim($_POST['match_value'] ?? '');
         $rs = $_POST['reason'] === 'blocked' ? 'blocked' : 'expired';
         $note = trim($_POST['note'] ?? '');
-        if ($mv !== '') { upsert_override($mt, $mv, $rs, 'manual', null, $note !== '' ? $note : 'manual'); flash('Оверрайд добавлен'); }
+        if (mb_strlen($mv) > 191) flash('Не добавлен: значение длиннее 191 символа');
+        elseif ($mv !== '') flash(upsert_override($mt, $mv, $rs, 'manual', null, $note !== '' ? $note : 'manual') ? 'Оверрайд добавлен' : 'Не получилось сохранить оверрайд');
         header('Location: index.php?tab=overrides'); exit();
     }
 
@@ -2013,12 +2014,10 @@ $pdo   = db();
 $db_ok = $pdo !== null;
 if ($tab === 'reports' && $db_ok) rep_mark_seen();
 
-$overrides = [];
-if ($db_ok && (($tab === 'users' && $ux_view === '') || $tab === 'overrides')) foreach ($pdo->query('SELECT * FROM overrides ORDER BY updated_at DESC LIMIT 500') as $r) $overrides[] = $r;
+$overrides = []; $ov_hidden = 0;
+if (($tab === 'users' && $ux_view === '') || $tab === 'overrides') [$overrides, $ov_hidden] = overrides_list($tab === 'overrides' ? 500 : 0);
 $ov_index = [];
 foreach ($overrides as $o) if ($o['match_type'] === 'shortuuid') $ov_index[$o['match_value']] = $o;
-$blocked_hwid_users = [];
-foreach ($overrides as $o) if (($o['match_type'] ?? '') === 'hwid' && ($o['reason'] ?? '') === 'blocked') { $bn = mb_strtolower(trim((string) ($o['username'] ?? ''))); if ($bn !== '') $blocked_hwid_users[$bn] = true; }
 $ov_expire = [];
 $ov_need_exp = false;
 foreach ($overrides as $o) if (($o['reason'] ?? '') === 'expired' && ($o['match_type'] ?? '') === 'shortuuid') { $ov_need_exp = true; break; }
@@ -2287,6 +2286,7 @@ $lp_map = [
     'whlog_other' => ['pg_whlog_other', 25],
     'fwdlog'      => ['pg_fwdlog', 25],
     'grace_users' => ['pg_grace', 25],
+    'overrides'   => ['pg_overrides', 25],
     'backup'      => ['pg_backup', 25],
 ];
 $lp_cfg = $lp_map[$tab] ?? null;

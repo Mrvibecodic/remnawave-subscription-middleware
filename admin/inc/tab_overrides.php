@@ -14,7 +14,11 @@
         </form>
     </div>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Активные оверрайды (<?= count($overrides) ?>)</h2>
+        <div class="loghead">
+            <h2>Активные оверрайды (<?= count($overrides) + $ov_hidden ?>)</h2>
+            <div class="loghead-r"><div id="ov_pgrTop" class="pgr"></div></div>
+        </div>
+        <?php if ($ov_hidden): ?><p class="muted">Блокировки и ручные записи показаны все, отметки об истечении — последние 500. Ещё <?= (int) $ov_hidden ?> старых отметок не показаны: они снимаются сами, когда подписку продлят.</p><?php endif; ?>
         <?php
         $od_now = time(); $od_days = expired_grace_days();
         $od_cell = function ($o) use ($ov_expire, $od_now, $od_days) {
@@ -37,6 +41,7 @@
         ?>
         <table class="tcards">
             <tr><th>Тип</th><th>Значение</th><th>Причина</th><th>Источник</th><th>Юзер</th><th>Заметка</th><th>Обновлён</th><th title="До какого момента оверрайд влияет на юзера: blocked — бессрочно; expired с будущим expireAt — дата истечения из панели; с прошлым — expireAt + expired_grace_days; или «до продления»">Действует до</th><th></th></tr>
+            <tbody id="ovBody" class="lp-cap">
             <?php foreach ($overrides as $o): ?>
             <tr>
                 <td><?= h($o['match_type']) ?></td>
@@ -55,8 +60,11 @@
             </tr>
             <?php endforeach; ?>
             <?php if (!$overrides): ?><tr><td colspan="9" class="muted">Пусто</td></tr><?php endif; ?>
+            </tbody>
         </table>
+        <div id="ov_pgrBot" class="pgr-bot"></div>
     </div>
     <script>
     document.querySelectorAll('.ov-till[data-ts]').forEach(function(td){var ep=parseInt(td.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);if(isNaN(d.getTime()))return;function p(n){return(n<10?'0':'')+n;}td.textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());});
+    LogPager({bodyId:'ovBody', topId:'ov_pgrTop', botId:'ov_pgrBot', storeKey:'pg_overrides'});
     </script>
