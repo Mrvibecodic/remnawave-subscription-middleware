@@ -122,6 +122,11 @@ function chat_site_host($site) { return (string) preg_replace('~^https?://~', ''
 function chat_tg_enabled() { return setting('chat_tg_enabled', '0') === '1'; }
 function chat_tg_token() { return trim((string) setting('chat_tg_bot_token', '')); }
 function chat_tg_chat_id() { return trim((string) setting('chat_tg_chat_id', '')); }
+// Писать клиентам может только чат операторов из настроек; пока он не задан — никто.
+function chat_tg_from_operators($chat_id) {
+    $own = chat_tg_chat_id();
+    return $own !== '' && (string) $chat_id === $own;
+}
 function chat_tg_api_base() {
     $v = rtrim(trim((string) setting('chat_tg_api_base', '')), '/');
     return ($v !== '' && preg_match('~^https?://~i', $v)) ? $v : 'https://api.telegram.org';
@@ -299,7 +304,8 @@ function chat_visitor_session($session, $site, $acct) {
         if (chat_greeting() !== '') chat_add_message($session['id'], 'agent', 'system', chat_greeting());
         return [$session, ''];
     }
-    if (chat_session_msg_count($session['id']) >= chat_max_msgs_per_session()) return [$session, 'limit'];
+    $max = chat_max_msgs_per_session();
+    if (chat_recent_count("chat_messages WHERE sender = 'visitor' AND session_id = ?", [(int) $session['id']], $max, 86400) >= $max) return [$session, 'limit'];
     if ($acct && empty($session['sub_short'])) {
         chat_session_set_acct($session['id'], $acct);
         $session = chat_session_by_token($session['token']) ?: $session;
@@ -308,6 +314,7 @@ function chat_visitor_session($session, $site, $acct) {
 }
 
 function chat_max_sessions_per_ip() { $n = (int) setting('chat_max_sessions_ip', '20'); return $n > 0 ? $n : 20; }
+// Сообщений посетителя в одном диалоге за сутки.
 function chat_max_msgs_per_session() { $n = (int) setting('chat_max_msgs', '200'); return $n > 0 ? $n : 200; }
 function chat_retention_days() { return max(0, (int) setting('chat_retention_days', '0')); }
 
@@ -334,15 +341,6 @@ function chat_rate_ok($session) {
     if (chat_recent_count("chat_messages WHERE sender = 'visitor'", [], 300, 60) >= 300) return false;
     if (!$session) return chat_recent_count('chat_sessions', [], 1000, 3600) < 1000;
     return chat_recent_count("chat_messages WHERE sender = 'visitor' AND session_id = ?", [(int) $session['id']], 10, 60) < 10;
-}
-
-function chat_session_msg_count($sid) {
-    if (!($p = db())) return 0;
-    try {
-        $st = $p->prepare('SELECT COUNT(*) FROM chat_messages WHERE session_id = ?');
-        $st->execute([(int) $sid]);
-        return (int) $st->fetchColumn();
-    } catch (Throwable $e) { return 0; }
 }
 
 // Сообщения удалённых диалогов остались в SQLite от прежних версий; в MySQL их убирает внешний ключ.
@@ -650,11 +648,9 @@ function chat_tg_webhook_info($token = null) {
 function chat_tg_handle_callback(array $cq) {
     $cqid    = (string) ($cq['id'] ?? '');
     $data    = (string) ($cq['data'] ?? '');
-    $chat_id = $cq['message']['chat']['id'] ?? chat_tg_chat_id();
+    $chat_id = $cq['message']['chat']['id'] ?? '';
+    if (!chat_tg_from_operators($chat_id)) return false;
     $mid     = (int) ($cq['message']['message_id'] ?? 0);
-    $conf_chat = chat_tg_chat_id();
-    $cq_chat   = (string) ($cq['message']['chat']['id'] ?? '');
-    if ($conf_chat !== '' && $cq_chat !== '' && $cq_chat !== $conf_chat) return false;
     $esc     = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     $answer  = function ($text = '') use ($cqid) {
         if ($cqid === '') return;
@@ -713,15 +709,35 @@ function chat_tg_handle_callback(array $cq) {
     return false;
 }
 
+// Текст оператора — клиенту. Не дождавшись ответа, Telegram присылает то же обновление снова, поэтому его номер
+// записывается вместе с сообщением. false — обновление уже обработано.
+function chat_tg_take_reply($sid, $text, $update_id) {
+    if ($update_id <= 0 || !($p = db()) || !admin_cache_ensure($p)) { chat_add_message($sid, 'agent', 'telegram', $text); return true; }
+    try {
+        $p->prepare("DELETE FROM admin_cache WHERE k LIKE 'chat_tg_u:%' AND ts < ?")->execute([time() - 2 * 86400]);
+        $p->beginTransaction();
+        $st = $p->prepare((db_driver() === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE') . " INTO admin_cache (k, v, ts) VALUES (?, '', ?)");
+        $st->execute(['chat_tg_u:' . $update_id, time()]);
+        $new = $st->rowCount() === 1;
+        if ($new) chat_add_message($sid, 'agent', 'telegram', $text);
+        $p->commit();
+        return $new;
+    } catch (Throwable $e) {
+        if ($p->inTransaction()) $p->rollBack();
+        error_log('submw chat tg: ' . $e->getMessage());
+        return true;
+    }
+}
+
 function chat_tg_handle_update(array $update) {
     if (isset($update['callback_query']) && is_array($update['callback_query'])) {
         return chat_tg_handle_callback($update['callback_query']);
     }
     $msg = $update['message'] ?? null;
     if (!is_array($msg)) return false;
-    $conf_chat = chat_tg_chat_id();
-    if ($conf_chat !== '' && (string) ($msg['chat']['id'] ?? '') !== $conf_chat) {
-        error_log('submw chat tg: сообщение из чужого чата — игнор');
+    $op_chat = $msg['chat']['id'] ?? '';
+    if (!chat_tg_from_operators($op_chat)) {
+        error_log('submw chat tg: сообщение не из чата операторов — игнор');
         return false;
     }
     $photo = chat_photo_tg_kind($msg) !== '';
@@ -750,7 +766,6 @@ function chat_tg_handle_update(array $update) {
         error_log('submw chat tg: session #s' . $sid . ' not found');
         return false;
     }
-    $op_chat = $msg['chat']['id'] ?? chat_tg_chat_id();
     if ($photo) {
         $why = chat_photo_tg_take($sid, $msg);
         if ($why === 'repeat') return true;
@@ -759,7 +774,7 @@ function chat_tg_handle_update(array $update) {
             return false;
         }
     }
-    if ($reply_text !== '') chat_add_message($sid, 'agent', 'telegram', $reply_text);
+    if ($reply_text !== '' && !chat_tg_take_reply($sid, $reply_text, (int) ($update['update_id'] ?? 0))) return true;
 
     // Карточка диалога повторяет текст, но не фото: сообщения с фото в чате операторов остаются.
     if (!$photo && !empty($msg['message_id'])) chat_tg_api('deleteMessage', ['chat_id' => $op_chat, 'message_id' => (int) $msg['message_id']]);
@@ -1001,7 +1016,7 @@ function chat_widget_render() {
         pics.send(function(b){return post('?api=photo','image/jpeg',b);}).then(function(err){
             if(err||!t) return err;
             return post('?api=send','application/x-www-form-urlencoded','body='+encodeURIComponent(t))
-                .then(function(d){return d&&d.ok?'':'Не отправилось. Попробуйте ещё раз.';},function(){return 'Нет связи. Попробуйте ещё раз.';});
+                .then(function(d){return d&&d.ok?'':d&&(d.error==='rate'||d.error==='limit')?'Слишком много сообщений. Попробуйте позже.':'Не отправилось. Попробуйте ещё раз.';},function(){return 'Нет связи. Попробуйте ещё раз.';});
         }).then(function(err){
             sendBtn.disabled=false;
             if(err&&!inp.value) inp.value=t;

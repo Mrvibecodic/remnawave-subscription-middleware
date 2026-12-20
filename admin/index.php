@@ -1723,6 +1723,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && is_auth()) {
             set_setting('chat_embed_sites', implode("\n", $es_ok));
             if ($es_bad) $msg .= ' · не похоже на адрес сайта, пропущено: ' . implode(', ', $es_bad);
         }
+        if (chat_tg_enabled() && chat_tg_chat_id() === '') $msg .= ' · впишите Chat ID: без него бот ничего не пересылает и не принимает';
         if (chat_tg_enabled() && chat_tg_token() !== '') {
             [$wok, $wres, $werr] = chat_tg_set_webhook(chat_tg_webhook_url());
             $msg .= $wok ? ' · вебхук бота установлен' : (' · вебхук НЕ установлен: ' . $werr);

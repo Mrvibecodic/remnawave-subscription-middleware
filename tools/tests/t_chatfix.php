@@ -48,4 +48,31 @@ chat_gc();
 t_eq('уборка: ошибка на одном диалоге не останавливает её', [chat_session_by_id($b['id']) !== null, chat_session_by_id($c['id'])], [true, null]);
 $p->exec('DROP TRIGGER t_keep');
 
+// Клиентам пишет только чат операторов, а повтор того же обновления Telegram второго сообщения не даёт.
+$d = chat_session_create('10.0.0.4', 'ua');
+$did = (int) $d['id'];
+$tg = static fn(int $chat, string $text, int $upd) => chat_tg_handle_update(['update_id' => $upd, 'message' => ['chat' => ['id' => $chat], 'message_id' => 10, 'text' => "/r {$did} {$text}"]]);
+$del = static fn(int $chat) => chat_tg_handle_update(['callback_query' => ['id' => '1', 'data' => 'e' . $did, 'message' => ['message_id' => 1, 'chat' => ['id' => $chat]]]]);
+t_settings(['chat_tg_chat_id' => '']);
+$tg(5, 'без Chat ID', 1); $del(5);
+t_settings(['chat_tg_chat_id' => '5']);
+$tg(6, 'чужой чат', 2); $del(6);
+t_eq('не из чата операторов: ни ответа, ни удаления', [$msgs($did), chat_session_by_id($did) !== null], [[], true]);
+$tg(5, 'раз', 3); $tg(5, 'раз', 3); $tg(5, 'раз', 4); $tg(5, 'два', 3);
+t_eq('повтор обновления — один ответ, одинаковый текст в новом — второй', $msgs($did), ['раз', 'раз']);
+
+// Предел — на сообщения посетителя за сутки: ответы оператора и старые сообщения его не расходуют.
+$p->prepare('DELETE FROM chat_messages WHERE session_id = ?')->execute([$did]);
+t_settings(['chat_max_msgs' => '5', 'chat_enabled' => '1']);
+$_COOKIE = [];
+$add = static function (string $who, int $n, int $ago) use ($p, $did) {
+    $st = $p->prepare('INSERT INTO chat_messages (session_id, sender, source, body, created_at) VALUES (?, ?, ?, ?, ' . (db_driver() === 'mysql' ? 'FROM_UNIXTIME(?)' : "datetime(?, 'unixepoch')") . ')');
+    for ($i = 0; $i < $n; $i++) $st->execute([$did, $who, 'site', 'm', time() - $ago]);
+};
+$state = static fn() => chat_visitor_session(chat_session_by_id($did), "", null)[1];
+$add('visitor', 50, 2 * 86400); $add('agent', 50, 60); $add('visitor', 4, 3600);
+t_eq('четыре за сутки — можно', $state(), '');
+$add('visitor', 1, 3600);
+t_eq('пять за сутки — предел', $state(), 'limit');
+
 t_done();
