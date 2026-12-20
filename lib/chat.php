@@ -182,6 +182,7 @@ function ensure_chat_tables() {
                     source ENUM('site','telegram','webhook','admin','system') NOT NULL DEFAULT 'site',
                     body TEXT NOT NULL,
                     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    photo TEXT NULL,
                     PRIMARY KEY (id),
                     KEY idx_session (session_id, id),
                     CONSTRAINT fk_chat_msg_session FOREIGN KEY (session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE
@@ -212,6 +213,7 @@ function ensure_chat_tables() {
                     source TEXT NOT NULL DEFAULT 'site',
                     body TEXT NOT NULL,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    photo TEXT NULL,
                     FOREIGN KEY (session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE
                 )");
                 $p->exec("CREATE INDEX IF NOT EXISTS idx_chat_msg_session ON chat_messages(session_id, id)");
@@ -236,6 +238,10 @@ function ensure_chat_tables() {
             try { $p->exec("ALTER TABLE chat_sessions ADD COLUMN $c $t NULL"); } catch (Throwable $e) {}
         }
         if (db_has_cols($p, 'chat_sessions', ['sub_user', 'sub_short'])) set_setting('chat_acct_col', '1');
+    }
+    if (setting('chat_photo_col', '') !== '1') {
+        try { $p->exec('ALTER TABLE chat_messages ADD COLUMN photo TEXT NULL'); } catch (Throwable $e) {}
+        if (db_has_cols($p, 'chat_messages', ['photo'])) set_setting('chat_photo_col', '1');
     }
     $done = true;
     return true;
@@ -282,6 +288,23 @@ function chat_session_create($ip, $ua, $site = '', $acct = null) {
         if ($s && $acct) { chat_session_set_acct($s['id'], $acct); $s = chat_session_by_token($token); }
         return $s;
     } catch (Throwable $e) { error_log('submw chat_session_create: ' . $e->getMessage()); return null; }
+}
+
+// Диалог для нового сообщения посетителя — его прежний или новый: [диалог или null, код отказа].
+function chat_visitor_session($session, $site, $acct) {
+    if (!$session) {
+        if (chat_recent_sessions_from_ip(client_ip()) >= chat_max_sessions_per_ip()) return [null, 'rate'];
+        $session = chat_session_create(client_ip(), $_SERVER['HTTP_USER_AGENT'] ?? '', (string) $site, $acct);
+        if (!$session) return [null, 'cannot create'];
+        if (chat_greeting() !== '') chat_add_message($session['id'], 'agent', 'system', chat_greeting());
+        return [$session, ''];
+    }
+    if (chat_session_msg_count($session['id']) >= chat_max_msgs_per_session()) return [$session, 'limit'];
+    if ($acct && empty($session['sub_short'])) {
+        chat_session_set_acct($session['id'], $acct);
+        $session = chat_session_by_token($session['token']) ?: $session;
+    }
+    return [$session, ''];
 }
 
 function chat_max_sessions_per_ip() { $n = (int) setting('chat_max_sessions_ip', '20'); return $n > 0 ? $n : 20; }
@@ -332,6 +355,8 @@ function chat_gc_orphans($p) {
 function chat_gc() {
     if (!ensure_chat_tables() || !($p = db())) return;
     chat_gc_orphans($p);
+    try { chat_photo_gc(); }
+    catch (Throwable $e) { error_log('submw chat_gc: ' . $e->getMessage()); }
     $days = chat_retention_days();
     if ($days <= 0) return;
     $cut = time() - $days * 86400;
@@ -362,10 +387,13 @@ function chat_session_set_name($id, $name) {
     catch (Throwable $e) {}
 }
 
-// Внешние ключи в SQLite выключены, поэтому сообщения удаляются явно.
+// Внешние ключи в SQLite выключены, поэтому сообщения удаляются явно. Возвращает строки удалённых фото.
 function chat_session_purge($p, $id) {
+    $photos = chat_photo_rows('session_id = ?', [(int) $id]);
     $p->prepare('DELETE FROM chat_messages WHERE session_id = ?')->execute([(int) $id]);
     $p->prepare('DELETE FROM chat_sessions WHERE id = ?')->execute([(int) $id]);
+    foreach ($photos as $row) chat_photo_unlink(chat_photo_of($row)['f'] ?? '');
+    return $photos;
 }
 
 function chat_session_delete($id) {
@@ -374,18 +402,19 @@ function chat_session_delete($id) {
     if ($s && chat_tg_enabled() && !empty($s['tg_msg_id'])) {
         chat_tg_api('deleteMessage', ['chat_id' => chat_tg_chat_id(), 'message_id' => (int) $s['tg_msg_id']]);
     }
-    try { chat_session_purge($p, $id); return true; }
+    try { chat_photo_tg_delete(chat_session_purge($p, $id)); return true; }
     catch (Throwable $e) { error_log('submw chat_session_delete: ' . $e->getMessage()); return false; }
 }
 
-function chat_add_message($session_id, $sender, $source, $body) {
+// $photo — значение колонки photo, его собирает chat_photo_save().
+function chat_add_message($session_id, $sender, $source, $body, $photo = null) {
     if (!ensure_chat_tables() || !($p = db())) return 0;
     $body = trim((string) $body);
     if ($body === '') return 0;
     $body = mb_substr($body, 0, 4000);
     try {
-        $st = $p->prepare('INSERT INTO chat_messages (session_id, sender, source, body) VALUES (?, ?, ?, ?)');
-        $st->execute([(int) $session_id, $sender, $source, $body]);
+        $st = $p->prepare('INSERT INTO chat_messages (session_id, sender, source, body' . ($photo === null ? '' : ', photo') . ') VALUES (?, ?, ?, ?' . ($photo === null ? '' : ', ?') . ')');
+        $st->execute(array_merge([(int) $session_id, $sender, $source, $body], $photo === null ? [] : [$photo]));
         $id = (int) $p->lastInsertId();
         if ($sender === 'visitor') {
             $p->prepare('UPDATE chat_sessions SET last_msg_at = CURRENT_TIMESTAMP, unread_agent = unread_agent + 1, status = \'open\' WHERE id = ?')->execute([(int) $session_id]);
@@ -401,9 +430,9 @@ function chat_messages_since($session_id, $after_id, $limit = 100) {
     $out = [];
     if (!($p = db())) return $out;
     try {
-        $st = $p->prepare('SELECT id, sender, source, body, ' . sql_epoch('created_at') . ' AS ts FROM chat_messages WHERE session_id = ? AND id > ? ORDER BY id ASC LIMIT ' . (int) $limit);
+        $st = $p->prepare('SELECT id, sender, source, body, ' . (setting('chat_photo_col', '') === '1' ? 'photo' : 'NULL AS photo') . ', ' . sql_epoch('created_at') . ' AS ts FROM chat_messages WHERE session_id = ? AND id > ? ORDER BY id ASC LIMIT ' . (int) $limit);
         $st->execute([(int) $session_id, (int) $after_id]);
-        foreach ($st as $r) $out[] = $r;
+        foreach ($st as $r) $out[] = chat_photo_present($r);
     } catch (Throwable $e) {}
     return $out;
 }
@@ -514,14 +543,14 @@ function chat_mark_read($session_id) {
     catch (Throwable $e) {}
 }
 
-function chat_tg_push_live($session) {
+function chat_tg_push_live($session, $warn = '') {
     if (!(chat_tg_enabled() && chat_tg_token() !== '' && chat_tg_chat_id() !== '')) return false;
     $sid  = (int) $session['id'];
     $prev = (int) ($session['tg_msg_id'] ?? 0);
     if ($prev > 0) chat_tg_api('deleteMessage', ['chat_id' => chat_tg_chat_id(), 'message_id' => $prev]);
     $total = chat_messages_count($sid);
     $msgs  = chat_messages_last($sid, 20);
-    $note  = $total > 20 ? ('показаны последние 20 из ' . $total) : '';
+    $note  = implode(' · ', array_filter([$total > 20 ? 'показаны последние 20 из ' . $total : '', $warn]));
     $text  = chat_tg_format_history($session, $msgs, $note) . "\n\n<i>↩️ «Ответить» — написать клиенту</i>";
     $kb = [[['text' => '✍️ Ответить', 'callback_data' => 'r' . $sid]]];
     if ($total > 20) $kb[] = [['text' => '📜 Весь чат', 'callback_data' => 'f' . $sid]];
@@ -537,13 +566,14 @@ function chat_tg_push_live($session) {
     return $ok;
 }
 
-function chat_dispatch_visitor_message($session, $body) {
+function chat_dispatch_visitor_message($session, $body, $photo_id = 0) {
     $delivered = false;
     if (chat_tg_enabled() && chat_tg_token() !== '' && chat_tg_chat_id() !== '' && !chat_tg_is_down()) {
-        $delivered = chat_tg_push_live($session) || $delivered;
+        $warn = $photo_id && !chat_photo_tg_send($session, $photo_id) ? 'последнее фото не удалось переслать, оно в админке' : '';
+        $delivered = chat_tg_push_live($session, $warn) || $delivered;
     }
     if (chat_webhook_enabled() && chat_webhook_url() !== '') {
-        $ok = chat_webhook_out($session, 'visitor', $body);
+        $ok = chat_webhook_out($session, 'visitor', $body, $photo_id ? ['photo' => chat_photo_link($photo_id)] : []);
         $delivered = $delivered || $ok;
     }
     return $delivered;
@@ -553,11 +583,12 @@ function chat_tg_api($method, array $params, $token = null, $timeout = 10) {
     $token = $token ?? chat_tg_token();
     if ($token === '') return [false, null, 'no token'];
     $url = chat_tg_api_base() . '/bot' . $token . '/' . $method;
+    $file = (bool) array_filter($params, static fn($v) => $v instanceof CURLFile);
     $ch = curl_init();
     curl_setopt_array($ch, [
         CURLOPT_URL            => $url,
         CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => http_build_query($params),
+        CURLOPT_POSTFIELDS     => $file ? $params : http_build_query($params),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => $timeout,
         CURLOPT_CONNECTTIMEOUT => 3,
@@ -569,7 +600,8 @@ function chat_tg_api($method, array $params, $token = null, $timeout = 10) {
     $errno = curl_errno($ch);
     $code  = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     if ($err !== '') {
-        if (in_array($errno, [5, 6, 7, 28, 35], true)) set_setting('chat_tg_down_ts', (string) time());
+        // Не успевший уйти файл — ещё не «Telegram недоступен»: текст идёт следом.
+        if (!$file && in_array($errno, [5, 6, 7, 28, 35], true)) set_setting('chat_tg_down_ts', (string) time());
         return [false, null, $err];
     }
     if ((int) setting('chat_tg_down_ts', '0') !== 0) set_setting('chat_tg_down_ts', '0');
@@ -692,22 +724,23 @@ function chat_tg_handle_update(array $update) {
         error_log('submw chat tg: сообщение из чужого чата — игнор');
         return false;
     }
-    $text = trim((string) ($msg['text'] ?? ''));
-    if ($text === '') return false;
+    $photo = chat_photo_tg_kind($msg) !== '';
+    $text = trim((string) ($msg[$photo ? 'caption' : 'text'] ?? ''));
+    if ($text === '' && !$photo) return false;
 
     $sid = 0;
     $reply_text = '';
-    if (preg_match('/^\/r\s+s?(\d+)\s+(.+)$/su', $text, $m)) {
+    if (preg_match('/^\/r\s+s?(\d+)(?:\s+(.+))?$/su', $text, $m) && (isset($m[2]) || $photo)) {
         $sid = (int) $m[1];
-        $reply_text = trim($m[2]);
+        $reply_text = trim($m[2] ?? '');
     } else {
-        $rt = $msg['reply_to_message']['text'] ?? '';
+        $rt = $msg['reply_to_message']['text'] ?? $msg['reply_to_message']['caption'] ?? '';
         if ($rt !== '' && preg_match('/#s(\d+)/', $rt, $m)) {
             $sid = (int) $m[1];
             $reply_text = $text;
         }
     }
-    if ($sid <= 0 || $reply_text === '') {
+    if ($sid <= 0 || ($reply_text === '' && !$photo)) {
         error_log('submw chat tg: no route (reply to forwarded msg with #s<id> or use /r <id> text)');
         return false;
     }
@@ -717,11 +750,20 @@ function chat_tg_handle_update(array $update) {
         error_log('submw chat tg: session #s' . $sid . ' not found');
         return false;
     }
-    chat_add_message($sid, 'agent', 'telegram', $reply_text);
-
     $op_chat = $msg['chat']['id'] ?? chat_tg_chat_id();
-    if (!empty($msg['message_id'])) chat_tg_api('deleteMessage', ['chat_id' => $op_chat, 'message_id' => (int) $msg['message_id']]);
-    $rtid = (int) ($msg['reply_to_message']['message_id'] ?? 0);
+    if ($photo) {
+        $why = chat_photo_tg_take($sid, $msg);
+        if ($why === 'repeat') return true;
+        if ($why !== '') {
+            chat_tg_api('sendMessage', ['chat_id' => $op_chat, 'text' => '⚠️ Не дошло до клиента #s' . $sid . ': ' . $why, 'reply_to_message_id' => (int) ($msg['message_id'] ?? 0)]);
+            return false;
+        }
+    }
+    if ($reply_text !== '') chat_add_message($sid, 'agent', 'telegram', $reply_text);
+
+    // Карточка диалога повторяет текст, но не фото: сообщения с фото в чате операторов остаются.
+    if (!$photo && !empty($msg['message_id'])) chat_tg_api('deleteMessage', ['chat_id' => $op_chat, 'message_id' => (int) $msg['message_id']]);
+    $rtid = empty($msg['reply_to_message']['photo']) ? (int) ($msg['reply_to_message']['message_id'] ?? 0) : 0;
     if ($rtid > 0) chat_tg_api('deleteMessage', ['chat_id' => $op_chat, 'message_id' => $rtid]);
 
     $fresh = chat_session_by_id($sid);
@@ -729,7 +771,7 @@ function chat_tg_handle_update(array $update) {
     return true;
 }
 
-function chat_webhook_out($session, $sender, $body) {
+function chat_webhook_out($session, $sender, $body, array $extra = []) {
     $url = chat_webhook_url();
     if ($url === '') return false;
     $payload = json_encode([
@@ -742,7 +784,7 @@ function chat_webhook_out($session, $sender, $body) {
         'sender'     => $sender,
         'body'       => $body,
         'ts'         => time(),
-    ], JSON_UNESCAPED_UNICODE);
+    ] + $extra, JSON_UNESCAPED_UNICODE);
     $sig = hash_hmac('sha256', $payload, chat_webhook_secret());
     $ch = curl_init();
     curl_setopt_array($ch, [
@@ -803,6 +845,7 @@ function chat_widget_render() {
         'color'    => chat_widget_color(),
         'text'     => chat_widget_text(),
         'poll'     => chat_poll_interval(),
+        'pics'     => chat_photo_on(),
     ];
     $json = json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     $pos = $cfg['position'];
@@ -845,6 +888,10 @@ function chat_widget_render() {
     .swc-in:focus{border-color:<?= $color ?>}
     .swc-send{border:0;background:<?= $color ?>;color:#fff;border-radius:50%;width:40px;height:40px;cursor:pointer;flex:0 0 auto;font-size:1.1rem}
     .swc-send:disabled{opacity:.5;cursor:default}
+<?= chat_photo_css() ?>
+    .swc-foot .cph-clip{height:40px;width:32px;margin:0 -4px 0 -6px;color:#6b7280;opacity:1}
+    .swc-panel .cph-strip{background:#fff;border-top:1px solid #e5e7eb}
+    .swc-msg.p{padding:4px}
 </style>
 <div class="swc-wrap swc-p<?= $preset ?>" id="swcWrap">
     <button class="swc-launch" id="swcLaunch" type="button" aria-label="Открыть чат">
@@ -867,6 +914,7 @@ function chat_widget_render() {
 </div>
 <script>
 (function(){
+<?= chat_photo_js() ?>
     var CFG = <?= $json ?>;
     var API = '/chat.php';
     var lastId = 0, opened = false, polling = null, started = false, poll_busy = false, hasSession = false;
@@ -885,12 +933,23 @@ function chat_widget_render() {
         if(m.id) seen[m.id]=1;
         var el=document.createElement('div');
         var cls=m.sender==='visitor'?'swc-v':(m.sender==='system'?'swc-s':'swc-a');
-        el.className='swc-msg '+cls; el.textContent=m.body; body.appendChild(el);
+        el.className='swc-msg '+cls+(m.photo&&!m.photo.gone?' p':'');
+        if(m.photo) el.appendChild(chatPhoto.thumb(m.photo,function(){return fetch(API+'?api=photo_get&id='+m.id,{method:'POST',credentials:'same-origin'});}));
+        else el.textContent=m.body;
+        body.appendChild(el);
         body.scrollTop=body.scrollHeight;
         if(m.id>lastId) lastId=m.id;
     }
     function setBadge(n){unread=n;if(n>0){badge.style.display='flex';badge.textContent=n>9?'9+':n;}else{badge.style.display='none';}}
     function api(q,opt){return fetch(API+q,Object.assign({credentials:'same-origin'},opt||{})).then(function(r){return r.json();});}
+    var noteEl=null;
+    function note(t){
+        if(noteEl&&noteEl.parentNode) noteEl.parentNode.removeChild(noteEl);
+        noteEl=null;
+        if(!t) return;
+        noteEl=document.createElement('div'); noteEl.className='swc-msg swc-s'; noteEl.textContent=t;
+        body.appendChild(noteEl); body.scrollTop=body.scrollHeight;
+    }
     function showGreeting(){
         if(!CFG.greeting) return;
         body.innerHTML='';
@@ -930,19 +989,29 @@ function chat_widget_render() {
         start().then(function(){inp.focus();});
     }
     function close(){opened=false; wrap.classList.remove('swc-open');}
+    var pics=chatPhoto.attach({input:inp,area:panel,on:CFG.pics,say:note});
     function send(){
-        var t=inp.value.trim(); if(!t)return;
+        var t=inp.value.trim();
+        if((!t&&!pics.any())||sendBtn.disabled||pics.busy())return;
         inp.value=''; sendBtn.disabled=true;
-        var firstMsg=!hasSession;
-        api('?api=send',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'body='+encodeURIComponent(t)})
-            .then(function(d){
-                sendBtn.disabled=false;
-                if(!d||!d.ok){ if(!inp.value) inp.value=t; return; }
-                hasSession=true; startPolling();
-                if(firstMsg){ started=false; seen={}; lastId=0; body.innerHTML=''; start(); }
-                else { poll(); }
-            })
-            .catch(function(){sendBtn.disabled=false; if(!inp.value) inp.value=t;});
+        var firstMsg=!hasSession, sent=false;
+        function post(q,type,data){
+            return api(q,{method:'POST',headers:{'Content-Type':type},body:data}).then(function(d){if(d&&d.ok) sent=true; return d;});
+        }
+        pics.send(function(b){return post('?api=photo','image/jpeg',b);}).then(function(err){
+            if(err||!t) return err;
+            return post('?api=send','application/x-www-form-urlencoded','body='+encodeURIComponent(t))
+                .then(function(d){return d&&d.ok?'':'Не отправилось. Попробуйте ещё раз.';},function(){return 'Нет связи. Попробуйте ещё раз.';});
+        }).then(function(err){
+            sendBtn.disabled=false;
+            if(err&&!inp.value) inp.value=t;
+            note(err);
+            if(!sent) return;
+            hasSession=true; startPolling();
+            if(!firstMsg){ poll(); return; }
+            started=false; seen={}; lastId=0; body.innerHTML='';
+            start().then(function(){note(err);});
+        });
     }
     document.getElementById('swcLaunch').addEventListener('click',open);
     document.getElementById('swcClose').addEventListener('click',close);

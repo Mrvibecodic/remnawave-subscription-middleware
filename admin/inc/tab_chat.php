@@ -1,4 +1,5 @@
 <?php
+$c_photos = chat_photo_files();
 $c_preset = chat_widget_preset();
 $c_pos    = chat_widget_position();
 $c_color  = chat_widget_color();
@@ -17,7 +18,7 @@ $c_spd    = chat_subpage_design();
         .cb-bar{padding:.6rem 1.2rem;border-radius:12px 12px 0 0;background:var(--accent);color:#fff;font-size:.82rem;font-weight:600}
         .cb-pre .cb-lbl{font-size:.8rem;color:var(--muted)}
         .cs-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start;margin-top:.9rem}
-        @media(min-width:1200px){.cs-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr auto;grid-template-areas:"w tg" "fb tg" "ex ex"}.cs-g-w{grid-area:w}.cs-g-tg{grid-area:tg}.cs-g-fb{grid-area:fb}.cs-g-ex{grid-area:ex}}
+        @media(min-width:1200px){.cs-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr auto auto;grid-template-areas:"w tg" "fb tg" "ph ph" "ex ex"}.cs-g-ph{grid-area:ph}.cs-g-w{grid-area:w}.cs-g-tg{grid-area:tg}.cs-g-fb{grid-area:fb}.cs-g-ex{grid-area:ex}}
         .cs-grp{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:1rem 1.1rem 1.1rem;min-width:0}
         .cs-h{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding-bottom:.8rem;margin-bottom:.9rem;border-bottom:1px solid var(--line)}
         .cs-h .switch{margin-top:.15rem}
@@ -108,6 +109,15 @@ $c_spd    = chat_subpage_design();
         .cb-m .cb-src{font-size:.66rem;opacity:.7;margin-top:.15rem}
         .cb-reply{display:flex;gap:.5rem;padding:.7rem;border-top:1px solid var(--line);background:var(--card)}
         .cb-reply textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem;resize:none}
+<?= chat_photo_css() ?>
+        .cb-m.p{padding:4px}
+        .cb-m.p .cb-src{padding:0 .3rem .1rem}
+        .cb-reply .cph-clip{height:40px;width:32px}
+        .cb-conv .cph-strip{border-top:1px solid var(--line);background:var(--card)}
+        .cs-g-ph{display:flex;align-items:center;gap:1rem 1.4rem;flex-wrap:wrap}
+        .cs-g-ph>.set-info{flex:1 1 320px}
+        .cs-g-ph>label:not(.switch){display:flex;align-items:center;gap:.6rem;margin:0;white-space:nowrap}
+        .cs-g-ph input[type=number]{width:96px;margin:0;text-align:center}
         .cb-empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:.9rem}
         .cb-reply textarea{min-height:40px;max-height:140px;overflow-y:auto}
         .cb-back{display:none}
@@ -241,6 +251,12 @@ $c_spd    = chat_subpage_design();
                 </div>
             </div>
 
+            <div class="cs-grp cs-g-ph">
+                <div class="set-info"><div class="cs-t">Фото в чате</div><div class="set-d">Клиенты смогут присылать скриншоты, а вы — отвечать с фото. Работает во всех окнах чата и в Telegram. В бэкап фото не попадают.<?php if ($c_photos): ?> Сейчас: <?= count($c_photos) ?> фото, <?= h(number_format(array_sum(array_column($c_photos, 0)) / 1048576, 1, ',', ' ')) ?> МБ из <?= (int) (CHAT_PHOTO_TOTAL / 1048576) ?>.<?php endif; ?></div></div>
+                <label><span data-tip="0 — хранить, пока не удалён диалог">Хранить, дней</span><input type="number" min="0" max="3650" name="chat_photo_days" value="<?= chat_photo_days() ?>"></label>
+                <label class="switch"><input type="checkbox" name="chat_photo" aria-label="Фото в чате" <?= chat_photo_on()?'checked':'' ?>><span class="sl"></span></label>
+            </div>
+
             <div class="cs-grp cs-g-ex">
                 <div class="cs-h">
                     <div class="set-info"><div class="cs-t">Виджет для других сайтов</div><div class="set-d">Чат подключается к любому вашему сайту одной строкой кода. Работает отдельно от чата на странице-заглушке.</div></div>
@@ -288,6 +304,7 @@ $c_spd    = chat_subpage_design();
     </section>
 
     <script>
+<?= chat_photo_js() ?>
     var CB_CSRF = <?= json_encode($token) ?>;
     var CB_SESS = <?= json_encode($chat_sessions, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     var cbCur = 0, cbLast = 0, cbSeen = {}, cbBusy = false, cbSBusy = false, cbSAgain = false, cbListSig = null, cbPushed = false;
@@ -296,7 +313,7 @@ $c_spd    = chat_subpage_design();
     if(window.visualViewport){visualViewport.addEventListener('resize',cbFit);visualViewport.addEventListener('scroll',cbFit);}
     function cbGrow(){var t=document.getElementById('cbReply');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,140)+'px';}
     function cbClose(){
-        cbCur=0;cbLast=0;cbSeen={};
+        cbCur=0;cbLast=0;cbSeen={};cbPics.clear();
         document.querySelector('.cb-chat').classList.remove('cb-open');
         var cv=document.querySelector('.cb-conv');if(cv){cv.style.height='';cv.style.top='';}
         document.getElementById('cbMsgs').innerHTML='<div class="cb-empty">Выберите диалог слева</div>';
@@ -306,7 +323,15 @@ $c_spd    = chat_subpage_design();
         cbListSig=null;cbLoadSessions();
     }
     function cbBack(){if(cbPushed){cbPushed=false;history.back();}cbClose();}
-    window.addEventListener('popstate',function(){if(cbPushed){cbPushed=false;cbClose();}});
+    // На телефоне у открытого фото свой шаг истории поверх шага диалога. «Вперёд» на него не ведёт: самого фото уже нет.
+    window.addEventListener('popstate',function(){
+        var s=history.state||{};
+        if(s.cbPhoto){history.back();return;}
+        chatPhoto.close();
+        if(cbPushed&&!s.cbChat){cbPushed=false;cbClose();}
+    });
+    chatPhoto.onShow=function(){if(cbPushed)history.pushState({cbChat:cbCur,cbPhoto:1},'');};
+    chatPhoto.onLeave=function(){if(history.state&&history.state.cbPhoto)history.back();};
     cbMq.addEventListener('change',function(){if(cbMq.matches&&cbCur&&!cbPushed){history.pushState({cbChat:cbCur},'');cbPushed=true;}cbFit();});
     function cbEsc(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML.replace(/"/g,'&quot;');}
     function cbSite(u){return String(u||'').replace(/^https?:\/\//,'');}
@@ -348,9 +373,10 @@ $c_spd    = chat_subpage_design();
         if(m.id) cbSeen[m.id]=1;
         var box=document.getElementById('cbMsgs');
         var el=document.createElement('div');
-        el.className='cb-m '+m.sender;
+        el.className='cb-m '+m.sender+(m.photo&&!m.photo.gone?' p':'');
         var src=(m.source&&m.sender==='agent'&&m.source!=='admin')?('<div class="cb-src">via '+cbEsc(m.source)+'</div>'):'';
-        el.innerHTML=cbEsc(m.body)+src;
+        el.innerHTML=(m.photo?'':cbEsc(m.body))+src;
+        if(m.photo)el.insertBefore(chatPhoto.thumb(m.photo,function(){return fetch('?ajax=chat_photo&id='+m.id,{credentials:'same-origin'});}),el.firstChild);
         box.appendChild(el);
         if(m.id>cbLast)cbLast=m.id;
         return true;
@@ -361,6 +387,7 @@ $c_spd    = chat_subpage_design();
         box.scrollTop=box.scrollHeight;
     }
     function cbOpen(id){
+        if(id!==cbCur)cbPics.clear();
         cbCur=id;cbLast=0;cbSeen={};
         document.querySelectorAll('.cb-sess').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-id')==id);});
         var s=(CB_SESS||[]).filter(function(x){return x.id==id;})[0];
@@ -396,12 +423,20 @@ $c_spd    = chat_subpage_design();
             cbBusy=false; if(d.ok&&sid===cbCur)(d.messages||[]).forEach(cbAddMsg);
         }).catch(function(){cbBusy=false;});
     }
+    var cbPics=chatPhoto.attach({input:document.getElementById('cbReply'),area:document.querySelector('.cb-conv'),on:<?= chat_photo_on()?'true':'false' ?>,say:function(t){if(t)uiToast(t);}});
     function cbSend(){
-        var ta=document.getElementById('cbReply');var t=ta.value.trim();if(!t||!cbCur)return;
+        var ta=document.getElementById('cbReply'),t=ta.value.trim(),sid=cbCur;
+        if((!t&&!cbPics.any())||!sid||cbPics.busy())return;
         ta.value='';cbGrow();
-        var fd=new URLSearchParams();fd.set('csrf',CB_CSRF);fd.set('sid',cbCur);fd.set('body',t);
-        fetch('?ajax=chat_reply',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:fd.toString()})
-            .then(function(r){return r.json();}).then(function(){cbPollMsgs();cbLoadSessions();});
+        cbPics.send(function(b){
+            var fd=new FormData();fd.set('csrf',CB_CSRF);fd.set('sid',sid);fd.set('photo',b,'photo.jpg');
+            return fetch('?ajax=chat_reply',{method:'POST',credentials:'same-origin',body:fd}).then(function(r){return r.json();});
+        }).then(function(err){
+            if(err){uiToast(err);if(sid===cbCur&&!ta.value){ta.value=t;cbGrow();}return;}
+            if(!t)return;
+            var fd=new URLSearchParams();fd.set('csrf',CB_CSRF);fd.set('sid',sid);fd.set('body',t);
+            return fetch('?ajax=chat_reply',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:fd.toString()}).then(function(r){return r.json();});
+        }).then(function(){cbPollMsgs();cbLoadSessions();});
     }
     function cbTgApi(act,extra,cb){
         var fd=new URLSearchParams();fd.set('csrf',CB_CSRF);if(extra)Object.keys(extra).forEach(function(k){fd.set(k,extra[k]);});
@@ -436,6 +471,8 @@ $c_spd    = chat_subpage_design();
     }
     document.getElementById('cbReply').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();cbSend();}});
     document.getElementById('cbReply').addEventListener('input',cbGrow);
+    document.querySelector('[name=chat_photo]').addEventListener('change',function(){cbPics.show(this.checked);});
+    if(history.state&&history.state.cbPhoto)history.back();
     if(history.state&&history.state.cbChat){if(cbMq.matches){cbPushed=true;cbOpen(history.state.cbChat);}else history.replaceState(null,'');}
     cbRenderList(CB_SESS);
     (function(){

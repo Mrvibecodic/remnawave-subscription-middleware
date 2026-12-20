@@ -18,6 +18,7 @@ require_once __DIR__ . '/lib/security.php';
 require_once __DIR__ . '/lib/rules.php';
 require_once __DIR__ . '/lib/update.php';
 require_once __DIR__ . '/lib/chat.php';
+require_once __DIR__ . '/lib/chat_photo.php';
 require_once __DIR__ . '/lib/landing.php';
 require_once __DIR__ . '/lib/subpage.php';
 require_once __DIR__ . '/lib/pagekeys.php';

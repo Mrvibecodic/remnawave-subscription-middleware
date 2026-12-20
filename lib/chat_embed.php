@@ -66,7 +66,7 @@ function chat_embed_page($site, $design = '', $u = '') {
     }
     $acct = $own ? chat_subpage_ident($u) : null;
     $nonce = base64_encode(random_bytes(16));
-    header("Content-Security-Policy: default-src 'none'; script-src 'nonce-{$nonce}'; style-src 'nonce-{$nonce}'; img-src https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors " . ($listed ? $origin : "'self'"));
+    header("Content-Security-Policy: default-src 'none'; script-src 'nonce-{$nonce}'; style-src 'nonce-{$nonce}'; img-src https: data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors " . ($listed ? $origin : "'self'"));
     header('Content-Type: text/html; charset=utf-8');
     echo chat_embed_html([
         'site'     => $origin,
@@ -81,6 +81,7 @@ function chat_embed_page($site, $design = '', $u = '') {
         'auto'     => chat_embed_autoopen(),
         'u'        => $acct ? (string) $u : '',
         'ak'       => $acct ? substr(hash('sha256', $acct['short']), 0, 8) : '',
+        'pics'     => chat_photo_on(),
     ], $nonce);
 }
 
@@ -100,6 +101,7 @@ function chat_embed_html(array $c, $nonce) {
         'auto'     => (int) ($c['auto'] ?? 0),
         'u'        => (string) ($c['u'] ?? ''),
         'ak'       => (string) ($c['ak'] ?? ''),
+        'pics'     => !empty($c['pics']),
     ];
     $json = json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     $esc = static fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -179,6 +181,9 @@ svg{flex:none;display:block}
 .snd{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;transition:transform .12s ease,opacity .15s,background .15s}
 .snd:active{transform:scale(.95)}
 .snd:disabled{opacity:.5;cursor:default;transform:none}
+<?= chat_photo_css() ?>
+.ft .cph-clip{margin:0 -6px 0 -8px}
+.m.p{padding:4px}
 
 .d-rw{--font:Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--text:#c9d1d9;--ok:#40c057;--sb:#30363d;--focus:#3bc9db;--r:16px;--bdg-ring:#161b23;--pulse:rgba(34,211,238,.6)}
 .d-rw .lnch{color:#06262d;background:linear-gradient(135deg,#22d3ee,#06b6d4);box-shadow:0 0 0 1px rgba(8,51,68,.25),0 6px 18px rgba(34,211,238,.35)}
@@ -260,6 +265,7 @@ svg{flex:none;display:block}
     </section>
 </div>
 <script nonce="<?= $n ?>">
+<?= chat_photo_js() ?>
 (function(){
     'use strict';
     var CFG = <?= $json ?>;
@@ -285,17 +291,18 @@ svg{flex:none;display:block}
     if (CFG.photo) ava.style.backgroundImage = 'url("' + CFG.photo.replace(/["\\\s]/g, '') + '")';
     else ava.textContent = (CFG.agent || '?').charAt(0).toUpperCase();
 
-    function api(q, o){
+    function call(q, o){
         o = o || {};
         o.credentials = 'same-origin';
         o.headers = o.headers || {};
         if (tok) o.headers['X-Chat-Token'] = tok;
-        return fetch(API + q + '&e=' + encodeURIComponent(SITE) + (CFG.u ? '&u=' + CFG.u : ''), o).then(function(r){ return r.json(); });
+        return fetch(API + q + '&e=' + encodeURIComponent(SITE) + (CFG.u ? '&u=' + CFG.u : ''), o);
     }
+    function api(q, o){ return call(q, o).then(function(r){ return r.json(); }); }
     function bubble(cls, text){
         var el = document.createElement('div');
         el.className = 'm ' + cls;
-        el.textContent = text;
+        if (typeof text === 'string') el.textContent = text; else el.appendChild(text);
         msgs.appendChild(el);
         msgs.scrollTop = msgs.scrollHeight;
         return el;
@@ -303,7 +310,9 @@ svg{flex:none;display:block}
     function add(m){
         if (m.id && seen[m.id]) return false;
         if (m.id) seen[m.id] = 1;
-        bubble(m.sender === 'visitor' ? 'v' : (m.sender === 'system' ? 's' : 'a'), m.body);
+        var cls = m.sender === 'visitor' ? 'v' : (m.sender === 'system' ? 's' : 'a');
+        if (!m.photo) bubble(cls, m.body);
+        else bubble(cls + (m.photo.gone ? '' : ' p'), chatPhoto.thumb(m.photo, function(){ return call('?api=photo_get&id=' + m.id, {method: 'POST'}); }));
         if (m.id > lastId) lastId = m.id;
         return true;
     }
@@ -362,29 +371,36 @@ svg{flex:none;display:block}
         inp.style.height = 'auto';
         inp.style.height = Math.max(44, Math.min(inp.scrollHeight + 2, 104)) + 'px';
     }
+    var pics = chatPhoto.attach({input: inp, area: $('pnl'), on: CFG.pics, say: note});
     function send(){
         var t = inp.value.trim();
-        if (!t || snd.disabled) return;
+        if ((!t && !pics.any()) || snd.disabled || pics.busy()) return;
         inp.value = ''; grow();
         snd.disabled = true;
-        var first = !has;
-        var back = function(msg){
+        var first = !has, sent = false;
+        function put(q, type, body){
+            return api(q, {method: 'POST', headers: {'Content-Type': type}, body: body}).then(function(d){
+                if (d && d.ok) { sent = true; if (d.token) keep(d.token); }
+                return d;
+            });
+        }
+        pics.send(function(b){ return put('?api=photo', 'image/jpeg', b); }).then(function(err){
+            if (err || !t) return err;
+            return put('?api=send', 'application/x-www-form-urlencoded', 'body=' + encodeURIComponent(t)).then(function(d){
+                if (d && d.ok) return '';
+                return d && (d.error === 'rate' || d.error === 'limit') ? 'Слишком много сообщений. Попробуйте позже.' : 'Не отправилось. Попробуйте ещё раз.';
+            }, function(){ return 'Нет связи. Попробуйте ещё раз.'; });
+        }).then(function(err){
             snd.disabled = false;
-            if (!inp.value) { inp.value = t; grow(); }
-            note(msg);
-        };
-        api('?api=send', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'body=' + encodeURIComponent(t)}).then(function(d){
-            if (!d || !d.ok) {
-                back(d && (d.error === 'rate' || d.error === 'limit') ? 'Слишком много сообщений. Попробуйте позже.' : 'Не отправилось. Попробуйте ещё раз.');
-                return;
-            }
-            snd.disabled = false;
-            note('');
-            if (d.token) keep(d.token);
+            if (err && !inp.value) { inp.value = t; grow(); }
+            note(err);
+            if (!sent) return;
             has = true;
             startPoll();
-            if (first) { started = false; start(); } else poll();
-        }).catch(function(){ back('Нет связи. Попробуйте ещё раз.'); });
+            if (!first) { poll(); return; }
+            started = false;
+            start().then(function(){ note(err); });
+        });
     }
 
     function post(o){

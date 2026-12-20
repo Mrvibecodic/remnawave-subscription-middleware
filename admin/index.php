@@ -919,9 +919,21 @@ if (isset($_GET['ajax']) && is_auth()) {
         $sid  = (int) ($_POST['sid'] ?? 0);
         $body = trim($_POST['body'] ?? '');
         $sess = chat_session_by_id($sid);
+        if ($sess && isset($_FILES['photo'])) {
+            $tmp = $_FILES['photo']['tmp_name'] ?? '';
+            $ok  = is_string($tmp) && submw_upload_ok($tmp) && filesize($tmp) <= JPEG_MAX_BYTES;
+            [$id, $err] = $ok ? chat_photo_from_agent($sid, 'admin', file_get_contents($tmp)) : [0, 'size'];
+            echo json_encode(['ok' => (bool) $id, 'id' => $id, 'error' => $err]);
+            exit();
+        }
         if (!$sess || $body === '') { echo json_encode(['ok' => false, 'error' => 'bad request']); exit(); }
         $id = chat_add_message($sid, 'agent', 'admin', $body);
         echo json_encode(['ok' => (bool) $id, 'id' => $id], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
+
+    if ($a === 'chat_photo') {
+        if (!chat_photo_output(chat_photo_row($_GET['id'] ?? 0))) { http_response_code(404); echo json_encode(['ok' => false, 'error' => 'not found']); }
         exit();
     }
 
@@ -1694,6 +1706,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && is_auth()) {
         set_setting('chat_webhook_enabled', isset($_POST['chat_webhook_enabled']) ? '1' : '0');
         set_setting('chat_webhook_url', trim($_POST['chat_webhook_url'] ?? ''));
         if (($_POST['chat_webhook_secret'] ?? '') !== '') set_setting('chat_webhook_secret', trim($_POST['chat_webhook_secret']));
+        if (isset($_POST['chat_photo_days'])) {
+            set_setting('chat_photo', isset($_POST['chat_photo']) ? '1' : '0');
+            set_setting('chat_photo_days', (string) max(0, min(3650, (int) $_POST['chat_photo_days'])));
+        }
         $msg = 'Настройки чата сохранены';
         if ($hook_bad) $msg .= ' · адрес для вебхука бота не сохранён: нужен вид https://домен — оставлен прежний';
         if (isset($_POST['chat_embed_sites'])) {

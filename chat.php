@@ -43,6 +43,11 @@ if (isset($_GET['inbound'])) {
     chat_json(['ok' => $ok, 'error' => $err], $ok ? 200 : 400);
 }
 
+if (isset($_GET['pic'])) {
+    if (!chat_photo_output(chat_photo_link_row($_GET['pic']))) chat_json(['ok' => false, 'error' => 'not found'], 404);
+    exit();
+}
+
 if (isset($_GET['widget']) || isset($_GET['embed'])) {
     require __DIR__ . '/lib/chat_embed.php';
     if (isset($_GET['widget'])) chat_embed_loader();
@@ -89,6 +94,16 @@ function chat_set_cookie($name, $token, $third_party = false) {
     ]);
 }
 
+// Окно на чужом сайте хранит ключ диалога само: сторонняя cookie до него может не дойти.
+function chat_sent($id, $session, $embed) {
+    chat_json($embed !== null ? ['ok' => true, 'id' => $id, 'token' => $session['token']] : ['ok' => true, 'id' => $id]);
+}
+
+function chat_refuse($error) {
+    $codes = ['rate' => 429, 'limit' => 429, 'photo busy' => 429, 'photo off' => 403];
+    chat_json(['ok' => false, 'error' => $error], $codes[$error] ?? 500);
+}
+
 $token   = $_COOKIE[$cookie_name] ?? '';
 if ($embed !== null && !empty($_SERVER['HTTP_X_CHAT_TOKEN'])) $token = (string) $_SERVER['HTTP_X_CHAT_TOKEN'];
 $session = $token !== '' ? chat_session_by_token($token) : null;
@@ -119,24 +134,47 @@ if ($api === 'send') {
     if ($method !== 'POST') chat_json(['ok' => false, 'error' => 'method'], 405);
     $body = trim((string) ($_POST['body'] ?? ''));
     if ($body === '') chat_json(['ok' => false, 'error' => 'empty'], 400);
-    if (!chat_rate_ok($session)) chat_json(['ok' => false, 'error' => 'rate'], 429);
-    if (!$session) {
-        if (chat_recent_sessions_from_ip(client_ip()) >= chat_max_sessions_per_ip()) chat_json(['ok' => false, 'error' => 'rate'], 429);
-        $session = chat_session_create(client_ip(), $_SERVER['HTTP_USER_AGENT'] ?? '', (string) $embed, $acct);
-        if (!$session) chat_json(['ok' => false, 'error' => 'cannot create'], 500);
-        chat_set_cookie($cookie_name, $session['token'], $embed !== null);
-        if (chat_greeting() !== '') chat_add_message($session['id'], 'agent', 'system', chat_greeting());
-    } elseif (chat_session_msg_count($session['id']) >= chat_max_msgs_per_session()) {
-        chat_json(['ok' => false, 'error' => 'limit'], 429);
-    } elseif ($acct && empty($session['sub_short'])) {
-        chat_session_set_acct($session['id'], $acct);
-        $session = chat_session_by_token($session['token']) ?: $session;
-    }
+    if (!chat_rate_ok($session)) chat_refuse('rate');
+    $new = !$session;
+    [$session, $err] = chat_visitor_session($session, $embed, $acct);
+    if ($err !== '') chat_refuse($err);
+    if ($new) chat_set_cookie($cookie_name, $session['token'], $embed !== null);
     $id = chat_add_message($session['id'], 'visitor', 'site', $body);
     if (!$id) chat_json(['ok' => false, 'error' => 'store failed'], 500);
     try { chat_dispatch_visitor_message($session, $body); }
     catch (Throwable $e) { error_log('submw chat dispatch: ' . $e->getMessage()); }
-    chat_json($embed !== null ? ['ok' => true, 'id' => $id, 'token' => $session['token']] : ['ok' => true, 'id' => $id]);
+    chat_sent($id, $session, $embed);
+}
+
+if ($api === 'photo') {
+    if ($method !== 'POST') chat_json(['ok' => false, 'error' => 'method'], 405);
+    if (!chat_photo_on()) chat_refuse('photo off');
+    // Чужой сайт не отправит фото из браузера посетителя: такой тип тела требует разрешения CORS, а прослойка его не даёт.
+    if (strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'image/jpeg') chat_json(['ok' => false, 'error' => 'type'], 415);
+    if (!in_array(strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')), ['', 'same-origin'], true)) chat_json(['ok' => false, 'error' => 'origin'], 403);
+    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > JPEG_MAX_BYTES) chat_json(['ok' => false, 'error' => 'size'], 413);
+    if (!chat_rate_ok($session)) chat_refuse('rate');
+    if (($err = chat_photo_refusal($session)) !== '') chat_refuse($err);
+    $jpeg = jpeg_clean(file_get_contents('php://input', false, null, 0, JPEG_MAX_BYTES + 1));
+    if (!$jpeg) chat_json(['ok' => false, 'error' => 'bad photo'], 400);
+    $new = !$session;
+    [$session, $err] = chat_visitor_session($session, $embed, $acct);
+    if ($err !== '') chat_refuse($err);
+    if ($new) chat_set_cookie($cookie_name, $session['token'], $embed !== null);
+    $id = chat_photo_save($session['id'], 'visitor', 'site', $jpeg);
+    if (!$id) chat_refuse('store failed');
+    try { chat_dispatch_visitor_message($session, CHAT_PHOTO_TEXT, $id); }
+    catch (Throwable $e) { error_log('submw chat dispatch: ' . $e->getMessage()); }
+    chat_sent($id, $session, $embed);
+}
+
+// Только POST: в GET на свой домен браузер не шлёт Origin, и окно на странице подписки получило бы отказ.
+if ($api === 'photo_get') {
+    if ($method !== 'POST') chat_json(['ok' => false, 'error' => 'method'], 405);
+    $row = $session ? chat_photo_row($_GET['id'] ?? 0) : null;
+    if ($row && (int) $row['session_id'] !== (int) $session['id']) $row = null;
+    if (!chat_photo_output($row)) chat_json(['ok' => false, 'error' => 'not found'], 404);
+    exit();
 }
 
 if ($api === 'poll') {

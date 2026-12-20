@@ -164,6 +164,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     source TEXT NOT NULL DEFAULT 'site',
     body TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    photo TEXT NULL,
     FOREIGN KEY (session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_chat_msg_session ON chat_messages(session_id, id);

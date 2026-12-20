@@ -194,7 +194,7 @@ function install_statements_sqlite() {
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id INTEGER NOT NULL,
             sender TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'site',
-            body TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            body TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, photo TEXT NULL,
             FOREIGN KEY (session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE
         )",
         "CREATE INDEX IF NOT EXISTS idx_chat_msg_session ON chat_messages(session_id, id)",
@@ -255,7 +255,7 @@ function install_statements_mysql() {
             session_id BIGINT UNSIGNED NOT NULL,
             sender ENUM('visitor','agent','system') NOT NULL,
             source ENUM('site','telegram','webhook','admin','system') NOT NULL DEFAULT 'site',
-            body TEXT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            body TEXT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, photo TEXT NULL,
             PRIMARY KEY (id), KEY idx_chat_msg_session (session_id, id),
             CONSTRAINT fk_chat_msg_session FOREIGN KEY (session_id) REFERENCES chat_sessions (id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",

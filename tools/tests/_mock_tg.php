@@ -2,10 +2,18 @@
 // Мок Telegram Bot API для тестов: POST /bot<токен>/<метод>. Состояние — из файла MOCK_TG (JSON):
 // updates — ответ getUpdates, hook — «включён вебхук», fail — с какого по счёту sendDocument отвечать ошибкой fail_code
 // (по умолчанию 500), bad_token — токен, на который getMe отвечает 401, migrate — [старый id, новый id] группы.
+// file_path — что вернёт getFile; файл для скачивания — MOCK_TG_DIR/src.jpg, адреса скачиваний пишутся в журнал как file.
+// slow — столько секунд спит sendPhoto, photo_fail — sendPhoto отвечает ошибкой.
 // Каждый вызов дописывается строкой JSON в MOCK_TG_LOG, принятые файлы складываются в MOCK_TG_DIR по порядку.
 if (PHP_SAPI !== 'cli-server') { http_response_code(404); exit; }
 $st = json_decode((string) @file_get_contents((string) getenv('MOCK_TG')), true) ?: [];
 $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+if (preg_match('~^/file/bot([^/]+)/(.+)$~', $path, $m)) {
+    file_put_contents((string) getenv('MOCK_TG_LOG'), json_encode(['m' => 'file', 'tok' => $m[1], 'text' => $m[2]]) . "\n", FILE_APPEND);
+    if (!empty($st['redirect'])) { header('Location: ' . $st['redirect']); http_response_code(302); exit; }
+    readfile(getenv('MOCK_TG_DIR') . '/src.jpg');
+    exit;
+}
 header('Content-Type: application/json');
 if (!preg_match('~^/bot([^/]+)/([A-Za-z]+)$~', $path, $m)) { http_response_code(404); echo '{"ok":false,"error_code":404,"description":"Not Found"}'; exit; }
 [, $tok, $method] = $m;
@@ -23,6 +31,12 @@ if (isset($st['migrate']) && ($method === 'sendDocument' || $method === 'sendMes
     echo json_encode(['ok' => false, 'error_code' => 400, 'description' => 'Bad Request: group chat was upgraded to a supergroup chat', 'parameters' => ['migrate_to_chat_id' => (int) $st['migrate'][1]]]);
     exit;
 }
+if ($method === 'sendPhoto') {
+    $f = $_FILES['photo'] ?? null;
+    $entry['file'] = is_array($f) && (int) $f['error'] === 0 ? md5_file($f['tmp_name']) : '';
+    sleep((int) ($st['slow'] ?? 0));
+}
+if ($method === 'deleteMessages') $entry['text'] = (string) ($_POST['message_ids'] ?? '');
 if ($method === 'sendDocument') {
     $f = $_FILES['document'] ?? null;
     $entry['file'] = is_array($f) ? (string) $f['name'] : '';
@@ -40,6 +54,9 @@ if ($method === 'getUpdates') {
     $out(true, $st['updates'] ?? []);
     exit;
 }
+if ($method === 'sendPhoto') { if (!empty($st['photo_fail'])) $out(false, null, 'Bad Request', 400); else $out(true, ['message_id' => 700 + count(file($log)), 'chat' => ['id' => (int) $entry['chat']]]); exit; }
+if ($method === 'getFile') { $out(true, ['file_id' => 'x', 'file_path' => $st['file_path'] ?? 'photos/file_1.jpg']); exit; }
+if ($method === 'deleteMessages' || $method === 'deleteMessage') { $out(true, true); exit; }
 if ($method === 'sendMessage' || $method === 'sendDocument') {
     if (!empty($st['chat_gone'])) { $out(false, null, 'Bad Request: chat not found', 400); exit; }
     $out(true, ['message_id' => 1]);
