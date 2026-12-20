@@ -135,9 +135,11 @@ function addsub_is_secondary($short, $username) {
 
 function addsub_webhook_alive() { return time() - (int) setting('webhook_seen_ts', '0') < 86400; }
 
+// hit — запись свежая; иначе в url остаётся прежний адрес второй: он нужен, если панель не ответит на поиск.
 function addsub_cache_get($short) {
     $short = trim((string) $short);
-    if ($short === '' || !($p = db())) return ['hit' => false, 'url' => null];
+    $miss = ['hit' => false, 'url' => null];
+    if ($short === '' || !($p = db())) return $miss;
     addsub_ensure();
     try {
         $st = $p->prepare('SELECT add_url, ts FROM addsub_cache WHERE main_short = ?');
@@ -148,10 +150,10 @@ function addsub_cache_get($short) {
             $none = ($u === null || $u === '');
             // «Второй учётки нет» живёт дольше, только пока вебхуки реально приходят: тогда её появление сбросит запись сразу.
             $ttl = $none && addsub_webhook_alive() ? max(addsub_cache_ttl(), 3600) : addsub_cache_ttl();
-            if (time() - (int) $row['ts'] < $ttl) return ['hit' => true, 'url' => $none ? null : (string) $u];
+            return ['hit' => time() - (int) $row['ts'] < $ttl, 'url' => $none ? null : (string) $u];
         }
     } catch (Throwable $e) {}
-    return ['hit' => false, 'url' => null];
+    return $miss;
 }
 
 function addsub_cache_put($short, $url) {
@@ -261,9 +263,10 @@ function addsub_resolve($short) {
 
     if (remnawave_url() === '' || remnawave_token() === '') return null;
 
-    $err = '';
-    $userA = remnawave_get_user_by_short($short, $err);
-    if (!is_array($userA)) return null;
+    $old = $c['url'] === null ? null : ['url' => $c['url'], 'mode' => 'auto'];
+    $err = ''; $codeA = 0;
+    $userA = remnawave_get_user_by_short($short, $err, $codeA);
+    if (!is_array($userA)) return $codeA === 404 ? null : $old;
     $uname = (string) ($userA['username'] ?? '');
     if ($uname === '') { addsub_cache_put($short, null); return null; }
 
@@ -273,11 +276,19 @@ function addsub_resolve($short) {
     if (function_exists('apistat_expect')) apistat_expect(404);
     $codeB = 0;
     $userB = remnawave_get_user_by_username($uname . $suf, $err, $codeB);
-    // Второй нет или она отключена — запомненное «Резервом» стираем; ошибка панели его не трогает.
     if (!is_array($userB)) {
-        addsub_cache_put($short, null);
-        if ($codeB === 404 || ($err === '' && $codeB >= 200 && $codeB < 300)) addsub_swap_drop($short);
-        return null;
+        // Второй нет: запоминаем это и стираем запомненное «Резервом».
+        if ($err === '' || $codeB === 404) {
+            addsub_cache_put($short, null);
+            addsub_swap_drop($short);
+            return null;
+        }
+        // Запрос не принят (нет права, недопустимое имя): повтор даст то же, поэтому запоминаем. Сбой панели — нет.
+        if ($codeB >= 400 && $codeB < 500 && !in_array($codeB, [401, 408, 429], true)) {
+            addsub_cache_put($short, null);
+            return null;
+        }
+        return $old;
     }
 
     $status = strtoupper((string) ($userB['status'] ?? ''));
