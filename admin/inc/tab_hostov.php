@@ -3,29 +3,21 @@ $hv_rows = function_exists('hostov_list') ? hostov_list() : [];
 $hv_jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 ?>
     <style>
-.hv-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.25rem}
-.hv-kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:.9rem 1rem;box-shadow:var(--shadow)}
-.hv-kpi .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
-.hv-kpi .v{font-size:1.6rem;font-weight:700;color:var(--text-strong);margin-top:.15rem;font-variant-numeric:tabular-nums;line-height:1.2}
-.hv-kpi .d{font-size:.78rem;color:var(--muted);margin-top:.15rem}
-.hv-kpi.w .v{color:var(--c-warn-fg)}
-.hv-kpi.m .v{color:var(--muted)}
+.hv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hv-kpis .kpi{background:var(--card);box-shadow:var(--shadow)}
+.hv-kpis .w .v{color:var(--c-warn-fg)}
+.hv-kpis .m .v{color:var(--muted)}
 .hv-intro{display:flex;gap:.9rem;align-items:flex-start}
 .hv-intro .ic{width:40px;height:40px;border-radius:11px;background:var(--c-violet-bg);color:var(--c-violet-fg);display:flex;align-items:center;justify-content:center;flex:none}
 .hv-intro .ic svg{width:20px;height:20px}
 .hv-intro p{margin:.1rem 0 0;color:var(--muted);font-size:.86rem;line-height:1.5}
 .hv-intro b{color:var(--text-strong)}
 .hv-tools{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .9rem}
-.hv-tools .srch{flex:1 1 16rem;max-width:26rem;position:relative}
+.hv-tools .srch{flex:1 1 12rem;max-width:19rem;position:relative}
 .hv-tools .srch svg{position:absolute;left:.7rem;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted)}
 .hv-tools .srch input{padding-left:2.2rem;width:100%}
 .hv-tools .sp{flex:1}
-.hv-sg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg2)}
-.hv-sg button{all:unset;cursor:pointer;padding:.42rem .7rem;font-size:.8rem;color:var(--muted);border-left:1px solid var(--line);white-space:nowrap}
-.hv-sg button:first-child{border-left:0}
-.hv-sg button:hover{background:var(--hover);color:var(--text)}
-.hv-sg button.on{background:var(--accent-light);color:var(--accent-text);font-weight:600}
-.hv-sg button .c{margin-left:.3rem;font-size:.72rem;opacity:.8;font-variant-numeric:tabular-nums}
+.hv-sg .c{font-size:.72rem;opacity:.8;font-variant-numeric:tabular-nums}
 .hv-tw2{border:1px solid var(--line);border-radius:12px;overflow-x:auto}
 table.hv-tb{width:100%;border-collapse:collapse;font-size:.86rem}
 .hv-tb th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:.65rem .8rem;border-bottom:1px solid var(--line);background:var(--bg2);white-space:nowrap}
@@ -52,15 +44,21 @@ table.hv-tb{width:100%;border-collapse:collapse;font-size:.86rem}
 .hv-emp .ic{width:46px;height:46px;border-radius:13px;background:var(--bg2);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;margin-bottom:.7rem}
 .hv-emp .ic svg{width:22px;height:22px}
 .hv-emp b{display:block;color:var(--text-strong);font-size:.95rem;margin-bottom:.25rem}
-@media(max-width:1280px){.hv-tb .c-ls{display:none}}
 @media(max-width:820px){
- .hv-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
- .hv-kpi{padding:.7rem .75rem}.hv-kpi .v{font-size:1.3rem}.hv-kpi .d{display:none}
+ .hv-kpis{gap:.5rem}
+ .hv-kpis .kpi{padding:.7rem .75rem}.hv-kpis .v{font-size:1.3rem}.hv-kpis .d{display:none}
  .hv-tools .srch{max-width:none;flex:1 1 100%}
  .hv-sg{display:grid;grid-template-columns:1fr 1fr;width:100%}
- .hv-sg button{text-align:center;border-left:0;border-top:1px solid var(--line)}
- .hv-sg button:nth-child(-n+2){border-top:0}.hv-sg button:nth-child(even){border-left:1px solid var(--line)}
+ .seg.hv-sg button{justify-content:center;border-left:0;border-top:1px solid var(--line)}
+ .seg.hv-sg button:nth-child(-n+2){border-top:0}.seg.hv-sg button:nth-child(even){border-left:1px solid var(--line)}
  .hv-tools .sp{display:none}.hv-tools .btn{width:100%;justify-content:center}
+}
+@media(min-width:1061px){
+ .hv-tb td.c-us{min-width:8.5rem;overflow-wrap:anywhere}
+ .hv-tb td.c-hs{min-width:9rem;overflow-wrap:anywhere}
+ .hv-tb td.c-dv{white-space:nowrap}
+ @media(max-width:1440px){.hv-tb th,.hv-tb td{padding-left:.55rem;padding-right:.55rem}}
+ @media(max-width:1280px){.hv-tb .c-ls{display:none}}
 }
 @media(max-width:1060px){
  .hv-tw2{border:0;border-radius:0;overflow:visible}
@@ -72,10 +70,9 @@ table.hv-tb{width:100%;border-collapse:collapse;font-size:.86rem}
  .hv-tb td.c-us{grid-column:1}
  .hv-tb td.c-ac{grid-column:2;grid-row:1}
  .hv-tb td.c-dv,.hv-tb td.c-hs,.hv-tb td.c-vl,.hv-tb td.c-tl,.hv-tb td.c-ls{grid-column:1/-1}
- .hv-tb td.c-ls{display:block}
  .hv-tb td[data-l]:before{content:attr(data-l);display:block;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.1rem}
 }
-@media(max-width:560px){.hv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.hv-kpi .k{font-size:.62rem}}
+@media(max-width:560px){.hv-kpis .k{font-size:.62rem}}
 .hv-tb thead th{position:static}
 .hv-tools .btn{display:inline-flex;align-items:center;gap:.45rem;min-height:38px;width:auto;margin-left:0}
 .hv-tools .btn svg{width:15px;height:15px}
@@ -99,9 +96,6 @@ table.hv-tb{width:100%;border-collapse:collapse;font-size:.86rem}
 .hv-was.t{font-family:inherit;font-size:.78rem}
 .hv-xo{font-size:.68rem;font-weight:600;padding:.02rem .4rem;border-radius:5px;background:var(--c-info-bg);color:var(--c-info-fg);white-space:nowrap}
 .hv-tools select.fm-fsel{height:38px;min-height:38px;width:auto;padding-top:0;padding-bottom:0;font-size:.84rem;margin:0}
-@media(min-width:821px){.hv-tools .srch{flex:1 1 12rem;max-width:19rem}}
-@media(min-width:1061px){.hv-tb td.c-us{min-width:8.5rem;overflow-wrap:anywhere}.hv-tb td.c-hs{min-width:9rem;overflow-wrap:anywhere}.hv-tb td.c-dv{white-space:nowrap}}
-@media(min-width:1061px) and (max-width:1440px){.hv-tb th,.hv-tb td{padding-left:.55rem;padding-right:.55rem}}
 .hv-dc{display:inline-flex;align-items:center;font-size:.74rem;font-weight:600;color:var(--text);padding:.02rem .4rem;border:1px solid var(--line);border-radius:6px;background:var(--bg2);white-space:nowrap}
 .hv-hn.sb{color:var(--accent-text)}
 
@@ -117,13 +111,10 @@ var P={server:'<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14
  noise:'<path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/>',
  log:'<path d="m4 17 6-6-6-6M12 19h8"/>',
  sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'};
-function ico(n,w){return '<svg viewBox="0 0 24 24" width="'+(w||16)+'" height="'+(w||16)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||'')+'</svg>';}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function pl(n,a,b,c){var x=n%10,y=n%100;return x===1&&y!==11?a:(x>=2&&x<=4&&(y<10||y>=20)?b:c);}
-function p2(n){return(n<10?'0':'')+n;}
-function fdt(t){var d=new Date(t*1000);return p2(d.getDate())+'.'+p2(d.getMonth()+1)+' в '+p2(d.getHours())+':'+p2(d.getMinutes());}
+function ico(n,w){return UI.svg(P[n],w);}
+var esc=UI.esc,pl=UI.plural,ago=UI.ago;
+function fdt(t){return UI.date(t,'d.m в H:i');}
 function now(){return Date.now()/1000;}
-function ago(t){var s=now()-t;return s<120?'только что':s<3600?Math.round(s/60)+' мин назад':s<86400?Math.round(s/3600)+' ч назад':Math.round(s/86400)+' '+pl(Math.round(s/86400),'день','дня','дней')+' назад';}
 function left(t){var s=t-now();if(s<86400)return 'через '+Math.max(1,Math.round(s/3600))+' ч';var d=Math.round(s/86400);return 'через '+d+' '+pl(d,'день','дня','дней');}
 function st(o){if(o.till&&o.till<=now())return 'exp';return o.st==='part'?'ok':(o.st==='inv'?'bad':o.st);}
 function act(s){return s==='ok'||s==='wait'||s==='na';}
@@ -131,16 +122,16 @@ function draw(){
  var box=document.getElementById('hvTab'),n={ok:0,wait:0,exp:0,bad:0,na:0},us={};
  R.forEach(function(o){var s=st(o);n[s]=(n[s]||0)+1;if(act(s))us[o.su]=1;});
  var nu=Object.keys(us).length,off=n.exp+n.bad;
- var h='<div class="hv-kpis"><div class="hv-kpi"><div class="k">Действуют</div><div class="v">'+(n.ok+n.wait+n.na)+'</div><div class="d">у '+nu+' '+pl(nu,'пользователя','пользователей','пользователей')+'</div></div>'+
-  '<div class="hv-kpi'+(n.wait?' w':'')+'"><div class="k">Ещё не уходили</div><div class="v">'+n.wait+'</div><div class="d">приложение не обновляло подписку</div></div>'+
-  '<div class="hv-kpi m"><div class="k">Не действуют</div><div class="v">'+off+'</div><div class="d">срок вышел, хоста нет или значение не подходит</div></div></div>';
+ var h='<div class="kpis hv-kpis"><div class="kpi"><div class="k">Действуют</div><div class="v">'+(n.ok+n.wait+n.na)+'</div><div class="d">у '+nu+' '+pl(nu,'пользователя','пользователей','пользователей')+'</div></div>'+
+  '<div class="kpi'+(n.wait?' w':'')+'"><div class="k">Ещё не уходили</div><div class="v">'+n.wait+'</div><div class="d">приложение не обновляло подписку</div></div>'+
+  '<div class="kpi m"><div class="k">Не действуют</div><div class="v">'+off+'</div><div class="d">срок вышел, хоста нет или значение не подходит</div></div></div>';
  h+='<div class="card"><div class="loghead"><h2>Подмена параметров <span class="muted" style="font-weight:400;font-size:.78rem">для тестов, панель не меняется</span></h2></div>'+
   '<div class="hv-intro" style="margin:.8rem 0 1rem"><span class="ic">'+ico('sliders',20)+'</span><p>Подмена меняет клиентские параметры в подписке <b>одного пользователя</b> — для всех его устройств или только для выбранных. Для всей подписки — уровень логов, для хоста — отпечаток TLS, фрагментация и шум. Добавить подмену — в карточке пользователя, вкладка «Изменить».</p></div>';
  if(!R.length){box.innerHTML=h+'<div class="hv-emp"><span class="ic">'+ico('sliders',22)+'</span><b>Подмен нет</b>Все пользователи получают подписку как в панели.</div></div>';return;}
  var q=Q.toLowerCase(),L=R.filter(function(o){var s=st(o);if(F==='act'&&!act(s))return false;if(F==='wait'&&s!=='wait')return false;if(F==='off'&&act(s))return false;if(FP&&o.p!==FP)return false;return !q||(o.un+' '+o.su+' '+o.n+' '+(o.al||'')+' '+(o.ak||'')).toLowerCase().indexOf(q)>-1;});
  h+='<div class="hv-tools"><div class="srch">'+ico('search',16)+'<input type="text" id="hvQ" placeholder="пользователь, shortUuid, хост или устройство" aria-label="Поиск" value="'+esc(Q)+'"></div>'+
   '<select class="fm-fsel" id="hvP" aria-label="Параметр"><option value="">Все параметры</option>'+['log','fp','frag','noise'].map(function(p){return '<option value="'+p+'"'+(FP===p?' selected':'')+'>'+PN[p]+'</option>';}).join('')+'</select>'+
-  '<div class="hv-sg" role="group" aria-label="Фильтр">'+[['all','Все',R.length],['act','Действуют',n.ok+n.wait+n.na],['wait','Не уходили',n.wait],['off','Не действуют',off]].map(function(f){return '<button type="button" data-f="'+f[0]+'" class="'+(F===f[0]?'on':'')+'">'+f[1]+'<span class="c">'+f[2]+'</span></button>';}).join('')+'</div>'+
+  '<div class="seg lt hv-sg" role="group" aria-label="Фильтр">'+[['all','Все',R.length],['act','Действуют',n.ok+n.wait+n.na],['wait','Не уходили',n.wait],['off','Не действуют',off]].map(function(f){return '<button type="button" data-f="'+f[0]+'" class="'+(F===f[0]?'on':'')+'">'+f[1]+'<span class="c">'+f[2]+'</span></button>';}).join('')+'</div>'+
   '<span class="sp"></span><button type="button" class="btn danger" id="hvClr"'+(off?'':' disabled')+'>'+ico('trash',15)+'Удалить недействующие'+(off?' · '+off:'')+'</button></div>';
  h+='<div class="hv-tw2"><table class="hv-tb"><thead><tr><th>Пользователь</th><th>Кому</th><th>Где</th><th>Что меняется</th><th>Срок</th><th class="c-ls">Последняя выдача</th><th></th></tr></thead><tbody>'+
   (L.length?L.map(function(o){var s=st(o),off=!act(s),lk='?tab=users&card='+encodeURIComponent(o.su)+'&ct=edit';
@@ -159,7 +150,7 @@ function draw(){
   '</tbody></table></div><div class="hv-ft">Всего подмен: '+R.length+'<span class="sp"></span>Последняя выдача — когда приложение пользователя в последний раз получило подписку с этой подменой.</div></div>';
  box.innerHTML=h;
 }
-function post(a,d){var f=new FormData();f.append('csrf',CSRF);Object.keys(d).forEach(function(k){f.append(k,d[k]);});return fetch('?ajax='+a,{method:'POST',body:f,credentials:'same-origin'}).then(function(r){return r.json();}).catch(function(){return{ok:false,error:'Сетевая ошибка'};});}
+function post(a,d){return UI.post(a,d,CSRF);}
 function done(d,msg){if(!d||!d.ok||!Array.isArray(d.all)){if(window.uiAlert)uiAlert((d&&d.error)||'Ошибка','Не получилось');return;}R=d.all;draw();if(msg&&window.uiToast)uiToast(msg);}
 var box=document.getElementById('hvTab');
 box.addEventListener('click',function(e){var t=e.target,b;

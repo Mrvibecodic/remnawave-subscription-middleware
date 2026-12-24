@@ -113,10 +113,9 @@
         'use strict';
         var root = document.getElementById('ua');
         if (!root) return;
-        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
-        var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
-        var tFmt = function (t, f) { var d = new Date(t * 1000); return f === 't' ? p2(d.getHours()) + ':' + p2(d.getMinutes()) : p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + (f === 'd' ? '' : ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes())); };
-        var pl = function (n, f) { var x = n % 10, y = n % 100; return n + ' ' + (x === 1 && y !== 11 ? f[0] : (x >= 2 && x <= 4 && (y < 10 || y >= 20) ? f[1] : f[2])); };
+        var esc = UI.esc;
+        var tFmt = function (t, f) { return UI.date(t, f === 't' ? 'H:i' : f === 'd' ? 'd.m' : 'd.m H:i'); };
+        var pl = function (n, f) { return n + ' ' + UI.plural(n, f[0], f[1], f[2]); };
         var W_DEV = ['устройство', 'устройства', 'устройств'], W_USR = ['пользователь', 'пользователя', 'пользователей'], W_VER = ['версия', 'версии', 'версий'];
         var I = {
             chev: '<polyline points="9 6 15 12 9 18"/>',
@@ -126,7 +125,7 @@
             open: '<path d="M7 17L17 7M8 7h9v9"/>',
             x: '<path d="M6 6l12 12M18 6L6 18"/>'
         };
-        var ico = function (n, s) { s = s || 16; return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[n] + '</svg>'; };
+        var ico = function (n, s) { return UI.svg(I[n], s); };
         var PLK = ['android', 'ios', 'windows', 'macos', 'linux', 'pc', 'tv', 'other'];
         var PL = {android: 'Android', ios: 'iOS', windows: 'Windows', macos: 'macOS', linux: 'Linux', pc: 'ПК', tv: 'ТВ', other: 'Другое'};
         var PIC = {android: 'phone', ios: 'phone', tv: 'tv'};

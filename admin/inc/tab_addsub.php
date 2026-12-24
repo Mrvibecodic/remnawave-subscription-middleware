@@ -1,6 +1,6 @@
     <section class="<?= coll_cls('addsub_intro', true) ?>" data-coll="addsub_intro">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Слияние подписок</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <p class="muted">Прослойка подмешивает узлы <b>второй подписки</b> в тело основной — клиенту отдаётся одна ссылка, а серверы из обеих подписок лежат вместе под общими группами. Вторая подписка — отдельный пользователь со <b>своим лимитом трафика</b>, поэтому лимит «на доп-сервер» независим от основного.</p>
@@ -50,7 +50,7 @@
 
     <section class="<?= coll_cls('addsub_help', true) ?>" data-coll="addsub_help">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>📘 Как собрать вторую подписку с доп-заглушками</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <div class="subwrap">
@@ -63,7 +63,7 @@
                     <p style="margin:.9rem 0 .3rem"><b>2. Сквад B: рабочие серверы + метки</b></p>
                     <p class="muted" style="margin:.2rem 0">В сквад второго пользователя добавь нужные доп-серверы. Если нужны статичные подсказки — добавь «инфо»-инбаунд (мёртвый VLESS/TCP без TLS) и по хосту-метке на каждую строку, как в грейс-скваде:</p>
                     <div class="codeblk">
-                        <button type="button" class="copybtn" onclick="copyAddsubCfg(this)">⧉ Копировать</button>
+                        <button type="button" class="copybtn" onclick="uiCopy(this.nextElementSibling.textContent,this)">⧉ Копировать</button>
 <pre id="addsub-inbound-json">{
   "tag": "INFO-ADDSUB",
   "listen": "127.0.0.1",
@@ -113,7 +113,7 @@
     </section>
 
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Ручные привязки (<?= count($addsub_list) ?>)</h2>
+        <h2>Ручные привязки (<?= count($addsub_list) ?>)</h2>
         <p class="muted">Добавляются кнопкой «+» во вкладке «Пользователи». Здесь — обзор и отвязка.</p>
         <?php if (!$addsub_list): ?>
             <p class="muted">Пока пусто.</p>
@@ -136,15 +136,6 @@
 
     <script>
     var ADDSUB_CSRF = <?= json_encode($token) ?>;
-    function copyAddsubCfg(btn){
-        var el = document.getElementById('addsub-inbound-json');
-        if (!el) return;
-        var txt = el.textContent;
-        var done = function(){ var o = btn.textContent; btn.textContent = '✓ Скопировано'; setTimeout(function(){ btn.textContent = o; }, 1500); };
-        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); }); }
-        else { fallbackCopy(txt); done(); }
-        function fallbackCopy(t){ var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(e){} document.body.removeChild(ta); }
-    }
     document.querySelectorAll('.addsub-del').forEach(function(b){
         b.addEventListener('click', function(){
             var su = b.dataset.su || '';

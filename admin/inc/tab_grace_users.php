@@ -10,8 +10,8 @@
             <?php foreach ($grace_list as $g): $g_ended = (int) ($g['ended_ts'] ?? 0) > 0; $active = !$g_ended && (int) $g['grace_until'] > time(); ?>
             <tr>
                 <td><?php if (($g['username'] ?? '') !== ''): ?><b><?= h($g['username']) ?></b><?php else: ?><code style="font-size:.78rem"><?= h($g['short_uuid']) ?></code><?php endif; ?></td>
-                <td class="gt-time muted" data-ts="<?= (int) ($g['created_epoch'] ?? 0) ?>"><?= h((string) ($g['created_at'] ?? '')) ?></td>
-                <td class="gt-time" data-ts="<?= (int) $g['grace_until'] ?>"><?= h(date('Y-m-d H:i', (int) $g['grace_until'])) ?></td>
+                <td class="muted" data-fmt="Y-m-d H:i" data-ts="<?= (int) ($g['created_epoch'] ?? 0) ?>"><?= h((string) ($g['created_at'] ?? '')) ?></td>
+                <td data-fmt="Y-m-d H:i" data-ts="<?= (int) $g['grace_until'] ?>"><?= h(date('Y-m-d H:i', (int) $g['grace_until'])) ?></td>
                 <td><?php if ($active): ?><span class="tag normal">активен</span><?php elseif ($g_ended): ?><span class="tag expired">завершён</span><?php else: ?><span class="tag LIMITED" data-tip="срок вышел, ждёт ответа панели">завершается</span><?php endif; ?></td>
             </tr>
             <?php endforeach; ?>
@@ -21,6 +21,5 @@
         <div id="gr_pgrBot" class="pgr-bot"></div>
     </div>
     <script>
-    (function(){function p(n){return(n<10?'0':'')+n;}document.querySelectorAll('.gt-time[data-ts]').forEach(function(td){var ep=parseInt(td.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);if(isNaN(d.getTime()))return;td.textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());});})();
     LogPager({bodyId:'grBody', topId:'gr_pgrTop', botId:'gr_pgrBot', storeKey:'pg_grace'});
     </script>

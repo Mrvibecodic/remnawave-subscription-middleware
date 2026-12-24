@@ -106,6 +106,7 @@ $rv_max = 1;
 foreach ($rv_series['points'] as $pt) $rv_max = max($rv_max, $pt['pn']);
 $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 ?>
+    <link rel="stylesheet" href="assets/mapview.css?v=<?= substr(@md5_file(__DIR__ . '/../assets/mapview.css') ?: '0', 0, 10) ?>">
     <link rel="stylesheet" href="assets/tab_reports.css?v=<?= substr(@md5_file(__DIR__ . '/../assets/tab_reports.css') ?: '0', 0, 10) ?>">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -126,11 +127,6 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
   <symbol id="rvi-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="rvi-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
   <symbol id="rvi-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
-  <symbol id="rvi-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
-  <symbol id="rvi-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-  <symbol id="rvi-full" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
-  <symbol id="rvi-shrink" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
-  <symbol id="rvi-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="rvi-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
 </svg>
 
@@ -149,7 +145,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
             <form method="get" class="rv-flt">
                 <input type="hidden" name="tab" value="reports">
                 <?php foreach (['cc', 'node'] as $k): if ($rv_f[$k] !== ''): ?><input type="hidden" name="<?= $k ?>" value="<?= h($rv_f[$k]) ?>"><?php endif; endforeach; ?>
-                <span class="rv-seg">
+                <span class="seg lt">
                     <?php foreach ([1 => '24 часа', 7 => '7 дней', 30 => '30 дней'] as $p => $pt): ?>
                     <a class="<?= $rv_f['p'] === $p ? 'on' : '' ?>" href="<?= h($rv_url(['p' => $p])) ?>"><?= h($pt) ?></a>
                     <?php endforeach; ?>
@@ -173,36 +169,27 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
             </form>
         </div>
 
-        <div class="rv-kpis">
-            <div class="rv-kpi"><span class="k">Устройств</span><span class="v"><?= $rv_num($rv_tot['devices']) ?></span><span class="d">прислали отчёт за период</span></div>
-            <div class="rv-kpi"><span class="k">Не отвечает узел</span><span class="v<?= $rv_dead_cl ? ' bad' : '' ?>"><?= $rv_num(count($rv_dead_cl)) ?></span><span class="d" data-tip="По последним (до 6) часам с замерами в каждой сети устройства, приславшего отчёт за период: узел не ответил ни на один пинг. Сеть, в которой устройство давно не было, тоже учитывается, пока её последний отчёт попадает в период.">клиентов, у кого узел молчит</span></div>
-            <div class="rv-kpi"><span class="k">Пинги</span><span class="v"><?= $rv_num($rv_tot['pn']) ?></span><span class="d">неудачных <span class="rq <?= $rv_qfail($rv_tot['fail']) ?>"><?= h($rv_pct($rv_tot['fail'])) ?></span></span></div>
-            <div class="rv-kpi"><span class="k">Медианный пинг</span><span class="v" style="font-size:1.15rem"><?= h($rv_med($rv_tot['med'])) ?></span><span class="d">по <?= $rv_num($rv_tot['nodes']) ?> узлам</span></div>
-            <div class="rv-kpi"><span class="k">Проверка 16–20</span><span class="v" style="font-size:1.05rem"><?= $rv_frzb($rv_tot) ?></span><span class="d" data-tip="Сколько проверок за период закончились так. Это число проверок, а не устройств. Нажмите на число — у каких устройств, в какой сети и до какого узла.">проверок за период: режется · работает</span></div>
-            <div class="rv-kpi"><span class="k">Трафик через узлы</span><span class="v"><?= h($rv_bytes($rv_tot['bytes'])) ?></span><span class="d">у клиентов с отчётами</span></div>
+        <div class="kpis rv-kpis">
+            <div class="kpi"><span class="k">Устройств</span><span class="v"><?= $rv_num($rv_tot['devices']) ?></span><span class="d">прислали отчёт за период</span></div>
+            <div class="kpi"><span class="k">Не отвечает узел</span><span class="v<?= $rv_dead_cl ? ' bad' : '' ?>"><?= $rv_num(count($rv_dead_cl)) ?></span><span class="d" data-tip="По последним (до 6) часам с замерами в каждой сети устройства, приславшего отчёт за период: узел не ответил ни на один пинг. Сеть, в которой устройство давно не было, тоже учитывается, пока её последний отчёт попадает в период.">клиентов, у кого узел молчит</span></div>
+            <div class="kpi"><span class="k">Пинги</span><span class="v"><?= $rv_num($rv_tot['pn']) ?></span><span class="d">неудачных <span class="rq <?= $rv_qfail($rv_tot['fail']) ?>"><?= h($rv_pct($rv_tot['fail'])) ?></span></span></div>
+            <div class="kpi"><span class="k">Медианный пинг</span><span class="v" style="font-size:1.15rem"><?= h($rv_med($rv_tot['med'])) ?></span><span class="d">по <?= $rv_num($rv_tot['nodes']) ?> узлам</span></div>
+            <div class="kpi"><span class="k">Проверка 16–20</span><span class="v" style="font-size:1.05rem"><?= $rv_frzb($rv_tot) ?></span><span class="d" data-tip="Сколько проверок за период закончились так. Это число проверок, а не устройств. Нажмите на число — у каких устройств, в какой сети и до какого узла.">проверок за период: режется · работает</span></div>
+            <div class="kpi"><span class="k">Трафик через узлы</span><span class="v"><?= h($rv_bytes($rv_tot['bytes'])) ?></span><span class="d">у клиентов с отчётами</span></div>
         </div>
         <?php if ((int) $rep_st['last'] > 0): ?><p class="muted rv-fresh"><svg class="rvi"><use href="#rvi-clock"/></svg><span>Последний отчёт пришёл <b class="ct-ago" data-ts="<?= (int) $rep_st['last'] ?>"><?= h(date('d.m H:i', (int) $rep_st['last'])) ?></b>. Устройство присылает отчёт не чаще раза в 6 часов, при плановом обновлении подписки, и только за закрытые часы, поэтому данные отстают от реального времени минимум на час, обычно на несколько часов.</span></p><?php endif; ?>
     </div>
 
     <div class="card">
         <div class="loghead"><h2>Карта клиентов</h2><?= $rv_win('48') ?>
-            <div class="rv-flt"><span class="rv-seg" id="rvMetric"><button type="button" class="on" data-m="fail">Неудачные пинги</button><button type="button" data-m="med">Медианный пинг</button><button type="button" data-m="frz">Проверка 16–20</button></span></div>
+            <div class="rv-flt"><span class="seg lt" id="rvMetric"><button type="button" class="on" data-m="fail">Неудачные пинги</button><button type="button" data-m="med">Медианный пинг</button><button type="button" data-m="frz">Проверка 16–20</button></span></div>
         </div>
         <p class="muted" style="font-size:.82rem">Точка — клиенты в регионе. Регион устройства — где оно провело больше всего часов, по домашним сетям (Wi-Fi, кабель), если они есть: динамические адреса и мобильный оператор устройство не переносят, сеть в другой стране показывается отдельно; число — устройств, цвет — худшее состояние среди них. Регион закрашен по выбранной метрике. Нажмите на точку или регион — список клиентов, на клиента — его устройства, сети и пинги.</p>
         <div class="rv-mgrid">
             <div>
-                <div class="rv-mapbox" id="rvMapBox">
-                    <svg class="rv-map" id="rvMap" viewBox="0 0 1000 540" xmlns="http://www.w3.org/2000/svg"><g id="rvGR"></g><g id="rvGC"></g></svg>
-                    <div class="rv-dots" id="rvDots"></div>
-                    <div class="rv-tip" id="rvTip"></div>
+                <div class="mapv" id="rvMapBox">
+                    <div class="mapv-dots" id="rvDots"></div>
                     <div class="rv-pop" id="rvPop"></div>
-                    <div class="rv-zoom" role="group" aria-label="Масштаб карты">
-                        <button type="button" id="rvZin" aria-label="Приблизить" data-tip="Приблизить"><svg class="rvi"><use href="#rvi-plus"/></svg></button>
-                        <button type="button" id="rvZout" aria-label="Отдалить" data-tip="Отдалить" disabled><svg class="rvi"><use href="#rvi-minus"/></svg></button>
-                        <button type="button" id="rvZreset" aria-label="Вся карта" data-tip="Вся карта" hidden><svg class="rvi"><use href="#rvi-reset"/></svg></button>
-                        <button type="button" id="rvZfs" aria-label="Во весь экран" data-tip="Во весь экран"><svg class="rvi"><use href="#rvi-full"/></svg></button>
-                    </div>
-                    <div class="rv-zhint" id="rvZhint">Нажмите на карту или держите Ctrl, чтобы приближать колёсиком</div>
                 </div>
                 <div class="rv-legend" id="rvLegend"></div>
                 <p class="muted" style="font-size:.78rem;margin:.4rem 0 0">Регион — <?= function_exists('geoip_ipinfo') && geoip_ipinfo() ? 'по ipinfo.io (новые адреса появляются на карте, когда ipinfo ответит)' : 'по базе городов' . (!empty($rep_geo['city']['ok']) ? '' : ' (базы сейчас нет — точки появятся после её скачивания и новых отчётов)') ?>. У мобильных операторов адрес часто числится в точке выхода оператора (Москва, Санкт-Петербург, Новосибирск), а не там, где абонент.<?= $rv_mapd['cut'] ? ' Показана часть данных — сузьте период или фильтры.' : '' ?></p>
@@ -220,7 +207,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
     <div class="card" id="rvMxCard">
         <div class="loghead"><h2>Узлы × провайдеры</h2><?= $rv_win('48') ?></div>
         <p class="muted" style="font-size:.82rem">Строка — узел, столбец — провайдер клиентов (AS), по последнему состоянию устройств за период. В ячейке — доля неудачных пингов и медиана; заштриховано и «N/M» — в стольких сетях из M узел не отвечает совсем. Нажмите на ячейку — кто именно, в какой сети и как менялось за 48 часов.</p>
-        <div class="rv-mxbar"><span class="rv-seg" id="rvMxKind"><button type="button" data-k="">Все сети</button><button type="button" data-k="home" data-tip="Wi-Fi и кабель — домашний интернет">Домашний</button><button type="button" data-k="mobile">Мобильная</button></span><span class="muted" id="rvMxNote"></span></div>
+        <div class="rv-mxbar"><span class="seg lt" id="rvMxKind"><button type="button" data-k="">Все сети</button><button type="button" data-k="home" data-tip="Wi-Fi и кабель — домашний интернет">Домашний</button><button type="button" data-k="mobile">Мобильная</button></span><span class="muted" id="rvMxNote"></span></div>
         <div id="rvMxT"></div>
         <div class="rv-mxd" id="rvMxd"><span class="muted" style="font-size:.82rem">Выберите ячейку — здесь появятся сети этого провайдера и их пинги до узла.</span></div>
     </div>
@@ -259,7 +246,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
             $marks = $rv_series['step'] === 3600 ? ($rv_f['p'] === 1 ? 6 : 24) : 5;
             foreach ($pts as $i => $pt):
                 if ($i % $marks !== 0 || $i * $bw > $W - 40) continue; ?>
-            <span style="left:<?= round($i / $cnt * 100, 2) ?>%"<?= $rv_series['step'] === 3600 ? ' data-ts="' . (int) $pt['t'] . '" data-f="' . ($rv_f['p'] === 1 ? 'hm' : 'dm') . '"' : '' ?>><?= h($rv_dt($rv_series['step'] === 3600 && $rv_f['p'] === 1 ? 'H:00' : 'd.m', $pt['t'])) ?></span>
+            <span style="left:<?= round($i / $cnt * 100, 2) ?>%"<?= $rv_series['step'] === 3600 ? ' data-ts="' . (int) $pt['t'] . '" data-fmt="' . ($rv_f['p'] === 1 ? 'H:i' : 'd.m') . '"' : '' ?>><?= h($rv_dt($rv_series['step'] === 3600 && $rv_f['p'] === 1 ? 'H:00' : 'd.m', $pt['t'])) ?></span>
             <?php endforeach; ?>
         </div>
         <div class="rv-csel" id="rvCsel" aria-live="polite"></div>
@@ -305,7 +292,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
     </div>
 
     <div class="card">
-        <div class="loghead"><h2>Узлы (<?= count($rv_nodes) ?>)</h2><?= $rv_win('p') ?><span class="sp" style="flex:1"></span><?php if (count($rv_nodes) > 1): ?><span class="rv-seg" id="rvNdSort"><button type="button" class="on" data-s="fail">Сначала проблемные</button><button type="button" data-s="b">Сначала популярные</button></span><?php endif; ?></div>
+        <div class="loghead"><h2>Узлы (<?= count($rv_nodes) ?>)</h2><?= $rv_win('p') ?><span class="sp" style="flex:1"></span><?php if (count($rv_nodes) > 1): ?><span class="seg lt" id="rvNdSort"><button type="button" class="on" data-s="fail">Сначала проблемные</button><button type="button" data-s="b">Сначала популярные</button></span><?php endif; ?></div>
         <p class="muted" style="font-size:.82rem">«Трафик» — сколько прошло через узел у клиентов с отчётами и его доля от трафика всех узлов: видно, какими узлами реально пользуются. Сверху — узлы с наибольшей долей неудачных пингов. «Молчит у» — у скольких устройств узел не ответил ни на один пинг в последних часах с замерами (до 6). «Хуже всего» — страна и провайдер клиентов, у которых этому узлу хуже всего (от <?= REP_VIEW_MIN_PINGS ?> пингов); адреса, у которых провайдер не определился, тут не учитываются. Нажмите на узел — график и провайдеры только по нему.</p>
         <?php if (!$rv_nodes): ?>
         <p class="muted">Нет данных за период.</p>
@@ -333,12 +320,12 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
     </div>
 
     <div class="card" id="repSettings">
-        <h2 style="margin-top:0;font-size:1rem">Приём отчётов</h2>
+        <h2>Приём отчётов</h2>
         <p class="muted">Клиенты Clod Clash с защищённой подпиской после планового обновления, не чаще раза в 6 часов, присылают отчёт: итоги проверки 16–20, пинги узлов, трафик по узлам, тип сети (Wi-Fi, мобильная, провод) и внешний IP, с которого делались замеры. Отчёт едет только по защищённому каналу. Пока тумблер выключен, прослойка отвечает клиенту «не принимаю», и он ничего не теряет — данные полежат у него до следующей попытки.</p>
         <form method="post" data-autosave>
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
             <input type="hidden" name="action" value="save_clod_rep">
-            <div class="ctg">
+            <div class="set-grid2">
             <div class="set-row">
                 <div class="set-info"><div class="set-t">Принимать отчёты</div><div class="set-d">Работает только при включённом главном выключателе защищённого канала. Клиенты копят замеры, только пока приём включён: узнают об этом при обновлении подписки, а выключенный приём стирает у них накопленное.</div></div>
                 <label class="switch"><input type="checkbox" name="rep_enabled" <?= setting('rep_enabled', '0') === '1' ? 'checked' : '' ?> <?= chan_ext_ok() ? '' : 'disabled' ?>><span class="sl"></span></label>
@@ -352,12 +339,12 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
         <table class="logtbl" style="margin-top:1rem">
             <tbody>
             <tr><td style="width:2.2rem"><?= (int) $rep_st['week'] > 0 ? '✅' : '—' ?></td>
-                <td>Устройств с отчётами: за сутки <b><?= (int) $rep_st['day'] ?></b>, за неделю <b><?= (int) $rep_st['week'] ?></b><?php if ((int) $rep_st['last'] > 0): ?> · последний отчёт <span class="ct-time" data-ts="<?= (int) $rep_st['last'] ?>"><?= h(date('Y-m-d H:i', (int) $rep_st['last'])) ?></span><?php endif; ?></td></tr>
+                <td>Устройств с отчётами: за сутки <b><?= (int) $rep_st['day'] ?></b>, за неделю <b><?= (int) $rep_st['week'] ?></b><?php if ((int) $rep_st['last'] > 0): ?> · последний отчёт <span data-fmt="Y-m-d H:i" data-ts="<?= (int) $rep_st['last'] ?>"><?= h(date('Y-m-d H:i', (int) $rep_st['last'])) ?></span><?php endif; ?></td></tr>
             </tbody>
         </table>
         <p class="muted" style="font-size:.8rem;margin-top:.6rem">Страна, провайдер и регион в отчётах — по базам GeoIP; их настройки и обновление — на вкладке <a href="?tab=geoip">«Геобазы»</a>.</p>
         <div class="set-row" style="margin-top:1rem">
-            <div class="set-info"><div class="set-t">Сырые отчёты</div><div class="set-d" id="rvRawInfo"><?php if ($rep_raw['n'] > 0): ?>Хранится <b><?= $rv_num($rep_raw['n']) ?></b> <?= h(['отчёт', 'отчёта', 'отчётов'][($rep_raw['n'] % 10 === 1 && $rep_raw['n'] % 100 !== 11) ? 0 : (($rep_raw['n'] % 10 >= 2 && $rep_raw['n'] % 10 <= 4 && ($rep_raw['n'] % 100 < 10 || $rep_raw['n'] % 100 >= 20)) ? 1 : 2)]) ?> с <span class="ct-time" data-ts="<?= (int) $rep_raw['first'] ?>"><?= h(date('Y-m-d H:i', (int) $rep_raw['first'])) ?></span>, <?= h($rv_bytes($rep_raw['bytes'])) ?> до сжатия.<?php if ($rep_raw['old'] > 0): ?> Из них <b><?= $rv_num($rep_raw['old']) ?></b> — от клиентов старее Android 0.1.23-alpha.7 и ПК 0.1.12-alpha.5: они не различают узлы на одном адресе и порту (мосты), поэтому в статистику не идут.<?php endif; ?><?php else: ?>Пока нет ни одного.<?php endif; ?> Каждый отчёт клиента хранится как пришёл, вся статистика строится из них. Срок хранения — тот же.</div></div>
+            <div class="set-info"><div class="set-t">Сырые отчёты</div><div class="set-d" id="rvRawInfo"><?php if ($rep_raw['n'] > 0): ?>Хранится <b><?= $rv_num($rep_raw['n']) ?></b> <?= h(['отчёт', 'отчёта', 'отчётов'][($rep_raw['n'] % 10 === 1 && $rep_raw['n'] % 100 !== 11) ? 0 : (($rep_raw['n'] % 10 >= 2 && $rep_raw['n'] % 10 <= 4 && ($rep_raw['n'] % 100 < 10 || $rep_raw['n'] % 100 >= 20)) ? 1 : 2)]) ?> с <span data-fmt="Y-m-d H:i" data-ts="<?= (int) $rep_raw['first'] ?>"><?= h(date('Y-m-d H:i', (int) $rep_raw['first'])) ?></span>, <?= h($rv_bytes($rep_raw['bytes'])) ?> до сжатия.<?php if ($rep_raw['old'] > 0): ?> Из них <b><?= $rv_num($rep_raw['old']) ?></b> — от клиентов старее Android 0.1.23-alpha.7 и ПК 0.1.12-alpha.5: они не различают узлы на одном адресе и порту (мосты), поэтому в статистику не идут.<?php endif; ?><?php else: ?>Пока нет ни одного.<?php endif; ?> Каждый отчёт клиента хранится как пришёл, вся статистика строится из них. Срок хранения — тот же.</div></div>
             <div class="rv-rbb">
                 <button type="button" class="btn ghost" id="rvRebuild" data-csrf="<?= h($token) ?>" data-active="<?= rep_rebuild_active() ? '1' : '' ?>" data-tip="Сводки стираются и заново раскладываются из сохранённых сырых отчётов по порядку. Что пришло до появления сырых отчётов, пересобрать не из чего — это удалится."><?= rep_rebuild_active() ? 'Продолжить пересборку' : 'Пересобрать статистику' ?></button>
                 <button type="button" class="btn ghost" id="rvClear" data-tip="Удалить сырые отчёты и всю статистику, собранную из них">Очистить статистику</button>
@@ -391,6 +378,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
 
     <script src="assets/cis.js?v=<?= substr(@md5_file(__DIR__ . '/../assets/cis.js') ?: '0', 0, 10) ?>"></script>
     <script src="assets/cisname.js?v=<?= substr(@md5_file(__DIR__ . '/../assets/cisname.js') ?: '0', 0, 10) ?>"></script>
+    <script src="assets/mapview.js?v=<?= substr(@md5_file(__DIR__ . '/../assets/mapview.js') ?: '0', 0, 10) ?>"></script>
     <script>window.RV_CFG = <?= json_encode([
         'map' => $rv_mapd,
         'hst' => $rv_hst,

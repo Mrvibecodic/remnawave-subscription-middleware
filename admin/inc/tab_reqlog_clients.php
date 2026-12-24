@@ -52,7 +52,7 @@
         <div class="loghead">
             <h2>Версии клиентов <span class="muted" style="font-weight:400;font-size:.78rem">строк в каталоге: <?= count($cv_rows) ?></span></h2>
             <div class="loghead-r">
-                <span class="muted" style="font-size:.78rem"><?= $cv_checked ? 'последняя проверка: <span class="cv-ts" data-ts="' . (int) $cv_checked . '" data-f="1">' . h(gmdate('d.m.Y H:i', $cv_checked)) . '</span>' : 'проверок ещё не было' ?></span>
+                <span class="muted" style="font-size:.78rem"><?= $cv_checked ? 'последняя проверка: <span data-fmt="d.m.Y H:i" data-ts="' . (int) $cv_checked . '">' . h(gmdate('d.m.Y H:i', $cv_checked)) . '</span>' : 'проверок ещё не было' ?></span>
                 <form method="post" onsubmit="return cvBusy(this,'Проверяю источники…')">
                     <input type="hidden" name="csrf" value="<?= h($token) ?>">
                     <input type="hidden" name="action" value="clientver_refresh">
@@ -96,7 +96,7 @@
                                     <?php $cv_lv = clientver_latest($cv_r); ?>
                                     <span class="cv-cur">
                                         <b><?= $cv_lv !== '' ? h($cv_lv) : '—' ?></b>
-                                        <span class="<?= $cv_err !== '' ? 'bad' : '' ?>"<?= $cv_err !== '' ? ' data-tip="' . h($cv_err) . '"' : '' ?>><?= $cv_err !== '' ? h(mb_substr($cv_err, 0, 60)) : ($cv_t ? '<span class="cv-ts" data-ts="' . (int) $cv_t . '">' . h(gmdate('d.m H:i', $cv_t)) . '</span>' : 'не проверялась') ?></span>
+                                        <span class="<?= $cv_err !== '' ? 'bad' : '' ?>"<?= $cv_err !== '' ? ' data-tip="' . h($cv_err) . '"' : '' ?>><?= $cv_err !== '' ? h(mb_substr($cv_err, 0, 60)) : ($cv_t ? '<span data-fmt="d.m H:i" data-ts="' . (int) $cv_t . '">' . h(gmdate('d.m H:i', $cv_t)) . '</span>' : 'не проверялась') ?></span>
                                     </span>
                                 <?php endif; ?>
                             </td>
@@ -181,7 +181,7 @@
         var PLAT = <?= json_encode(clientver_platforms(), JSON_UNESCAPED_UNICODE) ?>;
         var SRC  = <?= json_encode(clientver_sources(), JSON_UNESCAPED_UNICODE) ?>;
         var CMP  = <?= json_encode(clientver_modes(), JSON_UNESCAPED_UNICODE) ?>;
-        function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+        var esc = UI.esc;
         function opts(map, cur){
             var out = '';
             for(var k in map){ if(!Object.prototype.hasOwnProperty.call(map, k)) continue;
@@ -242,15 +242,6 @@
                 var tr = d.closest('tr');
                 if(tr) tr.parentNode.removeChild(tr);
             }
-        });
-        function p2(n){ return (n < 10 ? '0' : '') + n; }
-        document.querySelectorAll('.cv-ts[data-ts]').forEach(function(el){
-            var ep = parseInt(el.getAttribute('data-ts'), 10);
-            if(!ep) return;
-            var d = new Date(ep * 1000);
-            if(isNaN(d.getTime())) return;
-            var s = p2(d.getDate())+'.'+p2(d.getMonth()+1)+(el.getAttribute('data-f') ? '.'+d.getFullYear() : '')+' '+p2(d.getHours())+':'+p2(d.getMinutes());
-            el.textContent = s;
         });
         if(location.hash && location.hash.length > 1){
             var t = document.getElementById(location.hash.slice(1));

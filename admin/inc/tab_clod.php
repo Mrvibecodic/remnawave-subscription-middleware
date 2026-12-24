@@ -51,16 +51,13 @@ $chan_plu   = function ($n, $one, $few, $many) {
     .cwho .nm{color:var(--text-strong);font-weight:600;overflow-wrap:anywhere}
     .cwho .nm.pend{color:var(--muted);font-weight:500}
     .cwho .su{font-family:ui-monospace,monospace;font-size:.75rem;color:var(--muted)}
-    .ctg{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.7rem}
-    .ctg .set-row{margin:0}
-    @media(max-width:1000px){.ctg{grid-template-columns:1fr}}
     .cdbg-h{margin:1.1rem 0 .6rem}
     .cdbg-h>h2{font-size:.92rem}
     .chard{display:inline-flex;align-items:center;justify-content:center;min-width:3.6rem;padding:.35rem .7rem;font-size:.82rem}
     .chard.on{border-color:var(--accent);color:var(--accent-text);background:var(--accent-light)}
     </style>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Работает только с Clod Clash</h2>
+        <h2>Работает только с Clod Clash</h2>
         <p class="muted">Это протокол двух конкретных приложений и этой прослойки, а не стандарт подписок: никакой другой клиент про него не знает и по нему работать не будет. Обычные подписки идут прежним путём, канал их не касается.</p>
         <div class="capps" id="clodApps" data-upd="<?= $chan_upd ? '1' : '0' ?>">
             <?php foreach (chan_client_apps() as $app):
@@ -81,7 +78,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
     </div>
 
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Готовность</h2>
+        <h2>Готовность</h2>
         <p class="muted">Канал прячет от посредника, который терминирует TLS, всё разом: адрес подписки вместе с токеном, карточку устройства, заголовки ответа и тело.</p>
         <table class="logtbl">
             <tbody>
@@ -92,7 +89,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
             <tr><td><?= $chan_api ? '✅' : '❌' ?></td>
                 <td>Доступ к панели<?= $chan_api ? '' : ' — без URL и API-токена метки подписок собрать не из чего' ?></td></tr>
             <tr><td><?= $chan_idx['fresh'] ? '✅' : '⚠️' ?></td>
-                <td>Индекс меток — <?= (int) $chan_idx['count'] ?> <?= $chan_plu((int) $chan_idx['count'], 'подписка', 'подписки', 'подписок') ?> на сегодня<?php if ((int) $chan_idx['ts'] > 0): ?>, полный обход <span class="ct-time" data-ts="<?= (int) $chan_idx['ts'] ?>"><?= h(date('Y-m-d H:i', (int) $chan_idx['ts'])) ?></span><?php endif; ?><?= $chan_idx['fresh'] || (int) $chan_idx['count'] === 0 ? '' : ' <b>(меток на сегодня нет)</b>' ?><?= !empty($chan_idx['stale']) ? ' <b>(обход панели не удаётся больше суток: новых пользователей без вебхука прослойка не узнает — проверьте URL и API-токен)</b>' : '' ?>
+                <td>Индекс меток — <?= (int) $chan_idx['count'] ?> <?= $chan_plu((int) $chan_idx['count'], 'подписка', 'подписки', 'подписок') ?> на сегодня<?php if ((int) $chan_idx['ts'] > 0): ?>, полный обход <span data-fmt="Y-m-d H:i" data-ts="<?= (int) $chan_idx['ts'] ?>"><?= h(date('Y-m-d H:i', (int) $chan_idx['ts'])) ?></span><?php endif; ?><?= $chan_idx['fresh'] || (int) $chan_idx['count'] === 0 ? '' : ' <b>(меток на сегодня нет)</b>' ?><?= !empty($chan_idx['stale']) ? ' <b>(обход панели не удаётся больше суток: новых пользователей без вебхука прослойка не узнает — проверьте URL и API-токен)</b>' : '' ?>
                     <?php if ((int) $chan_idx['count'] === 0): ?>
                         <div class="muted" style="margin-top:.35rem">Индекс пока пуст: без него прослойка не узнаёт подписку по метке и отвечает как на мусорный адрес. Нажмите «Пересобрать».</div>
                     <?php else: ?>
@@ -119,7 +116,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
 
     <?php if (!$chan_ok): ?>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Если расширения sodium нет</h2>
+        <h2>Если расширения sodium нет</h2>
         <p class="muted">Вся криптография канала — это ext-sodium и встроенный в PHP <code>hash_hkdf</code>, своей нет. Расширение входит в состав PHP и в большинстве сборок уже включено, так что чаще всего дело не в том, что его надо «доставить». По убыванию вероятности:</p>
         <ol class="muted" style="line-height:1.7;padding-left:1.2rem">
             <li><b>Смотреть надо на ту сборку, что названа выше</b> — <?= h(PHP_VERSION) ?> · <?= h(PHP_SAPI) ?>. На сервере обычно стоит несколько PHP сразу, и сайту отвечает не тот, что запускается в терминале: вывод <code>php -m</code> из консоли про эту строку не говорит ничего.</li>
@@ -134,11 +131,11 @@ $chan_plu   = function ($n, $one, $few, $many) {
     <?php endif; ?>
 
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Тумблеры</h2>
+        <h2>Тумблеры</h2>
         <form method="post" data-autosave>
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
             <input type="hidden" name="action" value="save_clod">
-            <div class="ctg">
+            <div class="set-grid2">
             <div class="set-row">
                 <div class="set-info"><div class="set-t">Принимать защищённые запросы</div><div class="set-d">Главный выключатель. Пока выключен, адрес <code>/c1/…</code> для прослойки — обычный мусорный путь, и ничего не меняется вообще.</div></div>
                 <label class="switch"><input type="checkbox" name="chan_enabled" <?= setting('chan_enabled', '0') === '1' ? 'checked' : '' ?> <?= $chan_ok ? '' : 'disabled' ?>><span class="sl"></span></label>
@@ -164,7 +161,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
     </div>
 
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Ключ прослойки</h2>
+        <h2>Ключ прослойки</h2>
         <p class="muted">Клиентам ключ не раздаётся: он приезжает внутри первого зашифрованного ответа, и они его запоминают. Отпечаток виден в клиенте в настройках подписки — по нему сверяют, что отвечала та самая прослойка. При смене ключа предыдущий остаётся рабочим, пока клиенты не подхватят новый.</p>
         <p>Текущий отпечаток: <code style="font-size:1.05rem"><?= $chan_fp !== '' ? h($chan_fp) : '—' ?></code></p>
         <form method="post" onsubmit="return uiConfirmForm(this,'Сменить ключ прослойки?','Сменить')">
@@ -193,8 +190,8 @@ $chan_plu   = function ($n, $one, $few, $many) {
                 $c_nm = (string) ($chan_names[$c_su] ?? ''); ?>
                 <tr>
                     <td class="c-txt"><span class="cwho"><span class="nm<?= $c_nm === '' ? ' pend' : '' ?>" data-unm="<?= h($c_su) ?>"><?= $c_nm === '' ? '—' : h($c_nm) ?></span><span class="su"><?= h($c_su) ?></span></span></td>
-                    <td class="ct-time muted c-dt" data-ts="<?= (int) $r['first_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['first_seen'])) ?></td>
-                    <td class="ct-time muted c-dt" data-ts="<?= (int) $r['last_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['last_seen'])) ?></td>
+                    <td class="muted c-dt" data-fmt="Y-m-d H:i" data-ts="<?= (int) $r['first_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['first_seen'])) ?></td>
+                    <td class="muted c-dt" data-fmt="Y-m-d H:i" data-ts="<?= (int) $r['last_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['last_seen'])) ?></td>
                     <td><?= (int) $r['hits'] ?></td>
                     <td><?= (int) $r['downgrades'] > 0 ? '<b>' . (int) $r['downgrades'] . '</b>' : '0' ?></td>
                     <td class="muted"><?= h(mb_substr((string) ($r['ua'] ?? ''), 0, 40)) ?></td>
@@ -216,13 +213,13 @@ $chan_plu   = function ($n, $one, $few, $many) {
 
     <section class="<?= coll_cls('chan_debug', true) ?>" data-coll="chan_debug">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>🔬 Диагностика<?= $chan_dbg ? ' · ' . count($chan_dbg) : '' ?></span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <form method="post" data-autosave>
                 <input type="hidden" name="csrf" value="<?= h($token) ?>">
                 <input type="hidden" name="action" value="save_clod_debug">
-                <div class="ctg" style="margin-top:0">
+                <div class="set-grid2" style="margin-top:0">
                     <div class="set-row">
                         <div class="set-info"><div class="set-t">Писать журнал</div><div class="set-d">Включайте на время разбора и выключайте после: в запись попадает расшифрованное тело подписки.</div></div>
                         <label class="switch"><input type="checkbox" name="chan_debug" data-reload <?= chan_debug_on() ? 'checked' : '' ?>><span class="sl"></span></label>
@@ -255,7 +252,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
                     $d_nm = $d_su !== '' ? (string) ($chan_names[$d_su] ?? '') : ''; ?>
                 <details>
                     <summary>
-                        <span class="n ct-time ct-sec muted" data-ts="<?= (int) $d['ts'] ?>"><?= h(date('Y-m-d H:i:s', (int) $d['ts'])) ?></span>
+                        <span class="n muted" data-fmt="Y-m-d H:i:s" data-ts="<?= (int) $d['ts'] ?>"><?= h(date('Y-m-d H:i:s', (int) $d['ts'])) ?></span>
                         <span class="n"><?= $ok ? '✅' : '⛔' ?></span>
                         <?php if ($d_su !== ''): ?>
                         <span class="w" data-tip="<?= h($d_su) ?>"><span class="nm<?= $d_nm === '' ? ' pend' : '' ?>" data-unm="<?= h($d_su) ?>"><?= h($d_nm !== '' ? $d_nm : $d_su) ?></span></span>
@@ -303,7 +300,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
 
     <section class="<?= coll_cls('chan_how', true) ?>" data-coll="chan_how">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Как это устроено</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
         <p class="muted">Общий секрет — <b>токен из адреса подписки</b> (последний сегмент пути, shortUuid). В сеть он не уходит ни разу: из него выводится ключ <code>psk = HKDF-SHA256(токен, соль «clod-chan-v1», метка «psk»)</code>, 32 байта. Криптография одна и не согласуется: X25519, HKDF-SHA256, ChaCha20-Poly1305.</p>
@@ -335,7 +332,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
 
     <section class="<?= coll_cls('chan_start', true) ?>" data-coll="chan_start">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Как включать</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
         <ol class="muted" style="line-height:1.7;padding-left:1.2rem">
@@ -387,5 +384,4 @@ $chan_plu   = function ($n, $one, $few, $many) {
             });
         }).catch(function(){});
     })();
-    (function(){function p(n){return(n<10?'0':'')+n;}document.querySelectorAll('.ct-time[data-ts]').forEach(function(el){var ep=parseInt(el.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);if(isNaN(d.getTime()))return;var hm=p(d.getHours())+':'+p(d.getMinutes());el.textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+hm+(el.classList.contains('ct-sec')?':'+p(d.getSeconds()):'');});})();
     </script>

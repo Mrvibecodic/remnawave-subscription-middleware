@@ -14,9 +14,6 @@ $app_ico   = function ($d, $s = 16) { return '<svg width="' . $s . '" height="' 
 $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 1, ',', ' ') . ' МБ' : max(1, (int) round($b / 1024)) . ' КБ'; };
 ?>
     <style>
-    .apg{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.7rem}
-    .apg .set-row{margin:0}
-    @media(max-width:1000px){.apg{grid-template-columns:1fr}}
     .ap-ready{display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin:.2rem 0 0;padding:0;list-style:none;font-size:.86rem}
     .ap-ready li{display:inline-flex;align-items:center;gap:.4rem}
     .ap-ready .y{color:var(--c-ok-fg)}
@@ -49,7 +46,7 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
     </style>
 
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Админка в телефоне</h2>
+        <h2>Админка в телефоне</h2>
         <p class="muted">Приложение для Android открывает эту админку и присылает уведомления: сообщения в чате, вебхуки панели, отчёты Clod Clash. С прослойкой оно общается по своему защищённому каналу: снаружи видны только запросы с шумом вместо содержимого.</p>
         <ul class="ap-ready">
             <li><span class="<?= $app_ok ? 'y' : 'n' ?>"><?= $app_ico($app_ok ? '<path d="M20 6 9 17l-5-5"/>' : '<path d="M18 6 6 18M6 6l12 12"/>') ?></span>Расширение sodium<?= $app_ok ? '' : ' — нет, приложение не включить' ?></li>
@@ -59,7 +56,7 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
         <form method="post" data-autosave style="margin-top:1rem">
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
             <input type="hidden" name="action" value="save_app">
-            <div class="apg">
+            <div class="set-grid2">
                 <div class="set-row">
                     <div class="set-info"><div class="set-t">Приложение</div><div class="set-d">Главный выключатель. Пока выключен, запросы приложения для прослойки — обычный мусорный адрес, а телефоны не входят и не получают уведомлений.</div></div>
                     <label class="switch"><input type="checkbox" name="app_enabled" data-reload <?= $app_on ? 'checked' : '' ?> <?= $app_ok ? '' : 'disabled' ?>><span class="sl"></span></label>
@@ -108,8 +105,8 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
             <tr>
                 <td><span class="ap-dev"><span class="nm"><?= h((string) ($d['name'] ?: 'Телефон')) ?></span><span class="su"><?= h(trim(((string) $d['os'] === 'android' ? 'Android' : (string) $d['os']) . ' ' . (string) $d['osv'])) ?></span></span></td>
                 <td><?= (string) $d['app'] !== '' ? h((string) $d['app']) : '—' ?></td>
-                <td class="ap-time muted" data-ts="<?= (int) $d['created'] ?>"><?= h(date('Y-m-d H:i', (int) $d['created'])) ?></td>
-                <td class="ap-time muted" data-ts="<?= (int) $d['last_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $d['last_seen'])) ?></td>
+                <td class="muted" data-fmt="Y-m-d H:i" data-ts="<?= (int) $d['created'] ?>"><?= h(date('Y-m-d H:i', (int) $d['created'])) ?></td>
+                <td class="muted" data-fmt="Y-m-d H:i" data-ts="<?= (int) $d['last_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $d['last_seen'])) ?></td>
                 <td class="muted"><?= h((string) ($d['last_ip'] ?? '')) ?></td>
                 <td style="text-align:right">
                     <form method="post" style="display:inline" onsubmit="return uiConfirmForm(this,'Отключить «<?= h(addslashes((string) ($d['name'] ?: 'Телефон'))) ?>»? Он сразу потеряет доступ и уведомления.','Отключить')">
@@ -127,7 +124,7 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
     </div>
 
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Админка только из приложения</h2>
+        <h2>Админка только из приложения</h2>
         <form method="post" data-autosave>
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
             <input type="hidden" name="action" value="save_app_only">
@@ -143,7 +140,7 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
     </div>
 
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Ключ прослойки</h2>
+        <h2>Ключ прослойки</h2>
         <p class="muted">Отдельный от канала Clod Clash. Телефоны получают новый ключ сами, предыдущий работает, пока они его не подхватят.</p>
         <p>Отпечаток: <code style="font-size:1.05rem"><?= $app_fp !== '' ? h($app_fp) : '—' ?></code></p>
         <form method="post" onsubmit="return uiConfirmForm(this,'Сменить ключ прослойки для приложения?','Сменить',false)">
@@ -155,7 +152,7 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
 
     <section class="<?= coll_cls('app_how', true) ?>" data-coll="app_how">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Уведомления и таймауты</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
         <p class="muted">Уведомления отправляет сама прослойка, без сторонних сервисов. Телефон держит одно открытое соединение и получает ответ сразу, как случилось событие. В уведомлении только тип события — без имён и текста сообщений.</p>
@@ -189,8 +186,6 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
     <script>
     (function(){
         var tok=<?= json_encode($token) ?>, rel=<?= json_encode($app_rel) ?>;
-        function p(n){return(n<10?'0':'')+n;}
-        document.querySelectorAll('.ap-time[data-ts]').forEach(function(el){var ep=parseInt(el.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);el.textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());});
         var qi=document.getElementById('apQr');
         if(qi&&window.qrcode){try{var q=qrcode(0,'M');q.addData(rel);q.make();qi.src=q.createDataURL(4,0);}catch(e){}}
         var box=document.getElementById('apApk');

@@ -21,7 +21,7 @@
     };
     $whlog_cell = function ($k, $v) {
         if (whlog_is_date($k) && ($ep = whlog_epoch($v)) > 0) {
-            return '<span class="wh-time" data-ts="' . $ep . '">' . h(whlog_fmt_value($k, $v)) . '</span>';
+            return '<span data-fmt="Y-m-d H:i:s" data-ts="' . $ep . '">' . h(whlog_fmt_value($k, $v)) . '</span>';
         }
         return h(whlog_fmt_value($k, $v));
     };
@@ -111,7 +111,7 @@
             <?php foreach ($whlog as $r): ?>
             <?php $wh_ec = $wh_evcls($r['event']); ?>
             <tr>
-                <td class="muted c-dt wh-time" data-ts="<?= (int) ($r['ts_epoch'] ?? 0) ?>"><?= h($r['ts']) ?></td>
+                <td class="muted c-dt" data-fmt="Y-m-d H:i:s" data-ts="<?= (int) ($r['ts_epoch'] ?? 0) ?>"><?= h($r['ts']) ?></td>
                 <td><a href="<?= h($wh_link(['wh_event' => (string) $r['event']])) ?>" data-tip="Фильтровать по событию"><?= $wh_ec !== '' ? '<span class="tag ' . h($wh_ec) . '">' . h($r['event']) . '</span>' : h($r['event']) ?></a></td>
                 <td><?= $r['sig_ok'] ? '<span class="tag normal">ok</span>' : '<span class="tag error">bad</span>' ?></td>
                 <td><?php if ($wh_full && (string) $r['action'] !== ''): ?><a href="<?= h($wh_link(['wh_act' => (string) $r['action']])) ?>" data-tip="Фильтровать по действию"><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span></a><?php else: ?><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span><?php endif; ?></td>
@@ -163,9 +163,6 @@
         <div id="wh_pgrBot" class="pgr-bot"></div>
         <script>
         (function(){
-            function whLocal(ep){ep=parseInt(ep,10);if(!ep)return '';var d=new Date(ep*1000);if(isNaN(d.getTime()))return '';function p(n){return(n<10?'0':'')+n;}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
-            function whTimes(root){(root||document).querySelectorAll('.wh-time[data-ts]').forEach(function(td){var v=whLocal(td.getAttribute('data-ts'));if(v)td.textContent=v;});}
-            whTimes(document);
             LogPager({bodyId:'whBody', topId:'wh_pgrTop', botId:'wh_pgrBot', storeKey:'pg_whlog_<?= $wh_full ? 'user' : 'other' ?>'});
             var whBody=document.getElementById('whBody');
             if(whBody){
@@ -194,7 +191,7 @@
                         det.appendChild(td);
                         det.style.display='none';
                         tr.parentNode.insertBefore(det,tr.nextSibling);
-                        whTimes(det);
+                        UI.localize(det);
                     }
                     var open=!det.classList.contains('open');
                     det.classList.toggle('open',open);

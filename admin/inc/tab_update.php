@@ -55,7 +55,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
     </div>
     <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:stretch;margin-bottom:1rem">
     <div class="card" style="flex:1 1 320px;margin:0">
-        <h2 style="margin-top:0;font-size:1rem">Версия</h2>
+        <h2>Версия</h2>
         <?php if ($d_rel !== ''): ?>
         <p style="margin:.2rem 0"><span class="muted">Установлен релиз</span> <b><?= h($d_rel) ?></b></p>
         <?php elseif ($d_ref !== ''): ?>
@@ -65,7 +65,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
         <p class="muted" style="margin:.4rem 0 0;font-size:.82rem">Образ собран без отметки ветки или релиза, поэтому проверить обновления отсюда нельзя. Так бывает у образов, собранных до появления проверки или вручную через <code>docker build</code>; образы из ghcr.io с тегами <code>:v1</code>, <code>:dev</code>, <code>:latest</code> проверку умеют.</p>
         <?php endif; ?>
         <?php if ($d_ok): ?>
-        <p class="muted" style="margin:.2rem 0;font-size:.82rem">Проверено: <span class="up-localtime" data-ts="<?= (int) $u_checked ?>"><?= h($u_ts($u_checked)) ?></span> · сама раз в 12 часов и при открытии вкладки</p>
+        <p class="muted" style="margin:.2rem 0;font-size:.82rem">Проверено: <span data-fmt="d.m.Y H:i" data-ts="<?= (int) $u_checked ?>"><?= h($u_ts($u_checked)) ?></span> · сама раз в 12 часов и при открытии вкладки</p>
         <?php if ($u_err !== ''): ?>
         <div class="warn" style="margin-top:.6rem">Не удалось проверить: <?= h($u_err) ?></div>
         <?php endif; ?>
@@ -82,7 +82,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
         <?php endif; ?>
     </div>
     <div class="card" style="flex:1 1 320px;margin:0">
-        <h2 style="margin-top:0;font-size:1rem">Как обновить</h2>
+        <h2>Как обновить</h2>
         <?php $u_go = function_exists('go_known') && go_known(); $u_svc = $u_go ? 'submw submw-go' : 'submw'; ?>
         <div class="up-logbox"><div>docker compose pull <?= $u_svc ?></div><div>docker compose up -d <?= $u_svc ?></div></div>
         <p class="muted" style="margin:.6rem 0 0;font-size:.82rem;line-height:1.6"><?php if ($u_go): ?><code>submw</code> и <code>submw-go</code> — имена сервисов прослойки и Go-сервиса в <code>docker-compose.yml</code>; если у вас они другие, подставьте свои.<?php else: ?><code>submw</code> — имя сервиса прослойки в <code>docker-compose.yml</code>; если у вас оно другое, подставьте своё.<?php endif; ?> Скачается тот тег образа, что указан в compose: <code>:v1</code> — последний релиз, <code>:dev</code> — свежая сборка ветки dev. Если там закреплена точная версия, например <code>:v1.10.0</code>, сначала поменяйте её.</p>
@@ -101,7 +101,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
 
     <section class="<?= coll_cls('update_perms', $u_writable) ?>" data-coll="update_perms">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>🔑 Шаг 1 — права на запись (нужно для кнопки «Обновить»)</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <?php if ($u_writable): ?><div class="info" style="margin-top:0">✓ Права на запись уже есть — шаг выполнен, можно сворачивать.</div><?php endif; ?>
@@ -115,7 +115,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
 
     <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:stretch;margin-bottom:1rem">
     <div class="card" style="flex:1 1 300px;margin:0">
-        <h2 style="margin-top:0;font-size:1rem">Текущая версия</h2>
+        <h2>Текущая версия</h2>
         <?php if ($u_installed === ''): ?>
             <div class="warn">Базовый коммит не задан. Если вы только что обновили файлы вручную — нажмите «Отметить текущую версию», чтобы зафиксировать, с какого коммита установлена прослойка. После этого новые коммиты будут отслеживаться.</div>
             <form method="post" style="margin-top:.8rem">
@@ -128,7 +128,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
             <?php if ($u_latest !== ''): ?>
                 <p style="margin:.2rem 0"><span class="muted">Последний в ветке:</span> <code class="up-sha"><?= h(substr($u_latest, 0, 12)) ?></code><?php if (($u_state['latest_date'] ?? '') !== ''): ?> · <span class="muted"><?= h(substr((string) $u_state['latest_date'], 0, 10)) ?></span><?php endif; ?></p>
             <?php endif; ?>
-            <p class="muted" style="margin:.2rem 0;font-size:.82rem">Последняя проверка: <span class="up-localtime" data-ts="<?= (int) $u_checked ?>"><?= h($u_ts($u_checked)) ?></span></p>
+            <p class="muted" style="margin:.2rem 0;font-size:.82rem">Последняя проверка: <span data-fmt="d.m.Y H:i" data-ts="<?= (int) $u_checked ?>"><?= h($u_ts($u_checked)) ?></span></p>
         <?php endif; ?>
         <?php if ($u_err !== ''): ?><div class="warn" style="margin-top:.6rem">Последняя ошибка: <?= h($u_err) ?></div><?php endif; ?>
 
@@ -140,7 +140,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
     </div>
 
     <div class="card" style="flex:1 1 300px;margin:0">
-        <h2 style="margin-top:0;font-size:1rem">Ветка обновлений</h2>
+        <h2>Ветка обновлений</h2>
         <p style="margin:.2rem 0"><span class="muted">Текущая ветка:</span> <code><?= h($u_branch) ?></code></p>
         <p class="muted" style="margin:.2rem 0;font-size:.82rem"><b>main</b> — стабильная, <b>dev</b> — тестовая. Обновления тянутся из выбранной ветки.</p>
         <form method="post" style="margin-top:.7rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center" onsubmit="return uiConfirmForm(this,'Переключить ветку обновлений? После этого проверится последний коммит выбранной ветки.','Переключить',false)">
@@ -162,7 +162,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
 
     <?php if ($u_installed !== '' && $u_avail): ?>
     <div class="card" style="border-color:var(--amber)">
-        <h2 style="margin-top:0;font-size:1rem">Доступно обновление · коммитов: <?= (int) ($u_state['ahead_by'] ?? count($u_commits)) ?></h2>
+        <h2>Доступно обновление · коммитов: <?= (int) ($u_state['ahead_by'] ?? count($u_commits)) ?></h2>
         <?php if ($u_commits): ?>
             <div class="up-block">
                 <div class="up-hl">Новые коммиты</div>
@@ -197,13 +197,13 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
     <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:stretch;margin-bottom:1rem">
         <?php if ($u_log): ?>
         <div class="card" style="flex:1 1 300px;margin:0">
-            <h2 style="margin-top:0;font-size:1rem">Журнал последней операции</h2>
+            <h2>Журнал последней операции</h2>
             <div class="up-logbox"><?php foreach ($u_log as $line): ?><div><?= h((string) $line) ?></div><?php endforeach; ?></div>
         </div>
         <?php endif; ?>
         <?php if ($u_backup !== ''): ?>
         <div class="card" style="flex:1 1 300px;margin:0">
-            <h2 style="margin-top:0;font-size:1rem">Откат</h2>
+            <h2>Откат</h2>
             <p class="muted" style="margin-top:0">Последний бэкап: <code><?= h($u_backup) ?></code>. Откат вернёт файлы к состоянию до последнего обновления.</p>
             <form method="post" onsubmit="return uiConfirmForm(this,'Откатить последнее обновление из бэкапа?','Откатить',false)">
                 <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -217,7 +217,7 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
 
     <section class="<?= coll_cls('update_help', true) ?>" data-coll="update_help">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>❓ Как это работает и на что обратить внимание</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <p class="muted" style="margin-top:0;line-height:1.7">Версия фиксируется как SHA коммита (<code>installed_commit</code>). Сравнение с веткой идёт через GitHub API (<code>compare</code>), скачиваются только изменённые файлы. Защищены и не трогаются: <code>config.php</code>, <code>config.example.php</code>, <code>.git</code>, <code>.backups/</code>.</p>
@@ -229,5 +229,4 @@ $u_branches  = array_values(array_unique(array_filter(['main', 'dev', $u_branch]
 <?php endif; ?>
 
     <script>
-    (function(){function p(n){return (n<10?'0':'')+n;}document.querySelectorAll('.up-localtime[data-ts]').forEach(function(el){var ep=parseInt(el.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);if(isNaN(d.getTime()))return;el.textContent=p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());});})();
     </script>

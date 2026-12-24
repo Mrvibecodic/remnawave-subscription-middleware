@@ -120,7 +120,7 @@ if (backup_path($bk_open) === '') $bk_open = '';
 <div class="card"><div class="bk-box red"><?= $bk_ic['warn'] ?><span>Бэкапы негде хранить. <?= h($bk_direrr) ?>.</span></div></div>
 <?php endif; ?>
 <div class="card" id="bkCreate">
-    <h2 style="margin-top:0;font-size:1rem">Создать бэкап</h2>
+    <h2>Создать бэкап</h2>
     <p class="muted">В бэкап попадают все настройки и данные прослойки, а также логин и пароль админки. Подключение к базе данных в него не входит: при восстановлении всё загрузится в ту базу, к которой прослойка подключена сейчас.</p>
     <div class="bk-opts">
         <?php if ($bk_crypto): ?><input type="password" class="bk-pw" id="bkPw" autocomplete="off" placeholder="Пароль на файл — по желанию" aria-label="Пароль на файл"><?php endif; ?>
@@ -147,7 +147,7 @@ if (backup_path($bk_open) === '') $bk_open = '';
         <tbody id="bkList" class="lp-cap">
         <?php foreach ($bk_list as $bk_b): $bk_dl = backup_dl_url($bk_b['name'], $token); ?>
             <tr data-name="<?= h($bk_b['name']) ?>" data-enc="<?= $bk_b['enc'] ? '1' : '0' ?>">
-                <td><span class="bk-ts" data-ts="<?= (int) $bk_b['ts'] ?>"><?= h(gmdate('Y-m-d H:i', (int) $bk_b['ts'])) ?> UTC</span><?php if ($bk_b['enc']): ?><span class="bk-lock" role="img" aria-label="С паролем" data-tip="Файл защищён паролем"><?= $bk_ic['lock'] ?></span><?php endif; ?></td>
+                <td><span data-fmt="d.m.Y H:i" data-ts="<?= (int) $bk_b['ts'] ?>"><?= h(gmdate('Y-m-d H:i', (int) $bk_b['ts'])) ?> UTC</span><?php if ($bk_b['enc']): ?><span class="bk-lock" role="img" aria-label="С паролем" data-tip="Файл защищён паролем"><?= $bk_ic['lock'] ?></span><?php endif; ?></td>
                 <td><span class="tag <?= h($bk_tagcls[$bk_b['kind']] ?? 'manual') ?>"><?= h($bk_kinds[$bk_b['kind']] ?? $bk_b['kind']) ?></span></td>
                 <td class="n"><?= h(metrics_fmt_bytes($bk_b['size'])) ?></td>
                 <td class="a">
@@ -175,12 +175,12 @@ if (backup_path($bk_open) === '') $bk_open = '';
 </div>
 
 <div class="card">
-    <h2 style="margin-top:0;font-size:1rem">Бэкап по расписанию</h2>
+    <h2>Бэкап по расписанию</h2>
     <form method="post" data-autosave>
         <input type="hidden" name="csrf" value="<?= h($token) ?>">
         <input type="hidden" name="action" value="save_backup_auto">
         <div class="set-row">
-            <div class="set-info"><div class="set-t">Сохранять по расписанию</div><div class="set-d">Прослойка сама сохраняет бэкап на сервере. При включении и смене интервала бэкап делается сразу, дальше часы отсчитываются от него.<?php if ($bk_lastauto > 0): ?> Последний — <span class="bk-ts" data-ts="<?= (int) $bk_lastauto ?>"><?= h(gmdate('Y-m-d H:i', $bk_lastauto)) ?> UTC</span>.<?php endif; ?></div></div>
+            <div class="set-info"><div class="set-t">Сохранять по расписанию</div><div class="set-d">Прослойка сама сохраняет бэкап на сервере. При включении и смене интервала бэкап делается сразу, дальше часы отсчитываются от него.<?php if ($bk_lastauto > 0): ?> Последний — <span data-fmt="d.m.Y H:i" data-ts="<?= (int) $bk_lastauto ?>"><?= h(gmdate('Y-m-d H:i', $bk_lastauto)) ?> UTC</span>.<?php endif; ?></div></div>
             <label class="switch"><input type="checkbox" name="backup_auto" data-reload <?= $bk_auto ? 'checked' : '' ?>><span class="sl"></span></label>
         </div>
         <div class="bk-grid">
@@ -241,9 +241,9 @@ if (backup_path($bk_open) === '') $bk_open = '';
     <?php endif; ?>
     <?php if ($bk_tgon && $bk_tglast): ?>
     <?php if (!empty($bk_tglast['ok'])): ?>
-    <div class="bk-box ok"><?= $bk_ic['ok'] ?><span>Последний бэкап отправлен <span class="bk-ts" data-ts="<?= (int) $bk_tglast['ts'] ?>"><?= h(gmdate('Y-m-d H:i', (int) $bk_tglast['ts'])) ?> UTC</span>.</span></div>
+    <div class="bk-box ok"><?= $bk_ic['ok'] ?><span>Последний бэкап отправлен <span data-fmt="d.m.Y H:i" data-ts="<?= (int) $bk_tglast['ts'] ?>"><?= h(gmdate('Y-m-d H:i', (int) $bk_tglast['ts'])) ?> UTC</span>.</span></div>
     <?php else: ?>
-    <div class="bk-box red"><?= $bk_ic['warn'] ?><span><?= h((string) $bk_tglast['err']) ?> (<span class="bk-ts" data-ts="<?= (int) $bk_tglast['ts'] ?>"><?= h(gmdate('Y-m-d H:i', (int) $bk_tglast['ts'])) ?> UTC</span>).<?= $bk_tgq !== null ? ' Прослойка повторит отправку сама.' : '' ?></span></div>
+    <div class="bk-box red"><?= $bk_ic['warn'] ?><span><?= h((string) $bk_tglast['err']) ?> (<span data-fmt="d.m.Y H:i" data-ts="<?= (int) $bk_tglast['ts'] ?>"><?= h(gmdate('Y-m-d H:i', (int) $bk_tglast['ts'])) ?> UTC</span>).<?= $bk_tgq !== null ? ' Прослойка повторит отправку сама.' : '' ?></span></div>
     <?php endif; ?>
     <?php endif; ?>
     <?php endif; ?>
@@ -277,14 +277,11 @@ var IC={
 };
 var STAGE={dump:'Выгружаю данные',snap:'Сохраняю снимок текущих данных',wipe:'Очищаю текущие данные',load:'Загружаю данные из файла',commit:'Завершаю'};
 function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var esc=UI.esc;
 function num(n){return Number(n||0).toLocaleString('ru-RU');}
-function p2(n){return(n<10?'0':'')+n;}
-function dt(t){var d=new Date(t*1000);return p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes());}
+function dt(t){return UI.date(t,'d.m.Y H:i');}
 function fmtB(n){var u=['Б','КБ','МБ','ГБ'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return(i?n.toFixed(n>=100?0:1):n)+' '+u[i];}
 function short(v){v=String(v||'');return /^[0-9a-f]{40}$/.test(v)?v.slice(0,7):v;}
-function loc(){document.querySelectorAll('.bk-ts[data-ts]').forEach(function(e){e.textContent=dt(+e.getAttribute('data-ts'));});}
-loc();
 // Срабатывает раньше автосохранения формы: в поле остаётся то, что реально сохранится.
 document.querySelectorAll('.bk-grid input[type=number]').forEach(function(i){
     var last=i.value;

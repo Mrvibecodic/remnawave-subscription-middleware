@@ -11,7 +11,7 @@
     .ga-c-empty{color:var(--muted);font-style:italic}
     </style>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Грейс-сквад для истёкших</h2>
+        <h2>Грейс-сквад для истёкших</h2>
         <p class="muted">На хук <code>user.expired</code> прослойка переносит юзера в выбранный сквад панели (например only-Telegram), ставит лимит трафика/устройств и держит активным на грейс-период — конфиг отдаёт сама панель. После грейса — возврат исходного сквада и истечение; при оплате — возврат и коррекция даты «от сегодня».</p>
         <p class="muted">Сообщение юзеру («вы на лимитах», «продлите подписку») делается <b>в самой панели</b> — хостами-метками этого сквада. Прослойка ничего не инжектит. Как настроить — в справке ниже.</p>
     </div>
@@ -108,7 +108,7 @@
 
     <section class="<?= coll_cls('g_squad_help', true) ?>" data-coll="g_squad_help">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>📘 Как сделать сквад с ремарками в панели</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <div class="subwrap">
@@ -118,7 +118,7 @@
                     <p style="margin:.9rem 0 .3rem"><b>1. Config Profile → отдельный профиль «GRACE»</b></p>
                     <p class="muted" style="margin:.2rem 0">Лучше создать <b>отдельный</b> Config Profile и назвать его <code>GRACE</code> (чтобы не мешать рабочим профилям). В его массив <code>inbounds</code> добавь этот «инфо»-инбаунд — простой VLESS/TCP без TLS: клиент его показывает, но трафик никуда не идёт. Ноду под него поднимать НЕ нужно — подписка собирается из хостов.</p>
                     <div class="codeblk">
-                        <button type="button" class="copybtn" onclick="copyGraceCfg(this)">⧉ Копировать</button>
+                        <button type="button" class="copybtn" onclick="uiCopy(this.nextElementSibling.textContent,this)">⧉ Копировать</button>
 <pre id="grace-inbound-json">{
   "tag": "INFO-GRACE",
   "listen": "127.0.0.1",
@@ -175,21 +175,11 @@
     (function(){
         var inp = document.getElementById('ga-input'), pv = document.getElementById('ga-prev');
         if (!inp || !pv) return;
-        function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
         function upd(){
             var t = inp.value.replace(/\r\n?/g,'\n').replace(/^\n+|\n+$/g,'');
-            pv.innerHTML = t === '' ? '<span class="ga-c-empty">— анонс выключен —</span>' : esc(t).replace(/\n/g,'<br>');
+            pv.innerHTML = t === '' ? '<span class="ga-c-empty">— анонс выключен —</span>' : UI.esc(t).replace(/\n/g,'<br>');
         }
         inp.addEventListener('input', upd); upd();
     })();
     (function(){var t=document.getElementById('ga-input');if(!t||(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content')))return;function fit(){t.style.height='auto';t.style.height=(t.scrollHeight+t.offsetHeight-t.clientHeight)+'px';}t.addEventListener('input',fit);addEventListener('resize',fit);fit();})();
-    function copyGraceCfg(btn){
-        var el = document.getElementById('grace-inbound-json');
-        if (!el) return;
-        var txt = el.textContent;
-        var done = function(){ var o = btn.textContent; btn.textContent = '✓ Скопировано'; setTimeout(function(){ btn.textContent = o; }, 1500); };
-        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); }); }
-        else { fallbackCopy(txt); done(); }
-        function fallbackCopy(t){ var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(e){} document.body.removeChild(ta); }
-    }
     </script>

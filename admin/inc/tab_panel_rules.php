@@ -15,7 +15,7 @@ $pr_scopes = pr_scopes();
     <div class="pr-wrap pr-x" id="prRoot">
     <section class="<?= coll_cls('pr_help', true) ?>" data-coll="pr_help">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Как работают правила</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <div class="pr-help">

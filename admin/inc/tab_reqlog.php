@@ -1,13 +1,5 @@
     <style>
-    .rl-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin:0 0 1.25rem}
-    .rl-kpi{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:.8rem .95rem;display:flex;flex-direction:column;gap:.15rem;min-height:96px}
-    .rl-kpi .k{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;line-height:1.3}
-    .rl-kpi .v{font-size:1.55rem;font-weight:700;color:var(--text-strong);line-height:1.2;font-variant-numeric:tabular-nums}
-    .rl-kpi .v small{font-size:.95rem;font-weight:500;color:var(--muted)}
-    .rl-kpi .d{font-size:.76rem;color:var(--muted);margin-top:auto}
-    .rl-kpi .d.alert{color:var(--c-warn-fg)}
-    @media(max-width:1100px){.rl-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:340px){.rl-kpis{grid-template-columns:1fr}}
+    .kpi .d.alert{color:var(--c-warn-fg)}
     .spark{display:flex;align-items:flex-end;gap:3px;height:56px}
     .spark i{flex:1;background:var(--accent-light);border-radius:3px 3px 0 0;min-height:3px}
     .spark i.hi{background:var(--accent)}
@@ -128,11 +120,11 @@
         <a href="?tab=reqlog&amp;view=junk">Мусор</a>
     </div>
     <?php $rl_tr = rl_trend_set($rl_stats, $rl_over); ?>
-    <div class="rl-kpis">
-        <div class="rl-kpi"><div class="k">Обновили подписку</div><div class="v"><span id="rlKpiUsers"><?= (int) $rl_today_users ?></span><small id="rlKpiUsersTot"><?= $rl_total_users ? ' / ' . (int) $rl_total_users : '' ?></small><span id="rlTrUsers"><?= $rl_tr['users'] ?></span></div><div class="d">сегодня, <?= h($rl_today_label) ?></div></div>
-        <div class="rl-kpi"><div class="k">Устройств (HWID)</div><div class="v"><span id="rlKpiDev"><?= (int) $rl_today_devices ?></span><span id="rlTrDev"><?= $rl_tr['dev'] ?></span></div><div class="d"><?= $rl_total_devices ? 'из ' . (int) $rl_total_devices . ' известных в логе' : 'за сегодня' ?></div></div>
-        <div class="rl-kpi"><div class="k">Запросов за сутки</div><div class="v"><span id="rlKpiTotal"><?= (int) $rl_over['total'] ?></span><span id="rlTrTotal"><?= $rl_tr['total'] ?></span></div><div class="d" id="rlKpiPeak" data-ts="<?= (int) $rl_over['day_peak_h'] ?>" data-c="<?= (int) $rl_over['day_peak'] ?>"><?= $rl_over['day_peak'] ? 'пик в ' . h(date('H:i', (int) $rl_over['day_peak_h'])) . ' — ' . (int) $rl_over['day_peak'] . ' за час' : 'за сегодня' ?></div></div>
-        <div class="rl-kpi"><div class="k">Блокировок HWID</div><div class="v" id="rlKpiBlocked"><?= (int) $rl_over['blocked'] ?></div><div class="d<?= $rl_over['blocked_users'] ? ' alert' : '' ?>" id="rlKpiBlockedU"><?= $rl_over['blocked_users'] ? 'у ' . (int) $rl_over['blocked_users'] . ' пользователей' : 'за сегодня' ?></div></div>
+    <div class="kpis">
+        <div class="kpi"><div class="k">Обновили подписку</div><div class="v"><span id="rlKpiUsers"><?= (int) $rl_today_users ?></span><small id="rlKpiUsersTot"><?= $rl_total_users ? ' / ' . (int) $rl_total_users : '' ?></small><span id="rlTrUsers"><?= $rl_tr['users'] ?></span></div><div class="d">сегодня, <?= h($rl_today_label) ?></div></div>
+        <div class="kpi"><div class="k">Устройств (HWID)</div><div class="v"><span id="rlKpiDev"><?= (int) $rl_today_devices ?></span><span id="rlTrDev"><?= $rl_tr['dev'] ?></span></div><div class="d"><?= $rl_total_devices ? 'из ' . (int) $rl_total_devices . ' известных в логе' : 'за сегодня' ?></div></div>
+        <div class="kpi"><div class="k">Запросов за сутки</div><div class="v"><span id="rlKpiTotal"><?= (int) $rl_over['total'] ?></span><span id="rlTrTotal"><?= $rl_tr['total'] ?></span></div><div class="d" id="rlKpiPeak" data-ts="<?= (int) $rl_over['day_peak_h'] ?>" data-c="<?= (int) $rl_over['day_peak'] ?>"><?= $rl_over['day_peak'] ? 'пик в ' . h(date('H:i', (int) $rl_over['day_peak_h'])) . ' — ' . (int) $rl_over['day_peak'] . ' за час' : 'за сегодня' ?></div></div>
+        <div class="kpi"><div class="k">Блокировок HWID</div><div class="v" id="rlKpiBlocked"><?= (int) $rl_over['blocked'] ?></div><div class="d<?= $rl_over['blocked_users'] ? ' alert' : '' ?>" id="rlKpiBlockedU"><?= $rl_over['blocked_users'] ? 'у ' . (int) $rl_over['blocked_users'] . ' пользователей' : 'за сегодня' ?></div></div>
     </div>
 
     <div class="card">
@@ -215,7 +207,7 @@
 
     <section class="<?= coll_cls('reqlog_junk', true) ?>" data-coll="reqlog_junk">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Мусорные запросы <span class="muted" style="font-weight:400;font-size:.78rem">сканеры и боты</span></span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
         <p class="muted">Запросы на несуществующие адреса: <code>/backup.sql</code>, <code>/wp-admin/</code>, <code>/phpmyadmin/</code> и т.п. Обычная подписка сюда не попадает. Статистика по ним и правила отсечения — в разделе <a href="?tab=reqlog&amp;view=junk">«Мусор»</a>.</p>
@@ -262,24 +254,7 @@
     (function(){
         var body = document.getElementById('rlBody');
         var rlPager = LogPager({bodyId:'rlBody', topId:'rl_pgrTop', botId:'rl_pgrBot', storeKey:'pg_reqlog'});
-        function p2(n){return (n<10?'0':'')+n;}
-        function loc(ep, withDate){
-            ep = parseInt(ep,10); if(!ep) return '';
-            var d = new Date(ep*1000); if(isNaN(d.getTime())) return '';
-            var t = p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());
-            return withDate ? (d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+t) : t;
-        }
-        function locD(ep, withTime){
-            ep = parseInt(ep,10); if(!ep) return '';
-            var d = new Date(ep*1000); if(isNaN(d.getTime())) return '';
-            var s = d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
-            return withTime ? (s+' '+p2(d.getHours())+':'+p2(d.getMinutes())) : s;
-        }
-        function locHM(ep){
-            ep = parseInt(ep,10); if(!ep) return '';
-            var d = new Date(ep*1000); if(isNaN(d.getTime())) return '';
-            return p2(d.getHours())+':'+p2(d.getMinutes());
-        }
+        function locHM(ts){ return +ts ? UI.date(+ts, 'H:i') : ''; }
         function localizeSpark(){
             var sp = document.getElementById('rlSpark'); if(!sp) return;
             var bars = sp.querySelectorAll('i[data-ts]');
@@ -301,23 +276,6 @@
                 pk.textContent = (c && t) ? ('пик в '+t+' — '+c+' за час') : 'за сегодня';
             }
         }
-        function localize(root){
-            (root||document).querySelectorAll('.rl-time[data-ts]').forEach(function(td){
-                var rep = td.querySelector('.rep'), v = loc(td.getAttribute('data-ts'), false);
-                if(!v) return;
-                td.textContent = v;
-                if(rep) td.appendChild(rep);
-            });
-            (root||document).querySelectorAll('.rl-full[data-ts]').forEach(function(el){
-                var v = loc(el.getAttribute('data-ts'), true); if(v) el.textContent = v;
-            });
-            (root||document).querySelectorAll('.rl-dt[data-ts]').forEach(function(el){
-                var v = locD(el.getAttribute('data-ts'), true); if(v) el.textContent = v;
-            });
-            (root||document).querySelectorAll('.rl-day[data-ts]').forEach(function(el){
-                var v = locD(el.getAttribute('data-ts'), false); if(v) el.textContent = v;
-            });
-        }
         function anyOpen(){ return !!body.querySelector('.row-x'); }
         function rlClose(x){ x.previousElementSibling.classList.remove('open'); x.remove(); }
         function rlSync(){
@@ -335,17 +293,15 @@
             var x = document.createElement('tr'), td = x.appendChild(document.createElement('td'));
             x.className = 'row-x'; td.colSpan = tr.cells.length;
             td.appendChild(tr.querySelector('template').content.cloneNode(true));
-            localize(td);
+            UI.localize(td);
             tr.after(x);
             tr.classList.add('open');
         });
         body.addEventListener('click', function(e){
             var b = e.target.closest('.rl-copy'); if(!b) return;
             e.preventDefault();
-            var v = b.getAttribute('data-copy') || '';
-            var done = function(){ if(window.uiToast) uiToast('HWID скопирован'); };
-            var legacy = function(){ try{ var ta=document.createElement('textarea'); ta.value=v; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); }catch(err){} };
-            if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(v).then(done, legacy); else legacy();
+            uiCopy(b.getAttribute('data-copy') || '');
+            uiToast('HWID скопирован');
         });
         function kpi(id, val){ var el = document.getElementById(id); if(el && val !== undefined && val !== null) el.textContent = val; }
         var rlBusy = false;
@@ -359,7 +315,7 @@
             fetch('?'+q.toString()).then(function(r){ return r.json(); }).then(function(d){
                 if(d.ok){
                     body.innerHTML = d.html;
-                    localize(body);
+                    UI.localize(body);
                     var c = document.getElementById('rlCount'); if(c) c.textContent = d.count;
                     kpi('rlKpiUsers', d.kpi.users); kpi('rlKpiDev', d.kpi.devices);
                     if(d.kpi.utotal) kpi('rlKpiUsersTot', ' / ' + d.kpi.utotal);
@@ -389,7 +345,6 @@
                 if(a) a.textContent = 'обновлено в ' + new Date().toLocaleTimeString();
             }).catch(function(){ if(a) a.textContent = 'ошибка обновления'; }).then(rlIdle, rlIdle);
         };
-        localize(document);
         localizeSpark();
         var rlTimer = null, rlSel = document.getElementById('rlRefreshSel');
         function rlEvery(){ return rlSel ? (parseInt(rlSel.value, 10) || 0) : <?= (int) reqlog_refresh_secs() ?>; }

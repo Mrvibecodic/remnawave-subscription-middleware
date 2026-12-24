@@ -1,16 +1,7 @@
 (function () {
     var D = RV_CFG.map, HST = RV_CFG.hst;
-    (function () {
-        var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
-        var dm = function (d) { return p2(d.getDate()) + '.' + p2(d.getMonth() + 1); }, hm = function (d) { return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
-        document.querySelectorAll('.rvp [data-ts]').forEach(function (el) {
-            var d = new Date(parseInt(el.getAttribute('data-ts'), 10) * 1000); if (isNaN(d.getTime())) return;
-            if (el.classList.contains('ct-time')) el.textContent = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + hm(d);
-            else if (el.classList.contains('ct-ago')) { var mn = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); el.textContent = dm(d) + ' в ' + hm(d) + ' (' + (mn < 60 ? Math.max(1, mn) + ' мин' : mn < 2880 ? Math.round(mn / 60) + ' ч' : Math.round(mn / 1440) + ' дн') + ' назад)'; }
-            else if (el.hasAttribute('data-tipr')) el.setAttribute('data-tip', dm(d) + ' ' + hm(d) + el.getAttribute('data-tipr'));
-            else if (el.hasAttribute('data-f')) el.textContent = el.getAttribute('data-f') === 'hm' ? hm(d) : dm(d);
-        });
-    })();
+    document.querySelectorAll('.rvp .ct-ago').forEach(function (el) { var ts = +el.getAttribute('data-ts'); el.textContent = UI.date(ts, 'd.m в H:i') + ' (' + UI.ago(ts) + ')'; });
+    document.querySelectorAll('.rvp [data-tipr][data-ts]').forEach(function (el) { el.setAttribute('data-tip', UI.date(+el.getAttribute('data-ts'), 'd.m H:i') + el.getAttribute('data-tipr')); });
     (function () {
         var sv = document.querySelector('.rv-chart'), out = document.getElementById('rvCsel');
         if (!sv || !window.matchMedia || !matchMedia('(hover:none)').matches) return;
@@ -40,12 +31,11 @@
     var KIND = {wifi: 'Wi-Fi', mobile: 'Мобильная', wired: 'Кабель', other: 'Другая'};
     var RCK = RV_CFG.recheck;
     var MED = ['< 100 мс', '100–200 мс', '200–400 мс', '400–800 мс', '0,8–1,5 с', '> 1,5 с'];
-    var VIEWS = {all: [0, 0, 1000, 540]};
-    var st = {view: 'all', vb: VIEWS.all.slice(), metric: 'fail', sel: null, side: null};
+    var st = {metric: 'fail', sel: null, side: null};
     var dn = null;
     try { dn = new Intl.DisplayNames(['ru'], {type: 'region'}); } catch (e) {}
     var ccName = function (cc) { try { return dn && cc ? dn.of(cc) : cc; } catch (e) { return cc; } };
-    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+    var esc = UI.esc, plural = UI.plural;
     var ico = function (id, cls) { return '<svg class="rvi' + (cls ? ' ' + cls : '') + '"><use href="#rvi-' + id + '"/></svg>'; };
     var hasFlag = function (x) { return /^\s*[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(x || '')); };
     var placeNm = function (rg, cc) { return rg && M.r[rg] ? M.r[rg].n + ', ' + ccName(cc) : (cc ? ccName(cc) : 'без геопозиции'); };
@@ -55,8 +45,7 @@
     var pct = function (x) { return x === null || x === undefined ? '—' : x === 0 ? '0 %' : (x * 100 < 10 ? (x * 100).toFixed(1).replace('.', ',') : Math.round(x * 100)) + ' %'; };
     var qFail = function (x) { return x === null || x === undefined ? 0 : x < .01 ? 1 : x < .03 ? 2 : x < .10 ? 3 : x < .25 ? 4 : 5; };
     var qMed = function (m) { return m < 0 ? 0 : Math.min(5, m + 1); };
-    var plural = function (n, a, b, c) { var m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : (m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c); };
-    var ago = function (ts) { if (!ts) return '—'; var s = Math.max(0, Date.now() / 1000 - ts); return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' мин назад' : s < 172800 ? Math.round(s / 3600) + ' ч назад' : Math.round(s / 86400) + ' дн назад'; };
+    var ago = function (ts) { return UI.ago(ts) || '—'; };
     var nameOf = function (s) { return NAMES[s] || ''; };
     document.querySelectorAll('[data-ccname]').forEach(function (el) { var cc = el.getAttribute('data-ccname'); if (/^[A-Z]{2}$/.test(cc)) el.textContent = ccName(cc); });
 
@@ -81,13 +70,8 @@
         return [P.tx + P.k * r * Math.sin(l * rad * n), P.ty - P.k * (r0 - r * Math.cos(l * rad * n))];
     };
 
-    var gR = document.getElementById('rvGR'), gC = document.getElementById('rvGC'), NS = 'http://www.w3.org/2000/svg', PATHS = {};
-    if (M && gR) {
-        Object.keys(M.r).forEach(function (id) {
-            var p = document.createElementNS(NS, 'path'); p.setAttribute('d', M.r[id].d); p.setAttribute('class', 'rg'); p.dataset.id = id; gR.appendChild(p); PATHS[id] = p;
-        });
-        Object.keys(M.c).forEach(function (cc) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', M.c[cc]); p.setAttribute('class', 'cb'); gC.appendChild(p); });
-    }
+    var mapBox = document.getElementById('rvMapBox');
+    var map = MapView({box: mapBox, over: '.rv-pop, .rv-dot', change: function () { dots(); }, reset: function () { closePop(); }}), PATHS = map.paths;
     var BB = {};
     var regionOf = (function () {
         var cache = {};
@@ -181,31 +165,18 @@
             var p = PATHS[id], q = regionQ(id);
             p.setAttribute('class', 'rg' + (RB[id] ? ' has' : '') + (q ? ' q' + q : ''));
         });
-        document.getElementById('rvMap').setAttribute('viewBox', st.vb.join(' '));
         dots();
         var L = {fail: ['< 1 %', '1–3 %', '3–10 %', '10–25 %', '≥ 25 %'], med: ['< 100 мс', '100–200 мс', '200–400 мс', '400–800 мс', '> 0,8 с'], frz: ['всё проходит', '< 10 % режется', '10–25 %', '25–50 %', '≥ 50 %']}[st.metric];
         document.getElementById('rvLegend').innerHTML = L.map(function (t, i) { return '<span><i style="background:var(--rq' + (i + 1) + ');opacity:.6"></i>' + t + '</span>'; }).join('')
             + '<span><i style="background:var(--accent);opacity:.4"></i>клиенты есть, данных мало</span><span><i style="background:var(--line)"></i>нет клиентов</span><span class="sv"></span>'
             + '<span><span class="dl" style="background:var(--rq1)"></span>всё работает</span><span><span class="dl" style="background:var(--rq3)"></span>деградация</span><span><span class="dl" style="background:var(--rq5)"></span>узлы не отвечают</span>';
     };
-    var clusters = function () {
-        var vb = st.vb, box = document.getElementById('rvMapBox').getBoundingClientRect(), k = box.width / vb[2] || 1, out = [];
-        Object.keys(RB).map(function (id) { return {ids: [id], x: M.r[id].x, y: M.r[id].y, n: RB[id].n}; })
-            .filter(function (p) { return p.x >= vb[0] + vb[2] * .02 && p.x <= vb[0] + vb[2] * .98 && p.y >= vb[1] + vb[3] * .03 && p.y <= vb[1] + vb[3] * .97; })
-            .sort(function (a, b) { return b.n - a.n; })
-            .forEach(function (p) {
-                var hit = null;
-                out.forEach(function (o) { if (!hit && Math.hypot((o.x - p.x) * k, (o.y - p.y) * k) < 30) hit = o; });
-                if (hit) { hit.ids = hit.ids.concat(p.ids); hit.n += p.n; } else out.push(p);
-            });
-        return out;
-    };
     var bagOf = function (ids) { var a = []; ids.forEach(function (id) { a = a.concat(REG[id] || []); }); return bag(a); };
     var dots = function () {
-        var vb = st.vb, el = document.getElementById('rvDots');
-        el.innerHTML = clusters().map(function (c) {
-            var b = bagOf(c.ids), sz = b.n >= 10 ? 'l' : b.n >= 4 ? 'm' : 's', key = c.ids.slice().sort().join('+');
-            return '<button type="button" class="rv-dot st-' + b.st + ' ' + sz + (st.sel && st.sel.key === key ? ' sel' : '') + '" style="left:' + ((c.x - vb[0]) / vb[2] * 100).toFixed(2) + '%;top:' + ((c.y - vb[1]) / vb[3] * 100).toFixed(2) + '%" data-ids="' + c.ids.join(',') + '" data-x="' + c.x + '" data-y="' + c.y + '" aria-label="' + esc(c.ids.map(function (id) { return M.r[id].n; }).join(', ')) + ': ' + b.n + '">' + b.n + '</button>';
+        var el = document.getElementById('rvDots');
+        el.innerHTML = map.groups(Object.keys(RB).map(function (id) { return {id: id, n: RB[id].n}; })).map(function (c) {
+            var b = bagOf(c.ids), at = map.at(c.x, c.y), sz = b.n >= 10 ? 'l' : b.n >= 4 ? 'm' : 's', key = c.ids.slice().sort().join('+');
+            return '<button type="button" class="rv-dot st-' + b.st + ' ' + sz + (st.sel && st.sel.key === key ? ' sel' : '') + '" style="left:' + at[0].toFixed(2) + '%;top:' + at[1].toFixed(2) + '%" data-ids="' + c.ids.join(',') + '" data-x="' + c.x + '" data-y="' + c.y + '" aria-label="' + esc(c.ids.map(function (id) { return M.r[id].n; }).join(', ')) + ': ' + b.n + '">' + b.n + '</button>';
         }).join('');
         el.querySelectorAll('.rv-dot').forEach(function (d) { d.addEventListener('click', function (e) { e.stopPropagation(); openPop(d.dataset.ids.split(','), +d.dataset.x, +d.dataset.y); }); });
         if (st.sel) placePop();
@@ -243,30 +214,28 @@
         dots();
     };
     var placePop = function () {
-        var pop = document.getElementById('rvPop'), vb = st.vb, s = st.sel, box = document.getElementById('rvMapBox').getBoundingClientRect();
-        var px = (s.x - vb[0]) / vb[2] * 100, py = (s.y - vb[1]) / vb[3] * 100;
+        var pop = document.getElementById('rvPop'), box = mapBox.getBoundingClientRect(), at = map.at(st.sel.x, st.sel.y), px = at[0], py = at[1];
         pop.style.left = pop.style.right = '';
         pop.style.maxHeight = (box.height - 16) + 'px';
         if (box.width < 560) pop.style.left = '8px';
         else if (px < 58) pop.style.left = 'calc(' + px + '% + 26px)'; else pop.style.right = 'calc(' + (100 - px) + '% + 26px)';
         var h = pop.offsetHeight, yy = py / 100 * box.height;
         pop.style.top = Math.max(8, Math.min(box.height - h - 8, yy - 40)) + 'px';
-        var z = document.querySelector('.rv-zoom');
-        if (z) {
-            var zr = z.getBoundingClientRect(), pr = pop.getBoundingClientRect();
-            if (pr.right > zr.left - 6 && pr.top < zr.bottom + 6 && pr.bottom > zr.top - 6) {
-                var below = zr.bottom - box.top + 8, dx = px / 100 * box.width;
-                var nl = pr.left - box.left - (pr.right - zr.left + 8);
-                if (below + h <= box.height - 8) pop.style.top = below + 'px';
-                else if (nl >= 8 && (nl + pr.width < dx - 14 || nl > dx + 14)) { pop.style.right = ''; pop.style.left = nl + 'px'; }
-                else { pop.style.top = below + 'px'; pop.style.maxHeight = Math.max(160, box.height - below - 8) + 'px'; }
-            }
+        // На узкой карте окно ложится поверх кнопок масштаба, на широкой — обходит их
+        if (box.width < 560) return;
+        var zr = mapBox.querySelector('.mapv-zoom').getBoundingClientRect(), pr = pop.getBoundingClientRect();
+        if (pr.right > zr.left - 6 && pr.top < zr.bottom + 6 && pr.bottom > zr.top - 6) {
+            var below = zr.bottom - box.top + 8, dx = px / 100 * box.width;
+            var nl = pr.left - box.left - (pr.right - zr.left + 8);
+            if (below + h <= box.height - 8) pop.style.top = below + 'px';
+            else if (nl >= 8 && (nl + pr.width < dx - 14 || nl > dx + 14)) { pop.style.right = ''; pop.style.left = nl + 'px'; }
+            else { pop.style.top = below + 'px'; pop.style.maxHeight = Math.max(160, box.height - below - 8) + 'px'; }
         }
     };
     document.addEventListener('click', function (e) {
-        if (!st.sel || Date.now() - drag.end < 250) return;
+        if (!st.sel || map.dragged()) return;
         var pop = document.getElementById('rvPop');
-        if (pop.contains(e.target) || (e.target.closest && e.target.closest('.rv-dot, #rvGR path.has, .rv-drw, .rv-drw-bg'))) return;
+        if (pop.contains(e.target) || (e.target.closest && e.target.closest('.rv-dot, .mapv path.has, .rv-drw, .rv-drw-bg'))) return;
         closePop();
     });
     var closePop = function () { st.sel = null; document.getElementById('rvPop').classList.remove('open'); dots(); };
@@ -401,125 +370,14 @@
     };
     var showRegion = function (id) {
         var r = M.r[id]; if (!r) return;
-        var v = st.vb, inside = r.x >= v[0] + v[2] * .05 && r.x <= v[0] + v[2] * .95 && r.y >= v[1] + v[3] * .05 && r.y <= v[1] + v[3] * .95;
-        if (!inside || v[2] > 500) { var w = Math.min(v[2], 360); zoomTo([r.x - w / 2, r.y - w * .27, w, w * .54], false); }
-        document.getElementById('rvMapBox').scrollIntoView({behavior: 'smooth', block: 'center'});
+        var at = map.at(r.x, r.y), inside = at[0] >= 5 && at[0] <= 95 && at[1] >= 5 && at[1] <= 95;
+        if (!inside || map.width() > 500) map.go(r.x, r.y, Math.min(map.width(), 360), false);
+        mapBox.scrollIntoView({behavior: 'smooth', block: 'center'});
         var dot = Array.prototype.find.call(document.querySelectorAll('.rv-dot'), function (d) { return d.dataset.ids.split(',').indexOf(id) >= 0; });
         if (dot) openPop(dot.dataset.ids.split(','), +dot.dataset.x, +dot.dataset.y);
     };
 
-    var MAPW = 1000, MAPH = 540, MINW = 45;
-    var asp = function () { var bx = document.getElementById('rvMapBox'); if (!bx || !bx.classList.contains('fs')) return MAPH / MAPW; var b = bx.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? b.height / b.width : MAPH / MAPW; };
-    var maxW = function () { return Math.max(MAPW, MAPH / asp()); };
-    var clampVB = function (v) {
-        var a = asp(), w = Math.max(MINW, Math.min(maxW(), v[2])), h = w * a;
-        var cx = v[0] + v[2] / 2, cy = v[1] + v[3] / 2;
-        var x = Math.max(-w * .25, Math.min(MAPW - w * .75, cx - w / 2)), y = Math.max(-h * .25, Math.min(MAPH - h * .75, cy - h / 2));
-        if (w >= MAPW) x = (MAPW - w) / 2;
-        if (h >= MAPH) y = (MAPH - h) / 2;
-        return [x, y, w, h];
-    };
-    var raf = 0, anim = 0;
-    var redraw = function () { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; document.getElementById('rvMap').setAttribute('viewBox', st.vb.map(function (v) { return v.toFixed(2); }).join(' ')); zoomUi(); dots(); }); };
-    var zoomUi = function () {
-        var near = function (a) { return a.every(function (v, i) { return Math.abs(v - st.vb[i]) < .5; }); };
-        var zi = document.getElementById('rvZin'), zo = document.getElementById('rvZout'), zr = document.getElementById('rvZreset');
-        if (zi) zi.disabled = st.vb[2] <= MINW + .5;
-        if (zo) zo.disabled = st.vb[2] >= maxW() - .5;
-        if (zr) zr.hidden = near(clampVB([0, 0, maxW(), maxW() * asp()]));
-    };
-    var zoomTo = function (v, animate) {
-        var to = clampVB(v), from = st.vb.slice();
-        cancelAnimationFrame(anim);
-        if (!animate || window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { st.vb = to; redraw(); return; }
-        var t0 = performance.now();
-        var step = function (t) {
-            var k = Math.min(1, (t - t0) / 220), e = 1 - Math.pow(1 - k, 3);
-            st.vb = from.map(function (f, i) { return f + (to[i] - f) * e; });
-            redraw();
-            if (k < 1) anim = requestAnimationFrame(step);
-        };
-        anim = requestAnimationFrame(step);
-    };
-    var zoomAt = function (factor, px, py, animate) {
-        var v = st.vb, w = Math.max(MINW, Math.min(maxW(), v[2] / factor)), f = w / v[2];
-        zoomTo([px - (px - v[0]) * f, py - (py - v[1]) * f, w, w * asp()], animate);
-    };
-    var mapBox = document.getElementById('rvMapBox');
-    var toMap = function (cx, cy) { var b = mapBox.getBoundingClientRect(), v = st.vb; return [v[0] + (cx - b.left) / b.width * v[2], v[1] + (cy - b.top) / b.height * v[3]]; };
-    var drag = {end: 0, ptrs: {}, moved: false, start: null};
-    var hint = document.getElementById('rvZhint'), hintT = 0, mapActive = false;
-    var showHint = function () { if (!hint) return; hint.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(function () { hint.classList.remove('on'); }, 1400); };
-    if (mapBox) {
-        mapBox.addEventListener('wheel', function (e) {
-            if (e.target.closest && e.target.closest('.rv-pop')) return;
-            if (!mapActive && !e.ctrlKey && !e.metaKey) { showHint(); return; }
-            e.preventDefault();
-            var m = toMap(e.clientX, e.clientY);
-            zoomAt(Math.pow(1.0018, -(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY)), m[0], m[1], false);
-        }, {passive: false});
-        mapBox.addEventListener('mouseleave', function () { mapActive = false; });
-        mapBox.addEventListener('dblclick', function (e) {
-            if (e.target.closest && e.target.closest('.rv-pop, .rv-zoom, .rv-dot')) return;
-            e.preventDefault();
-            var m = toMap(e.clientX, e.clientY); zoomAt(e.shiftKey ? .5 : 2, m[0], m[1], true);
-        });
-        mapBox.addEventListener('pointerdown', function (e) {
-            if (e.button > 0 || (e.target.closest && e.target.closest('.rv-pop, .rv-zoom, .rv-dot'))) return;
-            mapActive = true;
-            drag.ptrs[e.pointerId] = {x: e.clientX, y: e.clientY};
-            drag.moved = false;
-            drag.start = {vb: st.vb.slice(), ptrs: JSON.parse(JSON.stringify(drag.ptrs))};
-        });
-        window.addEventListener('pointermove', function (e) {
-            if (!drag.ptrs[e.pointerId] || !drag.start) return;
-            drag.ptrs[e.pointerId] = {x: e.clientX, y: e.clientY};
-            var ids = Object.keys(drag.ptrs), b = mapBox.getBoundingClientRect(), v0 = drag.start.vb, p0 = drag.start.ptrs;
-            if (ids.length >= 2 && p0[ids[0]] && p0[ids[1]]) {
-                var a = drag.ptrs[ids[0]], c = drag.ptrs[ids[1]], a0 = p0[ids[0]], c0 = p0[ids[1]];
-                var d0 = Math.hypot(a0.x - c0.x, a0.y - c0.y) || 1, d1 = Math.hypot(a.x - c.x, a.y - c.y) || 1;
-                var w = Math.max(MINW, Math.min(maxW(), v0[2] * d0 / d1)), mx0 = (a0.x + c0.x) / 2, my0 = (a0.y + c0.y) / 2, mx1 = (a.x + c.x) / 2, my1 = (a.y + c.y) / 2;
-                var px = v0[0] + (mx0 - b.left) / b.width * v0[2], py = v0[1] + (my0 - b.top) / b.height * v0[3], h = w * asp();
-                st.vb = clampVB([px - (mx1 - b.left) / b.width * w, py - (my1 - b.top) / b.height * h, w, h]);
-                drag.moved = true; redraw(); return;
-            }
-            var q = p0[e.pointerId]; if (!q) return;
-            var dx = e.clientX - q.x, dy = e.clientY - q.y;
-            if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-            if (!drag.moved) { drag.moved = true; mapBox.classList.add('dragging'); tip.style.display = 'none'; }
-            st.vb = clampVB([v0[0] - dx / b.width * v0[2], v0[1] - dy / b.height * v0[3], v0[2], v0[3]]);
-            redraw();
-        });
-        var up = function (e) {
-            if (!drag.ptrs[e.pointerId]) return;
-            delete drag.ptrs[e.pointerId];
-            if (drag.moved) drag.end = Date.now();
-            mapBox.classList.remove('dragging');
-            drag.start = Object.keys(drag.ptrs).length ? {vb: st.vb.slice(), ptrs: JSON.parse(JSON.stringify(drag.ptrs))} : null;
-        };
-        window.addEventListener('pointerup', up);
-        window.addEventListener('pointercancel', up);
-        var zbtn = function (id, fn) { var el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-        zbtn('rvZin', function () { zoomAt(2, st.vb[0] + st.vb[2] / 2, st.vb[1] + st.vb[3] / 2, true); });
-        zbtn('rvZout', function () { zoomAt(.5, st.vb[0] + st.vb[2] / 2, st.vb[1] + st.vb[3] / 2, true); });
-        zbtn('rvZreset', function () { closePop(); zoomTo([0, 0, maxW(), maxW() * asp()], true); });
-        var fsPushed = false;
-        var setFs = function (on) {
-            var w = st.vb[2], cx = st.vb[0] + st.vb[2] / 2, cy = st.vb[1] + st.vb[3] / 2, fb = document.getElementById('rvZfs');
-            mapBox.classList.toggle('fs', on);
-            if (fb) { fb.setAttribute('aria-label', on ? 'Свернуть карту' : 'Во весь экран'); fb.title = on ? 'Свернуть карту' : 'Во весь экран'; fb.querySelector('use').setAttribute('href', on ? '#rvi-shrink' : '#rvi-full'); }
-            cancelAnimationFrame(anim);
-            st.vb = clampVB([cx - w / 2, cy - w * asp() / 2, w, w * asp()]);
-            redraw();
-            if (on && !fsPushed) { history.pushState({rvMap: 1}, ''); fsPushed = true; }
-        };
-        var exitFs = function () { if (fsPushed) { fsPushed = false; history.back(); } setFs(false); };
-        if (history.state && history.state.rvMap) history.replaceState(null, '');
-        zbtn('rvZfs', function () { if (mapBox.classList.contains('fs')) exitFs(); else setFs(true); });
-        window.addEventListener('popstate', function () { if (fsPushed) { fsPushed = false; setFs(false); } });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mapBox.classList.contains('fs') && !document.querySelector('.rv-drw.open, .rv-mod.open')) exitFs(); }, true);
-        window.addEventListener('resize', function () { if (mapBox.classList.contains('fs')) { st.vb = clampVB(st.vb); redraw(); } });
-    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && map.isFs() && !document.querySelector('.rv-drw.open, .rv-mod.open')) map.exitFs(); }, true);
 
     var histWhy = function (seen) {
         if (!HST.with) return 'Почасовой истории ещё нет ни в одном отчёте: все отчёты за период пришли до обновления прослойки. Клиент шлёт отчёт при плановом обновлении подписки, не чаще раза в 6 часов — полоса заполнится со следующего.';
@@ -542,8 +400,7 @@
             rows = rows.filter(function (x) { return x.t >= day && x.t < day + 86400; });
             if (!rows.length) return '<div class="muted" style="font-size:.78rem;margin-top:.6rem">Почасовых замеров за этот день нет: по часам хранятся только последние 48 часов.</div>';
         }
-        var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
-        var tf = function (t) { var d = new Date(t * 1000); return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+        var tf = function (t) { return UI.date(t, 'd.m H:i'); };
         var edge = Math.floor(Date.now() / 3600000) * 3600 - 47 * 3600, old = rows.filter(function (x) { return x.t < edge; }).length;
         var med = function (b) { var t = 0, s = 0; b.forEach(function (x) { t += x; }); if (!t) return -1; for (var i = 0; i < 6; i++) { s += b[i]; if (s * 2 >= t) return i; } return 5; };
         var bars = function (b) { var m = Math.max.apply(null, b.concat([1])); return '<span class="rv-hb">' + b.map(function (x, i) { return '<i class="h' + i + '" style="height:' + (x ? Math.max(2, Math.round(x / m * 16)) : 1) + 'px' + (x ? '' : ';opacity:.3') + '"></i>'; }).join('') + '</span>'; };
@@ -664,7 +521,7 @@
                 var rows = (j && j.rows) || [], dv = {}, st = j && j.src === 'state';
                 rows.forEach(function (x) { dv[x.hw] = 1; });
                 var ndn = function (k) { var r = k; NODES.forEach(function (n) { if (n.k === k) r = n.nm; }); return r; };
-                var dd = function (t) { var x = new Date(t * 1000); return (x.getDate() < 10 ? '0' : '') + x.getDate() + '.' + (x.getMonth() < 9 ? '0' : '') + (x.getMonth() + 1); };
+                var dd = function (t) { return UI.date(t, 'd.m'); };
                 mod.innerHTML = head('<div class="rv-pst"><span class="rv-pill st-mut">' + Object.keys(dv).length + ' ' + plural(Object.keys(dv).length, 'устройство', 'устройства', 'устройств') + '</span><span class="rv-pill st-mut">' + (st ? 'по последней проверке' : 'по дням периода') + '</span></div>')
                     + '<div class="rv-pl">' + (rows.length ? rows.map(function (x) {
                         var nm = x.nm || NAMES[x.s] || x.s, de = [x.m || (x.p === 'pc' ? 'ПК' : x.p === 'android' ? 'Android' : ''), x.cl ? 'Clod Clash ' + x.cl : ''].filter(Boolean).join(' · ');
@@ -716,8 +573,8 @@
         var nodeNm = function (k) { return (c.nk[k] && c.nk[k].nm) || k; };
         nkeys.sort(function (a, b) { return nodeNm(a).localeCompare(nodeNm(b)); });
         var peer = function (asn, k) { return c.peers[asn + '|' + k] || null; };
-        var q2 = function (n) { return (n < 10 ? '0' : '') + n; };
-        var tfm = function (t) { var x = new Date(t * 1000); return q2(x.getDate()) + '.' + q2(x.getMonth() + 1) + ' ' + q2(x.getHours()) + ':' + q2(x.getMinutes()); };
+        var q2 = UI.p2;
+        var tfm = function (t) { return UI.date(t, 'd.m H:i'); };
         var medOf = function (b) { var t = 0, s2 = 0; b.forEach(function (x) { t += x; }); if (!t) return -1; for (var i = 0; i < 6; i++) { s2 += b[i]; if (s2 * 2 >= t) return i; } return 5; };
         var dRows = (c.days || []).filter(function (r) { return r.hw === d.hw; });
         // День — общий для всей карточки: по нему же считаются плашки всех устройств,
@@ -855,7 +712,7 @@
             + '<span class="rv-pill st-mut">' + c.devs.length + ' ' + plural(c.devs.length, 'устройство', 'устройства', 'устройств') + '</span><span class="sp"></span>'
             + '<a class="btn ghost" href="?tab=reqlog&rl_q=' + encodeURIComponent(c.short) + '">' + ico('list') + 'Лог запросов</a>'
             + '<button type="button" class="btn ghost" id="rvDrwX" aria-label="Закрыть">' + ico('x') + '</button></div>'
-            + '<div class="rv-db">' + (c.subs && c.subs.length > 1 ? '<div class="rv-sect" style="margin-top:0">Подписки этого устройства</div><div class="rv-seg" id="rvSubs" style="flex-wrap:wrap">' + c.subs.map(function (x) { return '<button type="button"' + (x.s === c.short ? ' class="on"' : '') + ' data-sub="' + esc(x.s) + '">' + esc(NAMES[x.s] || x.s) + '</button>'; }).join('') + '</div>' : '') + '<div class="rv-sect"' + (c.subs && c.subs.length > 1 ? '' : ' style="margin-top:0"') + '>Устройства</div><div class="rv-dtabs">' + devTabs + '</div>'
+            + '<div class="rv-db">' + (c.subs && c.subs.length > 1 ? '<div class="rv-sect" style="margin-top:0">Подписки этого устройства</div><div class="seg lt" id="rvSubs" style="flex-wrap:wrap">' + c.subs.map(function (x) { return '<button type="button"' + (x.s === c.short ? ' class="on"' : '') + ' data-sub="' + esc(x.s) + '">' + esc(NAMES[x.s] || x.s) + '</button>'; }).join('') + '</div>' : '') + '<div class="rv-sect"' + (c.subs && c.subs.length > 1 ? '' : ' style="margin-top:0"') + '>Устройства</div><div class="rv-dtabs">' + devTabs + '</div>'
             + '<div class="rv-kv"><div><span>Модель и ОС</span><b>' + esc([d.m, d.o].filter(Boolean).join(' · ') || '—') + '</b></div><div><span>Клиент</span><b>' + esc(d.c ? 'Clod Clash ' + d.c : '—') + (d.p ? ' · ' + (d.p === 'pc' ? 'ПК' : 'Android') : '') + '</b></div><div><span>HWID</span><b><code>' + esc(d.hw) + '</code></b></div><div><span>Отчётов</span><b>' + (d.r || '—') + ' · последний ' + ago(d.lr) + '</b></div>'
             + (useTop.length ? '<div><span>' + (Math.abs(lastSeen - d.lr) < 600 ? 'Трафик в последнем отчёте' : 'Трафик в отчёте ' + esc(ago(lastSeen))) + '</span><b data-tip="Через какие узлы шёл трафик устройства в отчёте, пришедшем ' + esc(ago(lastSeen)) + ': за часы с предыдущего отчёта. Всего ' + esc(gb(useT)) + '.">' + useTop.map(function (k) { return esc(nodeNm(k)) + ' <em style="font-style:normal;font-weight:500;color:var(--muted);white-space:nowrap">' + pct(use[k] / useT) + ' · ' + esc(gb(use[k])) + '</em>'; }).join('<br>') + '</b></div>' : '')
             + (d.pl ? '<div><span>Регион устройства</span><b data-tip="' + esc((d.pl.src === 'home' ? 'По домашним сетям (Wi-Fi и кабель)' : 'По всем сетям устройства') + ': ' + d.pl.w + ' из ' + d.pl.tw + ' часов замеров' + (d.pl.n > 1 ? ', адреса числились в ' + d.pl.n + ' местах' : '') + '. Мобильная сеть и динамические адреса регион не переносят; сеть в другой стране показывается отдельно.') + '">' + flag(d.pl.cc) + ' ' + esc(placeNm(d.pl.rg, d.pl.cc)) + '</b></div>' : '') + '</div>'
@@ -949,19 +806,12 @@
         openClient(hit || v);
     });
     document.querySelectorAll('#rvMetric button').forEach(function (b) { b.addEventListener('click', function () { st.metric = b.dataset.m; document.querySelectorAll('#rvMetric button').forEach(function (x) { x.classList.toggle('on', x === b); }); paint(); }); });
-    var tip = document.getElementById('rvTip'), box = document.getElementById('rvMapBox');
-    if (gR) {
-        gR.addEventListener('mousemove', function (e) {
-            var id = e.target.dataset && e.target.dataset.id; if (!id) { tip.style.display = 'none'; return; }
-            var r = RB[id], b = box.getBoundingClientRect();
-            tip.innerHTML = '<b>' + esc(M.r[id].n) + '</b> ' + flag(M.r[id].cc) + (r ? '<br>' + r.n + ' устр. · ' + r.k + ' ' + plural(r.k, 'клиент', 'клиента', 'клиентов') + '<br>Неудачных: ' + pct(r.fail) + ' · медиана ' + (MED[r.med] || '—') + (r.fr ? '<br>16–20 режется: ' + r.fr : '') : '<br><span class="muted">клиентов нет</span>');
-            tip.style.display = 'block';
-            var x = e.clientX - b.left + 14; if (x + tip.offsetWidth > b.width) x = e.clientX - b.left - tip.offsetWidth - 10;
-            tip.style.left = x + 'px'; tip.style.top = (e.clientY - b.top + 14) + 'px';
-        });
-        gR.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
-        gR.addEventListener('click', function (e) { if (Date.now() - drag.end < 250) return; var id = e.target.dataset && e.target.dataset.id; if (id && RB[id]) showRegion(id); });
-    }
+    mapBox.addEventListener('mousemove', function (e) {
+        var id = e.target.dataset.id, r = RB[id];
+        if (!id || mapBox.classList.contains('dragging')) { map.hideTip(); return; }
+        map.tip(e, '<b>' + esc(M.r[id].n) + '</b> ' + flag(M.r[id].cc) + (r ? '<br>' + r.n + ' устр. · ' + r.k + ' ' + plural(r.k, 'клиент', 'клиента', 'клиентов') + '<br>Неудачных: ' + pct(r.fail) + ' · медиана ' + (MED[r.med] || '—') + (r.fr ? '<br>16–20 режется: ' + r.fr : '') : '<br><span class="muted">клиентов нет</span>'));
+    });
+    mapBox.addEventListener('click', function (e) { if (!map.dragged() && RB[e.target.dataset.id]) showRegion(e.target.dataset.id); });
     var ndSort = document.getElementById('rvNdSort'), ndBody = document.getElementById('rvNdBody');
     if (ndSort && ndBody) {
         var ndRows = Array.prototype.slice.call(ndBody.children);
@@ -973,7 +823,6 @@
         });
     }
     window.addEventListener('resize', function () { dots(); });
-    zoomUi();
 
     paint();
     side();

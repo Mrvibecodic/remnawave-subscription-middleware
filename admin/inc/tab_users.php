@@ -94,7 +94,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
     <div class="info">Права API-токена ещё не проверены — кнопки записи могут не сработать. Нажмите «Проверить» в разделе «Права API-токена» на вкладке <a href="?tab=connection">«Подключение»</a>.</div>
     <?php endif; ?>
     <div class="card">
-        <div class="ux-kpis" id="uxKpis"></div>
+        <div class="kpis ux-kpis" id="uxKpis"></div>
     </div>
 
     <div class="card">
@@ -113,8 +113,8 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
             <span id="uxChips"></span>
             <?php if ($ux_sess && sess_enabled()): ?><button type="button" class="wb ux-an" id="uxAn" aria-pressed="false" aria-haspopup="true" aria-expanded="false" data-tip="Срез аномалий: сейчас или за период"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Аномалии<span class="pd" id="uxAnP"></span><span class="n" id="uxAnN" hidden></span><svg class="cv" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><?php endif; ?>
             <span class="sp"></span>
-            <div class="ux-seg" id="uxColsSeg"><button type="button" id="uxColsBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>Колонки</button></div>
-            <div class="ux-seg" data-tip="Плотность строк">
+            <div class="seg lt" id="uxColsSeg"><button type="button" id="uxColsBtn" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>Колонки</button></div>
+            <div class="seg lt" data-tip="Плотность строк">
                 <button type="button" class="on" data-dens="0" aria-label="Обычная плотность"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
                 <button type="button" data-dens="1" aria-label="Компактная плотность"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/></svg></button>
             </div>
@@ -140,7 +140,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
     <?php if ($ux_sess): ?>
     <section class="<?= coll_cls('users_sess', true) ?>" data-coll="users_sess" id="uxSess">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Сессии <?php if (!sess_enabled()): ?><span class="tag expired">выключено</span><?php elseif (!function_exists('cron_alive') || !cron_alive()): ?><span class="tag blocked">планировщик не запущен</span><?php elseif ($ux_sc_miss): ?><span class="tag blocked">нет прав токена</span><?php else: ?><span class="tag normal">собирается</span><?php endif; ?><?php if (sess_enabled() && $ux_go !== null): $ux_gm = $ux_go['mode']; ?><?php if ($ux_gm === 'go'): ?><span class="ux-eng go" data-tip="Ноды опрашивает Go-сервис">Go</span><?php elseif ($ux_gm === 'warn'): ?><span class="ux-eng wn" data-tip="<?= h('PHP вместо Go: ' . $ux_go['err']) ?>"><?= ($ux_go['kind'] ?? '') === 'down' ? 'PHP · Go не отвечает' : 'PHP вместо Go' ?></span><?php else: ?><span class="ux-eng php" data-tip="<?= $ux_gm === 'off' ? 'Ноды опрашивает PHP — Go выключен вручную' : 'Ноды опрашивает PHP' ?>">PHP</span><?php endif; ?><?php endif; ?></span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
         <?php if (!function_exists('cron_alive')): ?>
@@ -155,7 +155,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
         <form method="post" data-autosave class="ux-sgf">
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
             <input type="hidden" name="action" value="save_sess">
-            <div class="ux-sgg">
+            <div class="set-grid2">
             <div class="set-row">
                 <div class="set-info"><div class="set-t">Собирать историю сессий</div><div class="set-d">Хранятся IP пользователей. Накопленное остаётся до чистки.</div></div>
                 <label class="switch"><input type="checkbox" name="sess_enabled" <?= sess_enabled() ? 'checked' : '' ?> data-reload><span class="sl"></span></label>
@@ -175,7 +175,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
             </div>
         </form>
         <?php if (sess_enabled()): $ux_st = $ux_sst ?? []; ?>
-        <p class="muted" style="font-size:.8rem;margin:.8rem 0 0"><?php if (!empty($ux_st['ts'])): ?>Последний опрос <span class="ct-time" data-ts="<?= (int) $ux_st['ts'] ?>"><?= h(date('Y-m-d H:i', (int) $ux_st['ts'])) ?></span>: нод <?= (int) ($ux_st['ok'] ?? 0) ?> из <?= (int) ($ux_st['nodes'] ?? 0) ?>, подключений <?= (int) ($ux_st['rows'] ?? 0) ?>, <?= (int) ($ux_st['ms'] ?? 0) ?> мс.<?php if (!empty($ux_st['fail'])): ?> Не ответили: <?= h(implode(', ', (array) $ux_st['fail'])) ?>.<?php endif; ?><?php if (!empty($ux_st['err'])): ?> Ошибка: <?= h((string) $ux_st['err']) ?>.<?php endif; ?><?php else: ?>Опроса ещё не было — планировщик сделает его в ближайший тик.<?php endif; ?>
+        <p class="muted" style="font-size:.8rem;margin:.8rem 0 0"><?php if (!empty($ux_st['ts'])): ?>Последний опрос <span data-fmt="Y-m-d H:i" data-ts="<?= (int) $ux_st['ts'] ?>"><?= h(date('Y-m-d H:i', (int) $ux_st['ts'])) ?></span>: нод <?= (int) ($ux_st['ok'] ?? 0) ?> из <?= (int) ($ux_st['nodes'] ?? 0) ?>, подключений <?= (int) ($ux_st['rows'] ?? 0) ?>, <?= (int) ($ux_st['ms'] ?? 0) ?> мс.<?php if (!empty($ux_st['fail'])): ?> Не ответили: <?= h(implode(', ', (array) $ux_st['fail'])) ?>.<?php endif; ?><?php if (!empty($ux_st['err'])): ?> Ошибка: <?= h((string) $ux_st['err']) ?>.<?php endif; ?><?php else: ?>Опроса ещё не было — планировщик сделает его в ближайший тик.<?php endif; ?>
         Страна, провайдер и регион берутся из баз GeoIP — их настройки на вкладке <a href="?tab=geoip">«Геобазы»</a>.</p>
         <?php if ($ux_go !== null): ?>
         <p class="muted ux-gol">Ноды опрашивает <?= $ux_go['mode'] === 'go' ? 'Go-сервис' : 'PHP' ?>. Состояние, адрес и секрет Go-сервиса — на вкладке <a href="?tab=sysinfo#siGo">«О системе»</a>.</p>
@@ -187,7 +187,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
     </section>
     <section class="<?= coll_cls('users_anom', true) ?>" data-coll="users_anom" id="uxAnom">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Аномалии <?php if (!sess_enabled()): ?><span class="tag expired">сбор сессий выключен</span><?php elseif ($ux_an_rules): ?><span class="tag normal">отслеживается</span><?php else: ?><span class="tag blocked">не отслеживается</span><?php endif; ?></span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
         <p class="muted ux-sgp">После каждого опроса снимок «кто сейчас онлайн» сверяется со схемой. Сработала любая группа — событие в журнале пользователя и значок в списке; перестала — событие закрывается, но остаётся. Что не добавлено в группу, не учитывается.</p>
@@ -196,7 +196,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
             <input type="hidden" name="action" value="save_anom">
             <input type="hidden" name="sess_anom" id="uxAnJson" value="<?= h(json_encode($ux_an_rules, JSON_UNESCAPED_UNICODE)) ?>">
             <div id="uxAnB" class="ux-anb"></div>
-            <div class="ux-sgg">
+            <div class="set-grid2">
             <div class="set-row">
                 <div class="set-info"><div class="set-t">Устройств, если лимит не задан</div><div class="set-d">«Устройства» в условиях — лимит HWID пользователя; без лимита — это число.</div></div>
                 <input type="number" name="sess_nolim" min="1" max="50" value="<?= (int) sess_nolim() ?>">

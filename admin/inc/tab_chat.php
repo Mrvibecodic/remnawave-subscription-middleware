@@ -146,7 +146,7 @@ $c_spd    = chat_subpage_design();
 
     <div class="card">
         <div class="loghead">
-            <h2 style="margin-top:0">Диалоги <span id="cbAuto" class="muted" style="font-weight:400;font-size:.76rem"></span></h2>
+            <h2>Диалоги <span id="cbAuto" class="muted" style="font-weight:400;font-size:.76rem"></span></h2>
             <div class="loghead-r"><button type="button" class="btn ghost" onclick="cbLoadSessions()">🔄 Обновить</button></div>
         </div>
         <div class="cb-chat">
@@ -167,7 +167,7 @@ $c_spd    = chat_subpage_design();
 
     <section class="<?= coll_cls('chat_settings', true) ?>" data-coll="chat_settings">
         <button type="button" class="coll-head" onclick="collToggle(this)">Настройки чата поддержки
-            <svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <span class="chev"></span>
         </button>
         <div class="coll-body">
         <p class="muted">Встроенный в страницу-заглушку чат. Сообщения посетителей переотправляются в Telegram и/или на вебхук; отвечать можно отсюда, из Telegram (ответом на пересланное сообщение) или через вебхук.</p>
@@ -333,11 +333,10 @@ $c_spd    = chat_subpage_design();
     chatPhoto.onShow=function(){if(cbPushed)history.pushState({cbChat:cbCur,cbPhoto:1},'');};
     chatPhoto.onLeave=function(){if(history.state&&history.state.cbPhoto)history.back();};
     cbMq.addEventListener('change',function(){if(cbMq.matches&&cbCur&&!cbPushed){history.pushState({cbChat:cbCur},'');cbPushed=true;}cbFit();});
-    function cbEsc(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML.replace(/"/g,'&quot;');}
     function cbSite(u){return String(u||'').replace(/^https?:\/\//,'');}
     var CB_UI='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
-    function cbAcct(s){var a=s&&(s.sub_user||s.sub_short);return a?'<span class="cb-site cb-acct" data-tip="Учётная запись в панели. Диалог начат с её страницы подписки">'+CB_UI+cbEsc(a)+'</span>':'';}
-    function cbLocal(ep){ep=parseInt(ep,10);if(!ep)return '';var d=new Date(ep*1000);function p(n){return(n<10?'0':'')+n;}return p(d.getHours())+':'+p(d.getMinutes());}
+    function cbAcct(s){var a=s&&(s.sub_user||s.sub_short);return a?'<span class="cb-site cb-acct" data-tip="Учётная запись в панели. Диалог начат с её страницы подписки">'+CB_UI+UI.esc(a)+'</span>':'';}
+    function cbLocal(ts){return +ts?UI.date(+ts,'H:i'):'';}
     document.querySelectorAll('.cb-pre').forEach(function(el){el.addEventListener('click',function(){el.parentNode.querySelectorAll('.cb-pre').forEach(function(x){x.classList.remove('sel');});el.classList.add('sel');});});
     function cbRenderList(rows){
         var box=document.getElementById('cbList');
@@ -349,11 +348,11 @@ $c_spd    = chat_subpage_design();
             var nm=s.name||('IP '+(s.ip||'—'));
             var pv=(s.last_body||'').slice(0,46);
             var ac=cbAcct(s);
-            var st=ac?ac+' · ':(s.site?'<span class="cb-site">'+cbEsc(cbSite(s.site))+'</span> · ':'');
+            var st=ac?ac+' · ':(s.site?'<span class="cb-site">'+UI.esc(cbSite(s.site))+'</span> · ':'');
             var un=parseInt(s.unread_agent,10)||0;
             return '<div class="cb-sess'+(s.id==cbCur?' sel':'')+'" data-id="'+s.id+'" onclick="cbOpen('+s.id+')">'+
-                   '<div class="cb-st"><span class="cb-sn">'+cbEsc(nm)+'</span>'+(un?'<span class="cb-unread">'+un+'</span>':'<span class="cb-sp">'+cbLocal(s.last_ts)+'</span>')+'</div>'+
-                   '<div class="cb-sp">'+st+cbEsc(pv)+'</div></div>';
+                   '<div class="cb-st"><span class="cb-sn">'+UI.esc(nm)+'</span>'+(un?'<span class="cb-unread">'+un+'</span>':'<span class="cb-sp">'+cbLocal(s.last_ts)+'</span>')+'</div>'+
+                   '<div class="cb-sp">'+st+UI.esc(pv)+'</div></div>';
         }).join('');
     }
     function cbLoadSessions(){
@@ -374,8 +373,8 @@ $c_spd    = chat_subpage_design();
         var box=document.getElementById('cbMsgs');
         var el=document.createElement('div');
         el.className='cb-m '+m.sender+(m.photo&&!m.photo.gone?' p':'');
-        var src=(m.source&&m.sender==='agent'&&m.source!=='admin')?('<div class="cb-src">via '+cbEsc(m.source)+'</div>'):'';
-        el.innerHTML=(m.photo?'':cbEsc(m.body))+src;
+        var src=(m.source&&m.sender==='agent'&&m.source!=='admin')?('<div class="cb-src">via '+UI.esc(m.source)+'</div>'):'';
+        el.innerHTML=(m.photo?'':UI.esc(m.body))+src;
         if(m.photo)el.insertBefore(chatPhoto.thumb(m.photo,function(){return fetch('?ajax=chat_photo&id='+m.id,{credentials:'same-origin'});}),el.firstChild);
         box.appendChild(el);
         if(m.id>cbLast)cbLast=m.id;
@@ -391,7 +390,7 @@ $c_spd    = chat_subpage_design();
         cbCur=id;cbLast=0;cbSeen={};
         document.querySelectorAll('.cb-sess').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-id')==id);});
         var s=(CB_SESS||[]).filter(function(x){return x.id==id;})[0];
-        document.getElementById('cbHeadName').innerHTML=s?(cbEsc(s.name||('IP '+(s.ip||'—')))+(cbAcct(s)?' · '+cbAcct(s):(s.site?' · '+cbEsc(cbSite(s.site)):''))):('#'+id);
+        document.getElementById('cbHeadName').innerHTML=s?(UI.esc(s.name||('IP '+(s.ip||'—')))+(cbAcct(s)?' · '+cbAcct(s):(s.site?' · '+UI.esc(cbSite(s.site)):''))):('#'+id);
         document.getElementById('cbHead').style.display='flex';
         var box=document.getElementById('cbMsgs');box.innerHTML='';
         document.getElementById('cbReplyBox').style.display='flex';
@@ -447,24 +446,24 @@ $c_spd    = chat_subpage_design();
         document.getElementById('cbTgRes').textContent='проверяю…';
         cbTgApi('chat_check',{token:tok},function(d){
             var el=document.getElementById('cbTgRes');
-            if(d.ok)el.innerHTML='✅ бот @'+cbEsc(d.username||'')+' доступен';
-            else el.innerHTML='❌ '+cbEsc(d.error||'недоступно')+(d.reachable===false?' (TG похоже заблокирован — используйте вебхук)':'');
+            if(d.ok)el.innerHTML='✅ бот @'+UI.esc(d.username||'')+' доступен';
+            else el.innerHTML='❌ '+UI.esc(d.error||'недоступно')+(d.reachable===false?' (TG похоже заблокирован — используйте вебхук)':'');
         });
     }
-    function cbSetWh(){document.getElementById('cbTgRes').textContent='устанавливаю вебхук…';cbTgApi('chat_setwh',{},function(d){document.getElementById('cbTgRes').innerHTML=d.ok?'✅ вебхук установлен':'❌ '+cbEsc(d.error||'ошибка');});}
-    function cbDelWh(){cbTgApi('chat_delwh',{},function(d){document.getElementById('cbTgRes').innerHTML=d.ok?'🧹 вебхук удалён':'❌ '+cbEsc(d.error||'ошибка');});}
+    function cbSetWh(){document.getElementById('cbTgRes').textContent='устанавливаю вебхук…';cbTgApi('chat_setwh',{},function(d){document.getElementById('cbTgRes').innerHTML=d.ok?'✅ вебхук установлен':'❌ '+UI.esc(d.error||'ошибка');});}
+    function cbDelWh(){cbTgApi('chat_delwh',{},function(d){document.getElementById('cbTgRes').innerHTML=d.ok?'🧹 вебхук удалён':'❌ '+UI.esc(d.error||'ошибка');});}
     function cbWhInfo(){
         document.getElementById('cbTgRes').textContent='запрашиваю статус…';
         cbTgApi('chat_whinfo',{},function(d){
             var el=document.getElementById('cbTgRes');
-            if(!d.ok){el.innerHTML='❌ '+cbEsc(d.error||'ошибка');return;}
+            if(!d.ok){el.innerHTML='❌ '+UI.esc(d.error||'ошибка');return;}
             var i=d.info||{};
             var url=i.url||'';
             var parts=[];
-            parts.push(url?('URL: <code>'+cbEsc(url)+'</code>'):'<b>вебхук не установлен</b> — нажмите «Установить вебхук бота»');
-            if(url&&d.expected&&url!==d.expected)parts.push('⚠️ адрес не тот, что задан в прослойке (<code>'+cbEsc(d.expected)+'</code>) — нажмите «Установить вебхук бота»; если адрес снова меняется, этот бот подключён ещё к другой программе');
+            parts.push(url?('URL: <code>'+UI.esc(url)+'</code>'):'<b>вебхук не установлен</b> — нажмите «Установить вебхук бота»');
+            if(url&&d.expected&&url!==d.expected)parts.push('⚠️ адрес не тот, что задан в прослойке (<code>'+UI.esc(d.expected)+'</code>) — нажмите «Установить вебхук бота»; если адрес снова меняется, этот бот подключён ещё к другой программе');
             if(typeof i.pending_update_count!=='undefined')parts.push('в очереди: '+i.pending_update_count);
-            if(i.last_error_message){var ea=i.last_error_date?Math.max(0,Math.round(Date.now()/1000-i.last_error_date)):-1;var es=ea<0?'':ea<60?' (только что)':ea<3600?' ('+Math.round(ea/60)+' мин назад)':ea<172800?' ('+Math.round(ea/3600)+' ч назад)':' ('+Math.round(ea/86400)+' дн назад)';parts.push('❌ последняя ошибка'+es+': '+cbEsc(i.last_error_message));}
+            if(i.last_error_message){var es=i.last_error_date?' ('+UI.ago(i.last_error_date)+')':'';parts.push('❌ последняя ошибка'+es+': '+UI.esc(i.last_error_message));}
             else if(url)parts.push('✅ ошибок нет');
             el.innerHTML=parts.join(' · ');
         });

@@ -231,8 +231,6 @@
 .pr-s .t .tm{font-variant-numeric:tabular-nums}
 .pr-s .d{font-size:.78rem;color:var(--muted);margin-top:.1rem;line-height:1.45}
 .pr-s .act{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.pr-dd{font-size:.7rem;font-weight:800;border-radius:5px;padding:0 .35rem;font-variant-numeric:tabular-nums}
-.pr-dd.p{background:var(--c-ok-bg);color:var(--c-ok-fg)}.pr-dd.m{background:var(--c-bad-bg);color:var(--c-bad-fg)}.pr-dd.c{background:var(--c-warn-bg);color:var(--c-warn-fg)}
 .pr-diff{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:.5rem;margin-top:.2rem;display:flex;flex-direction:column;gap:.3rem}
 .pr-dl{display:flex;gap:.5rem;align-items:baseline;font-size:.8rem;flex-wrap:wrap}
 .pr-dl .k{font-weight:800;width:1.1em;text-align:center;flex:none}

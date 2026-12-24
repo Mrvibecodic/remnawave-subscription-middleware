@@ -3,7 +3,7 @@
         var SQ_CSRF = <?= json_encode($token) ?>;
         var ta = document.getElementById('sqcfg_raw'), hint = document.getElementById('sqcfg_hint'), t = null;
         if(!ta || !hint) return;
-        function esc(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML.replace(/"/g,'&quot;');}
+        var esc = UI.esc;
         function render(d){
             if(!d){ hint.style.display='none'; return; }
             var cls = d.ok ? 'ok' : 'bad';
@@ -126,7 +126,7 @@
         NAMES = NAMES || {};
         var cfgSel = document.getElementById('wgm_cfg');
         if(!cfgSel) return;
-        function esc(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML.replace(/"/g,'&quot;');}
+        var esc = UI.esc;
         function chkReady(){
             var btn = document.getElementById('wgm_submit'); if(!btn) return;
             btn.disabled = !(document.getElementById('wgm_short').value && cfgSel.value);

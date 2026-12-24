@@ -1,10 +1,7 @@
 <?php $gi_ip = function_exists('geoip_ipinfo') && geoip_ipinfo(); $gi_v = $gi_ip ? geonet_view() : null; $gi_st = $gi_ip ? [] : geoip_status(); ?>
 <style>
-.gi-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.7rem}
-.gi-grid .set-row{margin:0}
-.gi-grid .set-row>select{flex:0 1 auto;min-width:0;max-width:19rem}
-.gi-grid .set-row>input[type=number]{width:7.5rem;flex:0 0 auto}
-@media(max-width:1000px){.gi-grid{grid-template-columns:1fr}}
+.set-grid2 .set-row>select{flex:0 1 auto;min-width:0;max-width:19rem}
+.set-grid2 .set-row>input[type=number]{width:7.5rem;flex:0 0 auto}
 .gi-tbl{table-layout:fixed;width:100%;min-width:0}
 .gi-tbl td{min-width:0;overflow-wrap:anywhere}
 .gi-tbl td:first-child{width:2.2rem}
@@ -32,7 +29,7 @@
 @media(max-width:600px){.gi-keep{font-size:.85rem}}
 </style>
 <div class="card">
-    <h2 style="margin-top:0;font-size:1rem">Геобазы</h2>
+    <h2>Геобазы</h2>
     <p class="muted">По ним прослойка определяет страну, провайдера, регион и город адреса: в сессиях и аномалиях пользователей и в статистике Clod Clash.</p>
     <?php if (!$gi_ip && setting('geoip_mode', '') === ''): ?>
     <form method="post" class="info gi-keep" style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.6rem 0">
@@ -46,7 +43,7 @@
     <form method="post" data-autosave>
         <input type="hidden" name="csrf" value="<?= h($token) ?>">
         <input type="hidden" name="action" value="save_geoip_mode">
-        <div class="gi-grid">
+        <div class="set-grid2">
         <div class="set-row">
             <div class="set-info"><div class="set-t">Источник</div><div class="set-d">ipinfo.io точнее определяет регион и город. Локальные базы работают без запросов наружу, но регионы у них заметно хуже.</div></div>
             <select name="geoip_mode" data-reload><?php foreach (geoip_modes() as $gm_k => $gm_l): ?><option value="<?= h($gm_k) ?>" <?= geoip_mode() === $gm_k ? 'selected' : '' ?>><?= h($gm_l) ?></option><?php endforeach; ?></select>
@@ -75,9 +72,8 @@
 <script>
 (function(){
 var V=<?= json_encode($gi_v, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>,CSRF=<?= json_encode((string) $token) ?>,box=document.getElementById('giLive');
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var esc=UI.esc,plural=UI.plural;
 function num(n){return Number(n||0).toLocaleString('ru-RU');}
-function plural(n,a,b,c){n=Math.abs(n)%100;var m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c;}
 function dur(s){s=Math.max(0,Math.round(s));if(s<60)return s+' с';var m=Math.round(s/60);if(m<60)return m+' мин';var h=Math.floor(m/60);m=m%60;if(h<48)return h+' ч'+(m?' '+m+' мин':'');var d=Math.round(h/24);return d+' '+plural(d,'день','дня','дней');}
 function ago(s){return s<0?'':(s<5?'только что':dur(s)+' назад');}
 function bar(p,cls){p=Math.max(0,Math.min(100,p));return '<div class="gi-bar'+(cls?' '+cls:'')+'"><i style="width:'+p.toFixed(1)+'%"></i></div>';}
@@ -87,7 +83,7 @@ function draw(){
  else if(v.used>=v.cap)st='<span class="gi-st is-w">лимит на сутки исчерпан</span>';
  else if(qa>0)st='<span class="gi-st is-ok">'+(v.alive?'идёт':'идёт, пока открыта админка')+'</span>';
  else st='<span class="gi-st is-ok">очередь пуста</span>';
- h+='<h2 style="margin-top:0;font-size:1rem">Запросы к ipinfo'+st+'</h2>';
+ h+='<h2>Запросы к ipinfo'+st+'</h2>';
  if(!v.alive)h+='<div class="warn" style="margin:.5rem 0">Планировщик не запущен — очередь разбирается только пока открыта админка, понемногу. Строки для cron — на <a href="?tab=sysinfo">«О системе»</a>, блок «Планировщик».</div>';
  h+='<div class="gi-tiles">';
  h+='<div><div class="k">Сегодня</div><div class="v">'+num(v.used)+' <small>из '+num(v.cap)+'</small></div>'+bar(pct,pct>=100?'is-b':(pct>=80?'is-w':''))+'<div class="d">сброс через '+dur(v.reset)+' (полночь UTC)</div></div>';
@@ -126,7 +122,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)poll
     <form method="post" data-autosave style="margin-top:.6rem">
         <input type="hidden" name="csrf" value="<?= h($token) ?>">
         <input type="hidden" name="action" value="save_geoip">
-        <div class="gi-grid">
+        <div class="set-grid2">
         <div class="set-row">
             <div class="set-info"><div class="set-t">Обновлять базы сами</div><div class="set-d">С зеркала ip-location-db — раз в неделю, DB-IP — раз в месяц. Выключите, если кладёте свои файлы.</div></div>
             <label class="switch"><input type="checkbox" name="geoip_auto" <?= geoip_auto() ? 'checked' : '' ?>><span class="sl"></span></label>

@@ -6,8 +6,7 @@ sqcfgInitEdit();
     var NZP = WGX_CFG.presets;
     var D = WGX_CFG.cells || {};
     var $ = function(id){ return document.getElementById(id); };
-    function esc(s){ var d = document.createElement('div'); d.textContent = (s == null ? '' : String(s)); return d.innerHTML; }
-    function ago(ts){ if (!ts) return ''; var d = Math.max(0, Math.floor(Date.now() / 1000) - ts); if (d < 3600) return Math.max(1, Math.floor(d / 60)) + ' мин назад'; if (d < 86400) return Math.floor(d / 3600) + ' ч назад'; return Math.floor(d / 86400) + ' дн назад'; }
+    var esc = UI.esc, ago = UI.ago;
 
     var stF = '', poolF = '', q = '', sel = false, picked = {};
     var chips = Array.prototype.slice.call(document.querySelectorAll('.wgx-chip'));

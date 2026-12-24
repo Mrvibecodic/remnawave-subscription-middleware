@@ -1,6 +1,6 @@
     <style>#hw_blocked{field-sizing:content;min-height:53px;max-height:70vh;resize:none;overflow-y:auto;padding-bottom:calc(.6rem + 1lh)}</style>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">HWID / ручная блокировка</h2>
+        <h2>HWID / ручная блокировка</h2>
         <p class="muted">Что увидит юзер, заблокированный по HWID (вкладка «Пользователи» → Устройства → Блок) или вручную (вкладка <a href="?tab=overrides" style="color:var(--accent-text)">Оверрайды</a>, причина <b>blocked</b>). Снимается только там же. Жёсткая блокировка не зависит от грейс-периода.</p>
         <form method="post" data-autosave>
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -27,10 +27,9 @@
         </form>
     </div>
     <script>
-    function hwEsc(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML;}
     function hwRender(){
         var el=document.getElementById('hw_blocked');
-        var rows=(el?el.value.split('\n'):[]).map(function(s){return s.trim();}).filter(function(s){return s.length;}).map(function(n){return '<div class="srow"><span class="dot"></span><span class="nm">'+hwEsc(n)+'</span><span class="pg">—</span></div>';});
+        var rows=(el?el.value.split('\n'):[]).map(function(s){return s.trim();}).filter(function(s){return s.length;}).map(function(n){return '<div class="srow"><span class="dot"></span><span class="nm">'+UI.esc(n)+'</span><span class="pg">—</span></div>';});
         var te=document.getElementById('hw_pvtitle'); if(te) te.textContent='(как у origin)';
         var se=document.getElementById('hw_pvsub'); if(se) se.textContent='Сценарий: подписка заблокирована';
         var le=document.getElementById('hw_pvlist'); if(le) le.innerHTML=rows.length?rows.join(''):'<div class="ph-empty">пусто — добавьте строки слева</div>';

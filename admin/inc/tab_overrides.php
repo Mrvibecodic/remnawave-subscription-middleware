@@ -1,5 +1,5 @@
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Добавить оверрайд вручную</h2>
+        <h2>Добавить оверрайд вручную</h2>
         <p class="muted"><b>blocked</b> — жёсткая блокировка по HWID: прослойка отдаёт конфиг-заглушку, снимается только здесь. Тексты заглушки — во вкладке <a href="?tab=hwid">HWID</a>. <b>expired</b> — пометка истёкшей подписки (будущий expire из заголовка перебьёт); подменой для истёкших занимается грейс-сквад, см. вкладку <a href="?tab=subst">Грейс-сквад</a>.</p>
         <form method="post">
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -35,7 +35,7 @@
                 $since = $ov_exp ?: strtotime((string) ($o['created_at'] ?? ''));
                 if ($since) $till_ts = (int) $since + $od_days * 86400;
             }
-            if ($till_ts > 0) return '<span class="ov-till" data-ts="' . $till_ts . '">' . date('Y-m-d', $till_ts) . '</span>';
+            if ($till_ts > 0) return '<span data-fmt="Y-m-d" data-ts="' . $till_ts . '">' . date('Y-m-d', $till_ts) . '</span>';
             return '—';
         };
         ?>
@@ -50,7 +50,7 @@
                 <td><span class="tag <?= h($o['source']) ?>"><?= h($o['source']) ?></span></td>
                 <td class="c-txt"><?= h($o['username']) ?></td>
                 <td class="c-txt"><?= h($o['note']) ?></td>
-                <td class="muted c-dt ov-time" data-ts="<?= (int) $o['updated_ep'] ?>"><?= h($o['updated_at']) ?></td>
+                <td class="muted c-dt" data-fmt="Y-m-d H:i:s" data-ts="<?= (int) $o['updated_ep'] ?>"><?= h($o['updated_at']) ?></td>
                 <td class="muted"><?= $od_cell($o) ?></td>
                 <td><form method="post" onsubmit="return uiConfirmForm(this,'Удалить оверрайд?')">
                     <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -65,6 +65,5 @@
         <div id="ov_pgrBot" class="pgr-bot"></div>
     </div>
     <script>
-    document.querySelectorAll('.ov-till[data-ts],.ov-time[data-ts]').forEach(function(td){var ep=parseInt(td.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);if(isNaN(d.getTime()))return;function p(n){return(n<10?'0':'')+n;}td.textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+(td.classList.contains('ov-time')?' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()):'');});
     LogPager({bodyId:'ovBody', topId:'ov_pgrTop', botId:'ov_pgrBot', storeKey:'pg_overrides'});
     </script>

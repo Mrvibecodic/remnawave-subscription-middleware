@@ -20,10 +20,6 @@
     .si-bar2{flex:1 1 0;min-width:2px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:2px 2px 0 0;overflow:hidden}
     .si-bar2.zero{background:var(--line);opacity:.5}
     #siApi .coll-body{transition:opacity .25s ease}
-    .api-sw{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg2)}
-    .api-sw a{padding:.35rem .7rem;font-size:.8rem;color:var(--muted);text-decoration:none;border-left:1px solid var(--line)}
-    .api-sw a:first-child{border-left:0}
-    .api-sw a.on{background:var(--accent-light);color:var(--accent-text);font-weight:600}
     .api-sp{display:flex;align-items:flex-end;gap:1px;height:56px;padding:.4rem .5rem;background:var(--bg2);border:1px solid var(--line);border-radius:10px;margin:.2rem 0 .9rem}
     .api-sp i{flex:1 1 0;min-width:1px;background:var(--accent);border-radius:1px 1px 0 0;opacity:.85}
     .api-sp i.z{background:var(--line);height:2px!important;opacity:.6}

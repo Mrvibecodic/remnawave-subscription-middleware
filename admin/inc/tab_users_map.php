@@ -9,15 +9,12 @@ $cm_cfg = ['on' => $cm_on, 'keep' => $cm_keep, 'presets' => cmap_presets(), 'ttl
 // Большая сводка в HTML не встраивается — её приносит сжатый ajax из того же кэша.
 if ($cm_cfg['d'] !== null && strlen((string) json_encode($cm_cfg['d'], $cm_js)) > 200000) $cm_cfg['d'] = null;
 ?>
+    <link rel="stylesheet" href="assets/mapview.css?v=<?= substr(@md5_file(__DIR__ . '/../assets/mapview.css') ?: '0', 0, 10) ?>">
     <link rel="stylesheet" href="assets/tab_users_map.css?v=<?= substr(@md5_file(__DIR__ . '/../assets/tab_users_map.css') ?: '0', 0, 10) ?>">
 
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="cmi-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
         <symbol id="cmi-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
-        <symbol id="cmi-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-        <symbol id="cmi-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-        <symbol id="cmi-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
-        <symbol id="cmi-full" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
         <symbol id="cmi-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
         <symbol id="cmi-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
         <symbol id="cmi-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
@@ -78,25 +75,14 @@ if ($cm_cfg['d'] !== null && strlen((string) json_encode($cm_cfg['d'], $cm_js)) 
         <div class="warn cm-off">Сбор «Сессий» выключен — новых данных нет, показана накопленная история. Включить можно в блоке <a href="?tab=users#uxSess">«Сессии»</a> на вкладке «Список».</div>
 <?php endif; ?>
 
-        <div class="cm-kpis" id="cmKpi"></div>
+        <div class="kpis cm-kpis" id="cmKpi"></div>
 
         <div class="cm-grid">
             <div>
-                <div class="cm-box" id="cmBox">
-                    <div class="cm-mapw" id="cmMapW">
-                    <svg class="cm-map" id="cmMap" viewBox="0 0 1000 540" xmlns="http://www.w3.org/2000/svg"><g id="cmGR"></g><g id="cmGC"></g></svg>
-                    <div class="cm-ov" id="cmOv"></div>
+                <div class="mapv" id="cmBox">
+                    <div class="mapv-dots" id="cmOv"></div>
                     <div class="cm-focus" id="cmFocus"><span class="cm-fl" id="cmFocusF"></span><b id="cmFocusT"></b><button type="button" id="cmFocusX" aria-label="Снять выделение" data-tip="Снять выделение"><svg class="cmi" width="15" height="15"><use href="#cmi-x"/></svg></button></div>
-                    <div class="cm-zoom">
-                        <button type="button" id="cmZin" aria-label="Приблизить" data-tip="Приблизить"><svg class="cmi" width="15" height="15"><use href="#cmi-plus"/></svg></button>
-                        <button type="button" id="cmZout" aria-label="Отдалить" data-tip="Отдалить" disabled><svg class="cmi" width="15" height="15"><use href="#cmi-minus"/></svg></button>
-                        <button type="button" id="cmZreset" aria-label="Вся карта" data-tip="Вся карта" hidden><svg class="cmi" width="15" height="15"><use href="#cmi-reset"/></svg></button>
-                        <button type="button" id="cmZfs" aria-label="Во весь экран" data-tip="Во весь экран"><svg class="cmi" width="15" height="15"><use href="#cmi-full"/></svg></button>
-                    </div>
-                    <div class="cm-tip" id="cmTip"></div>
                     <div class="cm-pop" id="cmPop" role="dialog"></div>
-                    <div class="cm-hint" id="cmHint">Ctrl + колесо — масштаб</div>
-                    </div>
                 </div>
                 <div class="cm-legend" id="cmLeg"></div>
                 <p class="cm-note">Регион — по адресу клиента (ipinfo.io или база городов). У мобильных операторов адрес часто числится в городе, где оператор выходит в интернет, а не там, где абонент. История хранится столько же, сколько сессии — <?= (int) $cm_keep ?> <?= ($cm_keep % 10 === 1 && $cm_keep % 100 !== 11) ? 'день' : (($cm_keep % 10 >= 2 && $cm_keep % 10 <= 4 && ($cm_keep % 100 < 10 || $cm_keep % 100 >= 20)) ? 'дня' : 'дней') ?>.</p>
@@ -108,5 +94,6 @@ if ($cm_cfg['d'] !== null && strlen((string) json_encode($cm_cfg['d'], $cm_js)) 
     <script>window.CMAP_CFG = <?= json_encode($cm_cfg, $cm_js) ?>;</script>
     <script src="assets/cis.js?v=<?= substr(@md5_file(__DIR__ . '/../assets/cis.js') ?: '0', 0, 10) ?>"></script>
     <script src="assets/cisname.js?v=<?= substr(@md5_file(__DIR__ . '/../assets/cisname.js') ?: '0', 0, 10) ?>"></script>
+    <script src="assets/mapview.js?v=<?= substr(@md5_file(__DIR__ . '/../assets/mapview.js') ?: '0', 0, 10) ?>"></script>
     <script src="assets/tab_users_map.js?v=<?= substr(@md5_file(__DIR__ . '/../assets/tab_users_map.js') ?: '0', 0, 10) ?>"></script>
 <?php endif; ?>

@@ -2,29 +2,24 @@
     'use strict';
     var M = window.SUBMW_CIS, C = window.CMAP_CFG, $ = function (id) { return document.getElementById(id); };
     if (!M || !C || !$('cmBox')) return;
-    var NS = 'http://www.w3.org/2000/svg', DAY = 86400;
-    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
-    var plural = function (n, a, b, c) { var x = n % 10, y = n % 100; return x === 1 && y !== 11 ? a : (x >= 2 && x <= 4 && (y < 10 || y >= 20) ? b : c); };
+    var DAY = 86400;
+    var esc = UI.esc, plural = UI.plural, ago = UI.ago, getj = UI.get;
     var fmt = function (n) { return Number(n).toLocaleString('ru-RU'); };
     var flag = function (cc) { return /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(127397 + cc.charCodeAt(0), 127397 + cc.charCodeAt(1)) : ''; };
     var nflag = function (cc, nm) { return /^\uD83C[\uDDE6-\uDDFF]/.test(String(nm || '')) ? '' : flag(cc) + ' '; };
     var dn = null; try { dn = new Intl.DisplayNames(['ru'], {type: 'region'}); } catch (e) {}
     var ccName = function (cc) { try { return dn && cc ? dn.of(cc) : cc; } catch (e) { return cc; } };
-    var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
     var nowS = function () { return Math.floor(Date.now() / 1000); };
-    var tFmt = function (t, f) { var d = new Date(t * 1000); return f === 't' ? p2(d.getHours()) + ':' + p2(d.getMinutes()) : p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + (f === 'd' ? '' : ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes())); };
-    var ago = function (t) { var s = Math.max(0, nowS() - t); return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' мин назад' : s < 86400 ? Math.round(s / 3600) + ' ч назад' : Math.round(s / 86400) + ' дн назад'; };
+    var tFmt = function (t, f) { return UI.date(t, f === 't' ? 'H:i' : f === 'd' ? 'd.m' : 'd.m H:i'); };
     var dur = function (s) { return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' мин' : Math.round(s / 3600) + ' ч'; };
     var ico = function (id) { return '<svg class="cmi"><use href="#cmi-' + id + '"/></svg>'; };
-    var locTs = function (root) { (root || document).querySelectorAll('.cm-ts[data-ts]').forEach(function (e) { var t = +e.getAttribute('data-ts'); if (t) e.textContent = tFmt(t, e.getAttribute('data-f')); }); };
-    var getj = function (q) { return fetch('?ajax=' + q, {credentials: 'same-origin', cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return {ok: false, error: 'Нет связи с сервером'}; }); };
 
     var CISCC = {};
     Object.keys(M.r).forEach(function (id) { CISCC[M.r[id].cc] = 1; });
     var regionOf = function (cc, sub) { return CISCC[cc] && window.cisRegionByName ? window.cisRegionByName(M, cc, sub) : null; };
 
     var D = null, NODES = [], REG = [], CL = [], AG = null, DET = null, detSeq = 0, loadSeq = 0, retryN = 0, retryT = 0;
-    var st = {p: String(C.presets[0] || 1), f: 0, t: 0, node: -1, client: -1, region: null, ab: null, page: 0, q: '', sort: 'ip', cc: '', rgf: null, vb: [0, 0, 1000, 540], hovRg: null};
+    var st = {p: String(C.presets[0] || 1), f: 0, t: 0, node: -1, client: -1, region: null, ab: null, page: 0, q: '', sort: 'ip', cc: '', rgf: null, hovRg: null};
 
     var setData = function (d) {
         D = d;
@@ -79,9 +74,8 @@
     var bucket = function (n) { for (var i = 0; i < AG.br.length; i++) if (n <= AG.br[i][1]) return qOf(i); return 5; };
     var brLabel = function (b) { return b[1] === Infinity ? b[0] + '+' : b[0] === b[1] ? String(b[0]) : b[0] + '–' + b[1]; };
 
-    var gR = $('cmGR'), gC = $('cmGC'), PATHS = {};
-    Object.keys(M.r).forEach(function (id) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', M.r[id].d); p.setAttribute('class', 'rg'); p.dataset.id = id; gR.appendChild(p); PATHS[id] = p; });
-    Object.keys(M.c || {}).forEach(function (cc) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', M.c[cc]); p.setAttribute('class', 'cb'); gC.appendChild(p); });
+    var box = $('cmBox'), ov = $('cmOv');
+    var map = MapView({box: box, over: '.cm-b, .cm-pop, .cm-focus', change: function () { if (AG) drawOv(); }}), PATHS = map.paths;
 
     var cur = function () { return st.client >= 0 && CL[st.client] && CL[st.client].s ? CL[st.client] : null; };
     var paint = function () {
@@ -89,7 +83,7 @@
         if (c && st.hovRg) on[st.hovRg] = 1;
         else if (c) c.s.links.forEach(function (L) { if (L.R.rg) on[L.R.rg] = 1; });
         if (st.region) on[st.region] = 1;
-        $('cmMap').classList.toggle('focus', !!(c || st.region || st.ab)); $('cmMap').classList.toggle('cli', !!c);
+        box.classList.toggle('focus', !!(c || st.region || st.ab)); box.classList.toggle('cli', !!c);
         Object.keys(PATHS).forEach(function (id) {
             var b = AG.RB[id], cl = 'rg';
             if (b) cl += ' has q' + bucket(b.n);
@@ -98,21 +92,12 @@
         });
     };
 
-    var box = $('cmBox'), mw = $('cmMapW'), ov = $('cmOv');
-    var asp = function () { if (!box.classList.contains('fs')) return 540 / 1000; var b = mw.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? b.height / b.width : .54; };
-    var pct = function (x, y) { var vb = st.vb; return 'left:' + ((x - vb[0]) / vb[2] * 100).toFixed(3) + '%;top:' + ((y - vb[1]) / vb[3] * 100).toFixed(3) + '%'; };
-    var scale = function () { var b = mw.getBoundingClientRect(); return (b.width || 1000) / st.vb[2]; };
+    var pct = function (x, y) { var at = map.at(x, y); return 'left:' + at[0].toFixed(3) + '%;top:' + at[1].toFixed(3) + '%'; };
     var clusters = function () {
-        var k = scale(), items = Object.keys(AG.RB).map(function (id) { return {ids: [id], x: M.r[id].x, y: M.r[id].y, cl: Object.assign({}, AG.RB[id].cl)}; });
-        items.sort(function (a, b) { return Object.keys(b.cl).length - Object.keys(a.cl).length; });
-        var out = [];
-        items.forEach(function (it) {
-            var hit = null;
-            out.forEach(function (c) { if (!hit && Math.hypot((c.x - it.x) * k, (c.y - it.y) * k) < 26) hit = c; });
-            if (hit) { hit.ids.push(it.ids[0]); Object.assign(hit.cl, it.cl); } else out.push(it);
+        return map.groups(Object.keys(AG.RB).map(function (id) { return {id: id, n: AG.RB[id].n}; })).map(function (g) {
+            var cl = Object.assign.apply(null, [{}].concat(g.ids.map(function (id) { return AG.RB[id].cl; })));
+            return {ids: g.ids, x: g.x, y: g.y, n: Object.keys(cl).length};
         });
-        out.forEach(function (c) { c.n = Object.keys(c.cl).length; });
-        return out;
     };
     var detIps = function (key) {
         if (!DET || !cur() || DET.uid !== cur().uid) return null;
@@ -162,7 +147,7 @@
             ['Провайдеров', fmt(AG.prov) + trend(AG.prov, W.pv), 'по номеру AS'],
             ['Нод', nn + (D.nk ? ' <span class="cm-of">из ' + D.nk + '</span>' : ''), st.node >= 0 ? 'фильтр: ' + esc(NODES[st.node].nm) : 'принимали подключения']
         ];
-        $('cmKpi').innerHTML = K.map(function (x) { return '<div class="cm-kpi"><span class="k">' + x[0] + '</span><span class="v">' + x[1] + '</span><span class="d">' + x[2] + '</span></div>'; }).join('');
+        $('cmKpi').innerHTML = K.map(function (x) { return '<div class="kpi"><span class="k">' + x[0] + '</span><span class="v">' + x[1] + '</span><span class="d">' + x[2] + '</span></div>'; }).join('');
     };
     var legend = function () {
         var cols = AG.br.map(function (b, i) { return '<em><i class="q' + qOf(i) + (i === 0 ? ' f' : '') + (i === AG.br.length - 1 ? ' l' : '') + '"></i>' + brLabel(b) + '</em>'; }).join('');
@@ -171,8 +156,8 @@
     var fresh = function () {
         var el = $('cmFresh');
         if (!D) { el.innerHTML = ''; return; }
-        el.innerHTML = ico('clock') + '<span>Обновлено <b class="cm-ts" data-ts="' + D.ts + '" data-f="dt"></b>' + (D.stale ? (retryN < RETRY.length ? ', сейчас пересчитывается' : ', свежая сводка появится при следующем открытии') : ', следующее — не раньше <b class="cm-ts" data-ts="' + (D.ts + C.ttl) + '" data-f="t"></b>') + '. Сводка строится из «Сессий».</span>';
-        locTs(el);
+        el.innerHTML = ico('clock') + '<span>Обновлено <b data-fmt="d.m H:i" data-ts="' + D.ts + '"></b>' + (D.stale ? (retryN < RETRY.length ? ', сейчас пересчитывается' : ', свежая сводка появится при следующем открытии') : ', следующее — не раньше <b data-fmt="H:i" data-ts="' + (D.ts + C.ttl) + '"></b>') + '. Сводка строится из «Сессий».</span>';
+        UI.localize(el);
     };
 
     var initials = function (nm) { var p = String(nm).replace(/[^a-zа-яё]+/gi, ' ').trim().split(' '); return ((p[0] || '?').slice(0, 1) + (p[1] ? p[1].slice(0, 1) : (p[0] || '').slice(1, 2))) || '?'; };
@@ -247,7 +232,7 @@
         var s = c.s, provN = Object.keys(s.prov).length, nn = Object.keys(s.nodes).length, rn = regCount(s);
         var h = '<div class="cm-sbox"><div class="cm-dh"><div class="top"><button type="button" class="cm-back" id="cmBack">' + ico('back') + 'Все клиенты</button>' + (c.su ? '<a class="cm-open" href="?tab=users&amp;card=' + encodeURIComponent(c.su) + '" data-tip="Карточка пользователя — вкладка «Сессии»">Карточка' + ico('ext') + '</a>' : '') + '</div>'
             + '<div class="nm"><span class="av">' + esc(initials(c.nm)) + '</span><div style="min-width:0"><b>' + esc(c.nm) + '</b>' + (c.su ? '<code>' + esc(c.su) + '</code>' : '') + '</div></div>'
-            + (c.last ? '<div class="ls">Последнее подключение — ' + ago(c.last) + ' (<span class="cm-ts" data-ts="' + c.last + '" data-f="dt"></span>)</div>' : '') + '</div>'
+            + (c.last ? '<div class="ls">Последнее подключение — ' + ago(c.last) + ' (<span data-fmt="d.m H:i" data-ts="' + c.last + '"></span>)</div>' : '') + '</div>'
             + '<div class="cm-tiles"><div class="cm-tile"><div class="v">' + c.ip + '</div><div class="k">IP</div></div><div class="cm-tile"><div class="v">' + rn + '</div><div class="k">' + plural(rn, 'регион', 'региона', 'регионов') + '</div></div><div class="cm-tile"><div class="v">' + provN + '</div><div class="k">' + plural(provN, 'провайдер', 'провайдера', 'провайдеров') + '</div></div><div class="cm-tile"><div class="v">' + nn + '</div><div class="k">' + plural(nn, 'нода', 'ноды', 'нод') + '</div></div></div>';
         if (!DET || DET.uid !== c.uid) return h + '<div class="cm-sec"><div class="cm-empty">' + (DET && DET.err ? esc(DET.err) : 'Загружаю подключения…') + '</div></div></div>';
         h += histHtml();
@@ -258,7 +243,7 @@
             prov.forEach(function (pv) {
                 Object.keys(pv.ips).sort(function (a, b) { return pv.ips[b].last - pv.ips[a].last; }).forEach(function (ip) {
                     var x = pv.ips[ip], city = DET.city[ip];
-                    ipRows += '<div class="cm-ip"><code>' + esc(ip) + '</code><span class="w">последний раз <span class="cm-ts" data-ts="' + x.last + '" data-f="dt"></span></span>'
+                    ipRows += '<div class="cm-ip"><code>' + esc(ip) + '</code><span class="w">последний раз <span data-fmt="d.m H:i" data-ts="' + x.last + '"></span></span>'
                         + '<span class="ns">' + (prov.length > 1 || city ? '<span class="cm-pv">' + esc((pv.asn ? 'AS' + pv.asn + ' ' : '') + (pv.org || '') + (city ? ' · ' + city : '')) + '</span>' : '') + Object.keys(x.nodes).map(function (n) { return '<span class="cm-nc">' + esc(n) + '</span>'; }).join('') + '</span></div>';
                 });
             });
@@ -272,7 +257,7 @@
     var side = function () {
         var el = $('cmSide'), c = cur();
         el.innerHTML = c ? sideClient(c) : sideList();
-        locTs(el);
+        UI.localize(el);
         var q = $('cmQ'); if (q) { q.addEventListener('input', function () { st.q = q.value; st.page = 0; var pos = q.selectionStart; side(); var n = $('cmQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }); }
         var so = $('cmSort'); if (so) so.addEventListener('change', function () { st.sort = so.value; st.page = 0; side(); });
     };
@@ -302,7 +287,7 @@
     var closePop = function () { pop.classList.remove('open'); };
     var placePop = function () {
         if (!pop.classList.contains('open') || !st.region) return;
-        var bx = mw.getBoundingClientRect(), vb = st.vb, x = (M.r[st.region].x - vb[0]) / vb[2] * bx.width, y = (M.r[st.region].y - vb[1]) / vb[3] * bx.height;
+        var bx = box.getBoundingClientRect(), at = map.at(M.r[st.region].x, M.r[st.region].y), x = at[0] / 100 * bx.width, y = at[1] / 100 * bx.height;
         var w = pop.offsetWidth, hh = pop.offsetHeight, left = x + 22, top = y - 30;
         if (left + w > bx.width - 50) left = x - w - 22;
         if (left < 8) left = 8;
@@ -311,7 +296,7 @@
         pop.style.left = left + 'px'; pop.style.top = top + 'px';
     };
 
-    var render = function () { fillNodes(); aggregate(); paint(); drawOv(); kpis(); legend(); side(); focusBar(); fresh(); $('cmPerT').textContent = perText(); zoomBtns(); };
+    var render = function () { fillNodes(); aggregate(); paint(); drawOv(); kpis(); legend(); side(); focusBar(); fresh(); $('cmPerT').textContent = perText(); };
     var refresh = function () { paint(); drawOv(); side(); focusBar(); };
     var resetSel = function () { st.client = -1; st.region = null; st.ab = null; st.hovRg = null; DET = null; closePop(); };
 
@@ -350,79 +335,34 @@
         });
     };
 
-    var clampVb = function () {
-        var vb = st.vb, a = asp(), cl = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
-        vb[2] = cl(vb[2], 110, 1000); vb[3] = vb[2] * a;
-        vb[0] = vb[2] >= 1000 ? 0 : cl(vb[0], 0, 1000 - vb[2]);
-        vb[1] = vb[3] >= 540 ? (540 - vb[3]) / 2 : cl(vb[1], 0, 540 - vb[3]);
-    };
-    var applyVb = function () { clampVb(); $('cmMap').setAttribute('viewBox', st.vb.map(function (v) { return v.toFixed(2); }).join(' ')); if (AG) drawOv(); zoomBtns(); };
-    var zoomBtns = function () { $('cmZout').disabled = st.vb[2] >= 999; $('cmZreset').hidden = st.vb[2] >= 999; $('cmZin').disabled = st.vb[2] <= 111; };
-    var zoomAt = function (fx, fy, f) { var vb = st.vb, w = Math.max(110, Math.min(1000, vb[2] * f)), r = w / vb[2]; vb[0] = fx - (fx - vb[0]) * r; vb[1] = fy - (fy - vb[1]) * r; vb[2] = w; applyVb(); };
     var fitTo = function (pts) {
-        if (!pts.length) return;
-        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
-        var a = asp(), w = Math.max(340, (x1 - x0) * 1.5, (y1 - y0) * 1.9 / a);
-        if (w >= 900) w = 1000;
-        st.vb = [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - w * a / 2, w, w * a]; applyVb();
+        var X = pts.map(function (p) { return p[0]; }), Y = pts.map(function (p) { return p[1]; });
+        var x0 = Math.min.apply(null, X), x1 = Math.max.apply(null, X), y0 = Math.min.apply(null, Y), y1 = Math.max.apply(null, Y);
+        map.go((x0 + x1) / 2, (y0 + y1) / 2, Math.max(340, (x1 - x0) * 1.5, (y1 - y0) * 3.5), true);
     };
-    $('cmZin').addEventListener('click', function () { zoomAt(st.vb[0] + st.vb[2] / 2, st.vb[1] + st.vb[3] / 2, 1 / 1.6); });
-    $('cmZout').addEventListener('click', function () { zoomAt(st.vb[0] + st.vb[2] / 2, st.vb[1] + st.vb[3] / 2, 1.6); });
-    $('cmZreset').addEventListener('click', function () { st.vb = [0, 0, 1000, 540]; applyVb(); });
-    $('cmZfs').addEventListener('click', function () { box.classList.toggle('fs'); requestAnimationFrame(applyVb); });
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
         if ($('cmPP').classList.contains('open')) { $('cmPP').classList.remove('open'); return; }
         if (pop.classList.contains('open')) { st.region = null; closePop(); refresh(); return; }
-        if (box.classList.contains('fs')) { box.classList.remove('fs'); requestAnimationFrame(applyVb); return; }
+        if (map.isFs()) { map.exitFs(); return; }
         if (st.client >= 0 || st.ab) clearSel();
     });
-    var hintT = 0, hint = function () { var h = $('cmHint'); h.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(function () { h.classList.remove('on'); }, 1300); };
-    mw.addEventListener('wheel', function (e) {
-        if (!(e.ctrlKey || e.metaKey) && !box.classList.contains('fs')) { hint(); return; }
-        e.preventDefault(); var b = mw.getBoundingClientRect(), vb = st.vb;
-        zoomAt(vb[0] + (e.clientX - b.left) / b.width * vb[2], vb[1] + (e.clientY - b.top) / b.height * vb[3], e.deltaY > 0 ? 1.25 : 1 / 1.25);
-    }, {passive: false});
-    var drag = null, moved = false;
-    mw.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0 || e.target.closest('.cm-zoom,.cm-pop,.cm-focus')) return;
-        drag = {x: e.clientX, y: e.clientY, vb: st.vb.slice(), id: e.pointerId}; moved = false;
-    });
-    window.addEventListener('pointermove', function (e) {
-        if (!drag) return;
-        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (!moved && Math.hypot(dx, dy) < 5) return;
-        if (!moved) { moved = true; box.classList.add('drag'); try { mw.setPointerCapture(drag.id); } catch (x) {} hideTip(); }
-        var b = mw.getBoundingClientRect(); st.vb[0] = drag.vb[0] - dx / b.width * drag.vb[2]; st.vb[1] = drag.vb[1] - dy / b.height * drag.vb[3]; applyVb();
-    });
-    window.addEventListener('pointerup', function () { if (drag) { drag = null; box.classList.remove('drag'); setTimeout(function () { moved = false; }, 0); } });
-    window.addEventListener('resize', function () { applyVb(); });
-
-    var tip = $('cmTip'), hideTip = function () { tip.style.display = 'none'; };
-    var showTip = function (e, html) {
-        tip.innerHTML = html; tip.style.display = 'block';
-        var b = box.getBoundingClientRect(), x = e.clientX - b.left + 14, y = e.clientY - b.top + 14;
-        if (x + tip.offsetWidth > b.width - 6) x = e.clientX - b.left - tip.offsetWidth - 14;
-        if (y + tip.offsetHeight > b.height - 6) y = e.clientY - b.top - tip.offsetHeight - 14;
-        tip.style.left = Math.max(6, x) + 'px'; tip.style.top = Math.max(6, y) + 'px';
-    };
     box.addEventListener('mousemove', function (e) {
-        if ((drag && moved) || !AG) return;
+        if (box.classList.contains('dragging') || !AG) return;
         var t = e.target, p = t.closest && t.closest('path.rg'), b0 = t.closest && t.closest('.cm-b');
-        if (t.closest && t.closest('.cm-pop,.cm-zoom,.cm-focus')) return hideTip();
-        if (b0) { var ids = b0.dataset.ids.split(','), n = +b0.textContent; return showTip(e, '<b>' + esc(ids.slice(0, 3).map(function (id) { return M.r[id].n; }).join(', ')) + (ids.length > 3 ? ' и ещё ' + (ids.length - 3) : '') + '</b><div class="m">' + n + ' ' + plural(n, 'клиент', 'клиента', 'клиентов') + (ids.length > 1 ? ' · нажмите, чтобы приблизить' : '') + '</div>'); }
-        if (p) { var id = p.dataset.id, rb = AG.RB[id]; return showTip(e, '<b>' + flag(M.r[id].cc) + ' ' + esc(M.r[id].n) + '</b><div class="m">' + (rb ? rb.n + ' ' + plural(rb.n, 'клиент', 'клиента', 'клиентов') : 'никого') + ' ' + perText() + '</div>'); }
-        hideTip();
+        if (t.closest && t.closest('.cm-pop,.mapv-zoom,.cm-focus')) return map.hideTip();
+        if (b0) { var ids = b0.dataset.ids.split(','), n = +b0.textContent; return map.tip(e, '<b>' + esc(ids.slice(0, 3).map(function (id) { return M.r[id].n; }).join(', ')) + (ids.length > 3 ? ' и ещё ' + (ids.length - 3) : '') + '</b><div class="m">' + n + ' ' + plural(n, 'клиент', 'клиента', 'клиентов') + (ids.length > 1 ? ' · нажмите, чтобы приблизить' : '') + '</div>'); }
+        if (p) { var id = p.dataset.id, rb = AG.RB[id]; return map.tip(e, '<b>' + flag(M.r[id].cc) + ' ' + esc(M.r[id].n) + '</b><div class="m">' + (rb ? rb.n + ' ' + plural(rb.n, 'клиент', 'клиента', 'клиентов') : 'никого') + ' ' + perText() + '</div>'); }
+        map.hideTip();
     });
-    box.addEventListener('mouseleave', hideTip);
     box.addEventListener('click', function (e) {
-        if (moved || !AG) return;
+        if (map.dragged() || !AG) return;
         var t = e.target;
         if (t.closest('#cmPopX')) { st.region = null; closePop(); refresh(); return; }
         if (t.closest('#cmPopMore')) { st.rgf = st.region; st.cc = ''; st.q = ''; st.page = 0; st.region = null; closePop(); refresh(); $('cmSide').scrollIntoView({behavior: 'smooth', block: 'nearest'}); return; }
         if (t.closest('#cmFocusX')) { clearSel(); return; }
         var cr = t.closest('.cm-crow'); if (cr) { selectClient(+cr.dataset.c); return; }
-        if (t.closest('.cm-pop,.cm-zoom')) return;
+        if (t.closest('.cm-pop,.mapv-zoom')) return;
         var b0 = t.closest('.cm-b');
         if (b0) {
             var ids = b0.dataset.ids.split(',');
@@ -436,7 +376,7 @@
     $('cmSide').addEventListener('click', function (e) {
         var t = e.target;
         var cr = t.closest('.cm-crow'); if (cr) { selectClient(+cr.dataset.c); if (window.innerWidth <= 1180) box.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
-        if (t.closest('#cmBack')) { clearSel(); st.vb = [0, 0, 1000, 540]; applyVb(); return; }
+        if (t.closest('#cmBack')) { clearSel(); map.reset(); return; }
         if (t.closest('#cmPgP')) { st.page--; side(); return; }
         if (t.closest('#cmPgN')) { st.page++; side(); return; }
         if (t.closest('#cmRgX')) { st.rgf = null; st.page = 0; refresh(); return; }
@@ -453,7 +393,7 @@
     };
     nsel.addEventListener('change', function () { st.node = +nsel.value; resetSel(); st.cc = ''; st.rgf = null; st.page = 0; render(); });
 
-    var pp = $('cmPP'), ymd = function (t) { var d = new Date(t * 1000); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+    var pp = $('cmPP'), ymd = function (t) { return UI.date(t, 'Y-m-d'); };
     var dayStart = function (v) { var p = v.split('-'); return Math.floor(new Date(+p[0], +p[1] - 1, +p[2]).getTime() / 1000); };
     var minTs = function () { return nowS() - C.keep * DAY; };
     var setPer = function (btn) { document.querySelectorAll('#cmPer button').forEach(function (x) { x.classList.toggle('on', x === btn); }); };

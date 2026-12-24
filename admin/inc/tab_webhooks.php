@@ -1,7 +1,7 @@
     <?php $wh_panel_on = panel_webhook_enabled(); ?>
     <section class="<?= coll_cls('wh_env', $wh_panel_on === true) ?>" data-coll="wh_env">
         <button type="button" class="coll-head" onclick="collToggle(this)"><span>Как включить вебхук в Remnawave</span>
-            <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="coll-hr"><span class="chev"></span></span>
         </button>
         <div class="coll-body">
             <?php if ($wh_panel_on === false): ?>
@@ -35,7 +35,7 @@ WEBHOOK_SECRET_HEADER=<?= h(webhook_secret() ?: '<секрет из «Подкл
         }
     </style>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Раздвоение вебхука («тройник») <button type="button" class="qh" onclick="help('forward')" aria-label="Справка">?</button></h2>
+        <h2>Раздвоение вебхука («тройник») <button type="button" class="qh" onclick="help('forward')" aria-label="Справка">?</button></h2>
         <p class="muted">Нужен, если адресатам нужны <b>разные секреты</b> или пересылка после обработки прослойкой. Если всем хватает одного секрета — проще перечислить URL-ы через запятую прямо в <code>WEBHOOK_URL</code> панели. Подробнее — по «?». URL прослойки: <code><?= h($wh_url) ?></code>.</p>
         <form method="post" id="fwdForm" data-autosave>
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -67,13 +67,12 @@ WEBHOOK_SECRET_HEADER=<?= h(webhook_secret() ?: '<секрет из «Подкл
     <script>
     var FWD_TARGETS = <?= json_encode(forward_targets(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     var FWD_CSRF = <?= json_encode($token) ?>;
-    function fwdEsc(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML.replace(/"/g,'&quot;');}
     function fwdRowHtml(t){
         t=t||{};
         return '<div class="fwd-row">'+
-            '<input type="text" class="f-name" placeholder="бот" value="'+fwdEsc(t.name||'')+'">'+
-            '<input type="text" class="f-url" placeholder="https://bot.example.com/webhook" value="'+fwdEsc(t.url||'')+'">'+
-            '<input type="password" class="f-secret" placeholder="секрет" value="'+fwdEsc(t.secret||'')+'">'+
+            '<input type="text" class="f-name" placeholder="бот" value="'+UI.esc(t.name||'')+'">'+
+            '<input type="text" class="f-url" placeholder="https://bot.example.com/webhook" value="'+UI.esc(t.url||'')+'">'+
+            '<input type="password" class="f-secret" placeholder="секрет" value="'+UI.esc(t.secret||'')+'">'+
             '<label class="fwd-chk"><input type="checkbox" class="f-en" '+((t.enabled===false)?'':'checked')+'> вкл</label>'+
             '<button type="button" class="fwd-del" onclick="this.closest(\'.fwd-row\').remove();fwdSync()">×</button>'+
         '</div>';
@@ -117,12 +116,12 @@ WEBHOOK_SECRET_HEADER=<?= h(webhook_secret() ?: '<секрет из «Подкл
         var f=new FormData(); f.append('csrf',FWD_CSRF);
         f.append('targets', JSON.stringify(fwdCollect()));
         fetch('?ajax=test_forward',{method:'POST',body:f}).then(function(r){return r.json();}).then(function(d){
-            if(!d.ok){ res.innerHTML='<div class="warn">Ошибка: '+fwdEsc(d.error||'')+'</div>'; return; }
+            if(!d.ok){ res.innerHTML='<div class="warn">Ошибка: '+UI.esc(d.error||'')+'</div>'; return; }
             var rows=d.results||[];
             if(!rows.length){ res.innerHTML='<div class="muted">Нет включённых адресатов с корректным URL. Заполните URL и отметьте «Вкл».</div>'; return; }
             res.innerHTML=rows.map(function(x){
-                var ok=x.ok?'<span class="tag normal">ok '+x.code+'</span>':'<span class="tag error">'+(x.code||'—')+(x.error?(' '+fwdEsc(x.error)):'')+'</span>';
-                return '<div class="ln">'+ok+' &nbsp;'+fwdEsc(x.name||x.url)+'</div>';
+                var ok=x.ok?'<span class="tag normal">ok '+x.code+'</span>':'<span class="tag error">'+(x.code||'—')+(x.error?(' '+UI.esc(x.error)):'')+'</span>';
+                return '<div class="ln">'+ok+' &nbsp;'+UI.esc(x.name||x.url)+'</div>';
             }).join('');
         }).catch(function(){ res.innerHTML='<div class="warn">Сетевая ошибка</div>'; });
     }

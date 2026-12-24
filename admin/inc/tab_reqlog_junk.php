@@ -26,14 +26,6 @@ $jk_state = static function ($r, $cut_word) {
 };
 ?>
     <style>
-    .rl-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin:0 0 1.1rem}
-    .rl-kpi{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:.8rem .95rem;display:flex;flex-direction:column;gap:.15rem;min-height:96px}
-    .rl-kpi .k{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;line-height:1.3}
-    .rl-kpi .v{font-size:1.55rem;font-weight:700;color:var(--text-strong);line-height:1.2;font-variant-numeric:tabular-nums}
-    .rl-kpi .v small{font-size:.95rem;font-weight:500;color:var(--muted)}
-    .rl-kpi .d{font-size:.76rem;color:var(--muted);margin-top:auto}
-    @media(max-width:1100px){.rl-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:340px){.rl-kpis{grid-template-columns:1fr}}
     .jk-spark{display:flex;align-items:flex-end;gap:3px;height:56px}
     .jk-spark i{flex:1;border-radius:3px 3px 0 0;min-height:3px;background:var(--accent-light);position:relative}
     .jk-spark i b{position:absolute;left:0;right:0;bottom:0;background:var(--accent);border-radius:3px 3px 0 0}
@@ -120,11 +112,11 @@ $jk_state = static function ($r, $cut_word) {
                 </form>
             </div>
         </div>
-        <div class="rl-kpis" style="margin-top:1rem">
-            <div class="rl-kpi"><span class="k">Мусорных запросов</span><span class="v"><?= number_format($jk_k['n'], 0, '', ' ') ?><?= kpi_trend($jk_k['n'], $jk_prev['n'] ?? null, 'Было за прошлые 24 часа', false) ?></span><span class="d">в час до <?= number_format($jk_k['peak'], 0, '', ' ') ?></span></div>
-            <div class="rl-kpi"><span class="k">Отрезано правилами</span><span class="v"><?= number_format($jk_k['cut'], 0, '', ' ') ?><?php if ($jk_k['n'] > 0): ?> <small><?= (int) round($jk_k['cut'] * 100 / $jk_k['n']) ?>%</small><?php endif; ?><?= kpi_trend($jk_k['cut'], $jk_prev['cut'] ?? null, 'Было за прошлые 24 часа', false) ?></span><span class="d">панель не трогали</span></div>
-            <div class="rl-kpi"><span class="k">Ушло в панель</span><span class="v"><?= number_format($jk_pass, 0, '', ' ') ?><?= kpi_trend($jk_pass, $jk_prev ? max(0, $jk_prev['n'] - $jk_prev['cut']) : null, 'Было за прошлые 24 часа', false) ?></span><span class="d"><?= $jk_k['dry'] > 0 ? 'ещё ' . number_format($jk_k['dry'], 0, '', ' ') . ' отрезал бы режим «только считать»' : 'прошли без правил' ?></span></div>
-            <div class="rl-kpi"><span class="k">Уникальных IP</span><span class="v"><?= number_format($jk_k['ips'], 0, '', ' ') ?></span><span class="d"><?= $jk_k['top'] !== '' ? 'больше всех: ' . h($jk_k['top']) : '—' ?></span></div>
+        <div class="kpis" style="margin-top:1rem">
+            <div class="kpi"><span class="k">Мусорных запросов</span><span class="v"><?= number_format($jk_k['n'], 0, '', ' ') ?><?= kpi_trend($jk_k['n'], $jk_prev['n'] ?? null, 'Было за прошлые 24 часа', false) ?></span><span class="d">в час до <?= number_format($jk_k['peak'], 0, '', ' ') ?></span></div>
+            <div class="kpi"><span class="k">Отрезано правилами</span><span class="v"><?= number_format($jk_k['cut'], 0, '', ' ') ?><?php if ($jk_k['n'] > 0): ?> <small><?= (int) round($jk_k['cut'] * 100 / $jk_k['n']) ?>%</small><?php endif; ?><?= kpi_trend($jk_k['cut'], $jk_prev['cut'] ?? null, 'Было за прошлые 24 часа', false) ?></span><span class="d">панель не трогали</span></div>
+            <div class="kpi"><span class="k">Ушло в панель</span><span class="v"><?= number_format($jk_pass, 0, '', ' ') ?><?= kpi_trend($jk_pass, $jk_prev ? max(0, $jk_prev['n'] - $jk_prev['cut']) : null, 'Было за прошлые 24 часа', false) ?></span><span class="d"><?= $jk_k['dry'] > 0 ? 'ещё ' . number_format($jk_k['dry'], 0, '', ' ') . ' отрезал бы режим «только считать»' : 'прошли без правил' ?></span></div>
+            <div class="kpi"><span class="k">Уникальных IP</span><span class="v"><?= number_format($jk_k['ips'], 0, '', ' ') ?></span><span class="d"><?= $jk_k['top'] !== '' ? 'больше всех: ' . h($jk_k['top']) : '—' ?></span></div>
         </div>
         <div class="jk-spark" id="jkSpark">
             <?php foreach ($jk['hours'] as $jh): ?><i style="height:<?= max(3, (int) round($jh['n'] * 100 / $jk_max)) ?>%" data-h="<?= (int) $jh['h'] ?>" data-n="<?= (int) $jh['n'] ?>" data-c="<?= (int) $jh['cut'] ?>"><b style="height:<?= $jh['n'] > 0 ? (int) round($jh['cut'] * 100 / $jh['n']) : 0 ?>%"></b></i><?php endforeach; ?>
@@ -308,21 +300,15 @@ $jk_state = static function ($r, $cut_word) {
     <script>
     (function(){
     var $=function(id){return document.getElementById(id);};
-    var p2=function(n){return (n<10?'0':'')+n;};
-    var today=new Date();
+    var today=UI.date(Date.now()/1000,'d.m.Y');
     document.querySelectorAll('.jk-t[data-ts]').forEach(function(el){
-        var d=new Date(parseInt(el.dataset.ts,10)*1000);if(isNaN(d.getTime()))return;
-        var hm=p2(d.getHours())+':'+p2(d.getMinutes());
-        var dm=d.toDateString()===today.toDateString()?'сегодня':p2(d.getDate())+'.'+p2(d.getMonth()+1);
-        if(el.dataset.f==='t'){el.textContent=hm+':'+p2(d.getSeconds());return;}
-        if(el.dataset.f==='d'){el.textContent=dm;return;}
-        el.textContent=dm+' '+hm;
+        var ts=+el.dataset.ts,dm=UI.date(ts,'d.m.Y')===today?'сегодня':UI.date(ts,'d.m');
+        el.textContent=el.dataset.f==='t'?UI.date(ts,'H:i:s'):el.dataset.f==='d'?dm:dm+' '+UI.date(ts,'H:i');
     });
     document.querySelectorAll('#jkSpark i').forEach(function(el){
-        var d=new Date(parseInt(el.dataset.h,10)*1000);
-        el.setAttribute('data-tip',p2(d.getHours())+':00 — '+el.dataset.n+' запросов, отрезано '+el.dataset.c);
+        el.setAttribute('data-tip',UI.date(+el.dataset.h,'H:00')+' — '+el.dataset.n+' запросов, отрезано '+el.dataset.c);
     });
-    document.querySelectorAll('#jkSparkX span[data-h]').forEach(function(el){var d=new Date(parseInt(el.dataset.h,10)*1000);el.textContent=p2(d.getHours())+':00';});
+    document.querySelectorAll('#jkSparkX span[data-h]').forEach(function(el){el.textContent=UI.date(+el.dataset.h,'H:00');});
 
     var lists={};
     function setup(key,bodyId,pgId,qId,kId,sId){

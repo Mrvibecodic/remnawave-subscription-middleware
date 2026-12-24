@@ -1,9 +1,6 @@
     <style>
         .cn-spd{font-size:.8rem;color:var(--muted);margin-top:.45rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
         .cn-spd-btn{min-height:0;padding:.25rem .65rem;font-size:.78rem;line-height:1.3}
-        .set-grid2{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.7rem}
-        .set-grid2 .set-row{margin-top:0}
-        @media(max-width:720px){.set-grid2{grid-template-columns:1fr}}
         .uahk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.5rem}
         .uahk{display:flex;align-items:center;gap:.65rem;border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:.6rem .8rem;cursor:pointer;transition:border-color .15s}
         .uahk:hover{border-color:var(--accent)}
@@ -25,7 +22,7 @@
         .ts-all summary{cursor:pointer;font-size:.82rem;font-weight:600;color:var(--accent-text)}
     </style>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Подключение</h2>
+        <h2>Подключение</h2>
         <p class="muted" style="margin-bottom:.4rem">Нажмите <b>?</b> у любого поля — откроется справка с примером. Формат: <b>домены — без</b> <code>https://</code>, а <b>URL панели — со схемой</b> <code>https://</code>.</p>
         <?php if (submw_in_docker()): ?><div class="info" style="margin-bottom:.6rem">Docker-режим: адреса панели и subscription-page предзаполнены из окружения контейнера при установке и дальше хранятся в БД. Обычно достаточно задать <b>API-токен панели</b>; если прослойка стоит отдельно от панели или нужен режим «Зеркало» — поменяйте поля здесь.</div><?php endif; ?>
         <form method="post" data-autosave>
@@ -154,7 +151,7 @@
         </div>
         <?php $gate_link = admin_gate_link(); ?>
         <?php if ($gate_link !== ''): ?>
-            <div class="codeblk" style="margin-top:.6rem"><button type="button" class="copybtn" onclick="var b=this;navigator.clipboard&&navigator.clipboard.writeText(b.nextElementSibling.textContent).then(function(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Копировать';},1500);});">Копировать</button><pre style="word-break:break-all;white-space:pre-wrap"><?= h($gate_link) ?></pre></div>
+            <div class="codeblk" style="margin-top:.6rem"><button type="button" class="copybtn" onclick="uiCopy(this.nextElementSibling.textContent,this)">Копировать</button><pre style="word-break:break-all;white-space:pre-wrap"><?= h($gate_link) ?></pre></div>
             <form method="post" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem" onsubmit="return this.op.value==='new'?uiConfirmForm(this,'Старая ссылка перестанет работать. Перевыпустить?','Перевыпустить'):uiConfirmForm(this,'Выключить ключ? /admin/ станет доступен по обычному адресу.','Выключить')">
                 <input type="hidden" name="csrf" value="<?= h($token) ?>"><input type="hidden" name="action" value="admin_gate"><input type="hidden" name="op" value="new">
                 <button type="submit" class="btn ghost" onclick="this.form.op.value='new'">Перевыпустить</button>
@@ -186,12 +183,6 @@
         if (!body || !btn) return;
         var ST = {ok: ['есть', 'normal'], miss: ['нет', 'blocked'], na: ['нет в этой версии панели', 'expired'], auth: ['токен отклонён', 'blocked'], err: ['нет ответа', 'DISABLED']};
         function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
-        function copy(txt, b){
-            var done = function(){ var o = b.textContent; b.textContent = 'Скопировано'; setTimeout(function(){ b.textContent = o; }, 1500); };
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function(){ fb(txt); done(); });
-            else { fb(txt); done(); }
-        }
-        function fb(txt){ var t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(t); }
         function render(d){
             body.textContent = '';
             if (!d || !d.rows || !d.rows.length) {
@@ -206,7 +197,7 @@
             if (need.length) {
                 body.appendChild(el('div', 'warn', 'Не хватает нужных прав: ' + need.length + '. Добавьте их токену в панели: «Настройки Remnawave» → «API токены» — в окне токена есть кнопка «Вставить», она принимает этот список.'));
                 var blk = el('div', 'codeblk'), b = el('button', 'copybtn', 'Копировать'), pre = el('pre', '', JSON.stringify(need, null, 2));
-                b.type = 'button'; b.addEventListener('click', function(){ copy(pre.textContent, b); });
+                b.type = 'button'; b.addEventListener('click', function(){ uiCopy(pre.textContent, b); });
                 blk.appendChild(b); blk.appendChild(pre); body.appendChild(blk);
             } else if (!d.msg) {
                 body.appendChild(el('div', 'info', 'Всех прав, нужных при текущих настройках, хватает.'));
@@ -214,7 +205,7 @@
             if (opt.length) {
                 body.appendChild(el('div', 'ts-opt', 'Ещё нет — нужны для отдельных кнопок и выключенных функций: ' + opt.join(', ')));
                 var all = need.concat(opt), ob = el('div', 'codeblk'), obb = el('button', 'copybtn', 'Копировать'), opre = el('pre', '', JSON.stringify(all, null, 2));
-                obb.type = 'button'; obb.addEventListener('click', function(){ copy(opre.textContent, obb); });
+                obb.type = 'button'; obb.addEventListener('click', function(){ uiCopy(opre.textContent, obb); });
                 var od = el('details', 'ts-all'), os = el('summary', '', 'Все недостающие права одним списком (' + all.length + ')');
                 ob.appendChild(obb); ob.appendChild(opre); od.appendChild(os); od.appendChild(ob); body.appendChild(od);
             }

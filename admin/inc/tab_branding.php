@@ -1,5 +1,5 @@
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Брендинг сервиса <button type="button" class="qh" onclick="help('branding')" aria-label="Справка">?</button></h2>
+        <h2>Брендинг сервиса <button type="button" class="qh" onclick="help('branding')" aria-label="Справка">?</button></h2>
         <p class="muted">Имя и лого тянутся из API панели → идут в название, лого и фавикон админки. Сейчас: «<?= h($brand['name']) ?>»<?= $brand_icon !== '' ? ', лого закешировано' : ', лого не задано' ?>.</p>
         <?php $bc_dbg = json_decode((string) setting('brand_cache', '{}'), true); if (!is_array($bc_dbg)) $bc_dbg = []; ?>
         <p class="muted" style="margin-top:.4rem">Из API: имя — <code><?= h(($bc_dbg['name'] ?? '') !== '' ? $bc_dbg['name'] : '(пусто)') ?></code>; URL лого — <code><?= h(($bc_dbg['logo_url'] ?? '') !== '' ? $bc_dbg['logo_url'] : '(не найден)') ?></code>; файл — <code><?= h(($bc_dbg['logo_file'] ?? '') !== '' ? $bc_dbg['logo_file'] : '(нет)') ?></code>.<?php if (($bc_dbg['api_error'] ?? '') !== ''): ?> <b style="color:var(--c-bad-fg)">Ошибка API:</b> <code><?= h($bc_dbg['api_error']) ?></code>.<?php endif; ?></p>
@@ -22,7 +22,7 @@
 
     <?php $lp = landing_preset(); ?>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Дизайн страницы-заглушки</h2>
+        <h2>Дизайн страницы-заглушки</h2>
         <p class="muted">Как выглядит публичная корневая страница зеркала — фальшивый вход в личный кабинет, который видят посторонние и сканеры. Выберите один из вариантов.<?= chat_enabled() ? ' Сейчас на ней также показывается виджет чата поддержки.' : ' Виджет чата появится на ней, если включить чат в разделе «Чат поддержки».' ?></p>
         <style>
             .lpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin:.6rem 0}
@@ -70,7 +70,7 @@
 
     <?php $fp_ack = setting('landing_fp_ack', '') === '1'; ?>
     <div class="card">
-        <h2 style="margin-top:0;font-size:1rem">Отпечаток страницы-заглушки</h2>
+        <h2>Отпечаток страницы-заглушки</h2>
         <p class="muted">Чтобы вашу установку нельзя было найти автопоиском по общему шаблону (по схожим паттернам HTML), заглушка подмешивает в страницу уникальный отпечаток. Перегенерируйте его — и корневая страница станет уникальной именно для вашего сервера.</p>
         <?php if (!$fp_ack): ?>
         <div style="margin:.7rem 0;padding:.75rem .9rem;border:1px solid var(--red);border-radius:10px;background:var(--c-bad-bg);color:#ff9b94;font-size:.88rem;font-weight:600">⚠ Нажмите «Перегенерировать отпечаток» сразу после установки — пока этого нет, заглушка совпадает с шаблоном и вашу панель можно вычислить автопоиском.</div>

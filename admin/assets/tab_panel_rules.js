@@ -2,7 +2,7 @@
 'use strict';
 var S = {cfg:null, base:null, baseHash:'', st:null, ver:'', check:{errors:[],warnings:[],unknown:[]}, map:null, mapStale:false, clients:null, presence:null, tags:[], templates:[], paths:null, snaps:[], pushed:0, open:-1, step:1, sel:null, view:'wf', hours:168, busy:false, loaded:false};
 var $ = function(id){ return document.getElementById(id); };
-var esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var esc = UI.esc;
 var I = {
     grab:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
     edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
@@ -25,15 +25,15 @@ var typeOf = function(v){ for (var i=0;i<PR.types.length;i++) if (PR.types[i].v=
 var hdrLabel = function(h){ h=String(h||'').toLowerCase(); for (var i=0;i<PR.hdrs.length;i++) if (PR.hdrs[i][0]===h) return PR.hdrs[i][1]; return h; };
 var verLt = function(a,b){ a=String(a||'').replace(/^v/i,''); if(!/^\d+\.\d+/.test(a)) return false; var x=a.split('.').map(Number), y=b.split('.').map(Number); for (var i=0;i<3;i++){ var p=x[i]||0,q=y[i]||0; if(p<q) return true; if(p>q) return false; } return false; };
 var fmtN = function(n){ return String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,' '); };
-var fmtTs = function(ts){ if(!ts) return '—'; var d=new Date(ts*1000); var p=function(x){return (x<10?'0':'')+x;}; return p(d.getDate())+'.'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes()); };
-var ago = function(ts){ var s=Math.max(0,Math.floor(Date.now()/1000-ts)); if(s<90) return 'только что'; if(s<3600) return Math.round(s/60)+' мин назад'; if(s<86400) return Math.round(s/3600)+' ч назад'; return fmtTs(ts); };
+var fmtTs = function(ts){ return ts ? UI.date(ts, 'd.m H:i') : '—'; };
+var ago = function(ts){ return Date.now()/1000-ts < 86400 ? UI.ago(ts) : fmtTs(ts); };
 var clone = function(o){ return JSON.parse(JSON.stringify(o)); };
 var cfgJson = function(){ return JSON.stringify(S.cfg); };
 var appOf = function(c){ if(!c || c.headerName.toLowerCase()!=='user-agent' || c.operator!=='STARTS_WITH' || c.caseSensitive) return null; for (var i=0;i<PR.apps.length;i++){ if (c.value.toLowerCase()===PR.apps[i].pre) return PR.apps[i]; } return null; };
 var osLbl = function(o){ return {android:'Android',ios:'iOS',desktop:'ПК'}[o] || (o||''); };
 
-function post(a, data){ var f=new FormData(); f.append('csrf', PR.csrf); Object.keys(data||{}).forEach(function(k){ f.append(k, data[k]); }); return fetch('?ajax='+a, {method:'POST', body:f, credentials:'same-origin'}).then(function(r){ return r.json(); }).catch(function(){ return {ok:false, error:'Сетевая ошибка'}; }); }
-function getj(a, q){ return fetch('?ajax='+a+(q||''), {credentials:'same-origin', cache:'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return {ok:false, error:'Сетевая ошибка'}; }); }
+function post(a, data){ return UI.post(a, data, PR.csrf); }
+function getj(a, q){ return UI.get(a+(q||'')); }
 
 function newRule(){ return {name:'Новое правило', enabled:true, operator:'AND', conditions:[], responseType:'XRAY_BASE64'}; }
 function unknownKeys(c){ var out=[]; if (!c||typeof c!=='object') return out; Object.keys(c).forEach(function(k){ if (['version','settings','rules'].indexOf(k)<0) out.push(k); }); if (c.settings&&typeof c.settings==='object') Object.keys(c.settings).forEach(function(k){ if (k!=='disableSubscriptionAccessByPath') out.push('settings.'+k); }); (Array.isArray(c.rules)?c.rules:[]).forEach(function(r,i){ if(!r||typeof r!=='object') return; Object.keys(r).forEach(function(k){ if (['name','description','enabled','operator','conditions','responseType','responseModifications'].indexOf(k)<0) out.push('rules['+i+'].'+k); }); (Array.isArray(r.conditions)?r.conditions:[]).forEach(function(x,j){ if(!x||typeof x!=='object') return; Object.keys(x).forEach(function(k){ if (['headerName','operator','value','caseSensitive'].indexOf(k)<0) out.push('rules['+i+'].conditions['+j+'].'+k); }); }); if (r.responseModifications&&typeof r.responseModifications==='object') Object.keys(r.responseModifications).forEach(function(k){ if (!(k in PR.modMin)) out.push('rules['+i+'].responseModifications.'+k); }); }); return out; }

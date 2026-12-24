@@ -89,7 +89,7 @@ if ($cr_on) {
 
         <section class="<?= coll_cls('sysinfo_peaks', true) ?>" data-coll="sysinfo_peaks">
             <button type="button" class="coll-head" onclick="collToggle(this)"><span>Аномальные пики нагрузки</span>
-                <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                <span class="coll-hr"><span class="chev"></span></span>
             </button>
             <div class="coll-body">
                 <p class="muted">Минута помечается пиком, если запросов в неё ≥ <b><?= h(number_format($si_factor, 1)) ?>×</b> от средней за предыдущий час И не меньше порога <b><?= (int) $si_floor ?></b> запр/мин.</p>
@@ -112,7 +112,7 @@ if ($cr_on) {
                     <tbody id="si_peaks">
                     <?php foreach ($sys_peaks as $pk): ?>
                     <tr>
-                        <td class="muted si-pk-ts" data-ts="<?= (int) $pk['minute_ts'] ?>"><?= h(date('Y-m-d H:i', (int) $pk['minute_ts'])) ?></td>
+                        <td class="muted" data-fmt="Y-m-d H:i" data-ts="<?= (int) $pk['minute_ts'] ?>"><?= h(date('Y-m-d H:i', (int) $pk['minute_ts'])) ?></td>
                         <td><span class="tag error"><?= (int) $pk['hits'] ?></span></td>
                         <td class="muted"><?= (int) $pk['baseline'] ?></td>
                         <td class="muted"><?= (int) $pk['dur_ms_max'] ?> мс</td>
@@ -128,19 +128,19 @@ if ($cr_on) {
         <?php if ($cr_on): ?>
         <section class="<?= coll_cls('sysinfo_cron', $cr_alive) ?>" data-coll="sysinfo_cron">
             <button type="button" class="coll-head" onclick="collToggle(this)"><span>Планировщик <?php if ($cr_alive): ?><span class="tag normal">работает</span><?php if ($cr_v['errors'] > 0): ?> <span class="tag blocked">ошибки: <?= (int) $cr_v['errors'] ?></span><?php endif; ?><?php elseif ($cr_v['status'] === 'stopped'): ?><span class="tag blocked">остановился</span><?php else: ?><span class="tag expired">не настроен</span><?php endif; ?></span>
-                <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                <span class="coll-hr"><span class="chev"></span></span>
             </button>
             <div class="coll-body">
                 <?php if ($cr_v['beat'] > 0): ?>
-                <p class="muted" style="margin-top:0">Последний запуск <span class="cr-ts" data-ts="<?= $cr_v['beat'] ?>"><?= h(date('Y-m-d H:i', $cr_v['beat'])) ?></span><?= $cr_v['src'] !== '' ? ' · ' . h($cr_v['src']) : '' ?>.<?= $cr_alive ? '' : ' Пока он не запускается, фоновые задачи снова идут попутно с запросами, как без планировщика.' ?></p>
+                <p class="muted" style="margin-top:0">Последний запуск <span data-fmt="Y-m-d H:i" data-ts="<?= $cr_v['beat'] ?>"><?= h(date('Y-m-d H:i', $cr_v['beat'])) ?></span><?= $cr_v['src'] !== '' ? ' · ' . h($cr_v['src']) : '' ?>.<?= $cr_alive ? '' : ' Пока он не запускается, фоновые задачи снова идут попутно с запросами, как без планировщика.' ?></p>
                 <?php else: ?>
                 <p class="muted" style="margin-top:0">Фоновые задачи идут попутно с запросами: чистки, проверки грейса, геобазы. Без трафика они не выполняются. Планировщик запускает их сам раз в минуту.</p>
                 <?php endif; ?>
                 <?php if ($cr_v['error']): ?>
-                <div class="warn">Запуск не удался<?= ($cr_v['error']['ts'] ?? 0) ? ' <span class="cr-ts" data-ts="' . (int) $cr_v['error']['ts'] . '">' . h(date('Y-m-d H:i', (int) $cr_v['error']['ts'])) . '</span>' : '' ?>: <?= h((string) ($cr_v['error']['err'] ?? '')) ?></div>
+                <div class="warn">Запуск не удался<?= ($cr_v['error']['ts'] ?? 0) ? ' <span data-fmt="Y-m-d H:i" data-ts="' . (int) $cr_v['error']['ts'] . '">' . h(date('Y-m-d H:i', (int) $cr_v['error']['ts'])) . '</span>' : '' ?>: <?= h((string) ($cr_v['error']['err'] ?? '')) ?></div>
                 <?php endif; ?>
                 <?php foreach ($cr_v['rows'] as $cr_r): ?>
-                <div class="si-kv"><span class="k"><?= h($cr_r['title']) ?></span><span class="v"><?php if ($cr_r['state'] === 'never'): ?>—<?php elseif ($cr_r['state'] === 'admin'): ?><span class="muted" data-tip="Без php-fpm запуск по адресу делает только быстрые задачи">при заходе в админку</span><?php elseif ($cr_r['state'] === 'nofpm'): ?><span class="muted" data-tip="Без php-fpm запуск по адресу делает только быстрые задачи">нужен cron из консоли</span><?php else: ?><?php if ($cr_r['state'] === 'run'): ?><span class="tag expired">идёт</span> <?php elseif ($cr_r['state'] === 'err'): ?><span class="tag blocked" data-tip="<?= h($cr_r['err']) ?>">ошибка</span> <?php endif; ?><span class="cr-ts" data-ts="<?= (int) $cr_r['ts'] ?>"><?= h(date('Y-m-d H:i', (int) $cr_r['ts'])) ?></span><?php endif; ?></span></div>
+                <div class="si-kv"><span class="k"><?= h($cr_r['title']) ?></span><span class="v"><?php if ($cr_r['state'] === 'never'): ?>—<?php elseif ($cr_r['state'] === 'admin'): ?><span class="muted" data-tip="Без php-fpm запуск по адресу делает только быстрые задачи">при заходе в админку</span><?php elseif ($cr_r['state'] === 'nofpm'): ?><span class="muted" data-tip="Без php-fpm запуск по адресу делает только быстрые задачи">нужен cron из консоли</span><?php else: ?><?php if ($cr_r['state'] === 'run'): ?><span class="tag expired">идёт</span> <?php elseif ($cr_r['state'] === 'err'): ?><span class="tag blocked" data-tip="<?= h($cr_r['err']) ?>">ошибка</span> <?php endif; ?><span data-fmt="Y-m-d H:i" data-ts="<?= (int) $cr_r['ts'] ?>"><?= h(date('Y-m-d H:i', (int) $cr_r['ts'])) ?></span><?php endif; ?></span></div>
                 <?php endforeach; ?>
                 <?php if (submw_in_docker()): ?>
                 <p class="muted" style="margin-bottom:0">В Docker планировщик запускается сам, раз в минуту.<?= $cr_alive ? '' : ' Если он не работает — обновите образ и пересоздайте контейнер.' ?></p>
@@ -172,7 +172,7 @@ if ($cr_on) {
         ?>
         <section class="<?= coll_cls('sysinfo_go', $go_v['mode'] !== 'warn') ?>" data-coll="sysinfo_go" id="siGo">
             <button type="button" class="coll-head" onclick="collToggle(this)"><span>Go-сервис <span class="tag <?= $go_tag[0] ?>"><?= $go_tag[1] ?></span></span>
-                <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                <span class="coll-hr"><span class="chev"></span></span>
             </button>
             <div class="coll-body">
                 <p class="muted" style="margin-top:0">Отдельный контейнер рядом с прослойкой: опрашивает ноды для «Сессий» и собирает список пользователей панели быстрее PHP. Если он перестанет справляться, всё сделает PHP — данные не прервутся.</p>
@@ -232,17 +232,17 @@ if ($cr_on) {
         ?>
         <section class="<?= coll_cls('sysinfo_api', false) ?>" data-coll="sysinfo_api" id="siApi">
             <button type="button" class="coll-head" onclick="collToggle(this)"><span>Запросы к панели <span class="tag normal"><?= $as_n($as['total']) ?> за <?= $as_h === 24 ? 'сутки' : ($as_h === 72 ? '3 дня' : 'неделю') ?></span></span>
-                <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                <span class="coll-hr"><span class="chev"></span></span>
             </button>
             <div class="coll-body">
                 <div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem">
                     <p class="muted" style="margin:0;flex:1 1 18rem">Кто из прослойки и как часто ходит в панель: проксирование подписки и каждый вызов API, по точкам входа и адресам. Считается в памяти, в базу пишется почасовыми суммами после ответа клиенту; хранится неделю.</p>
-                    <span class="api-sw"><?php foreach ([24 => 'сутки', 72 => '3 дня', 168 => 'неделя'] as $as_k => $as_l): ?><a href="?tab=sysinfo&amp;seg=mw&amp;api_h=<?= $as_k ?>" class="<?= $as_h === $as_k ? 'on' : '' ?>"><?= $as_l ?></a><?php endforeach; ?></span>
+                    <span class="seg lt"><?php foreach ([24 => 'сутки', 72 => '3 дня', 168 => 'неделя'] as $as_k => $as_l): ?><a href="?tab=sysinfo&amp;seg=mw&amp;api_h=<?= $as_k ?>" class="<?= $as_h === $as_k ? 'on' : '' ?>"><?= $as_l ?></a><?php endforeach; ?></span>
                 </div>
                 <div class="si-stat">
                     <div class="si-card"><div class="n"><?= $as_n($as['total']) ?></div><div class="l">всего</div></div>
                     <div class="si-card"><div class="n"><?= $as_n(round($as['total'] / $as_h)) ?></div><div class="l">в час в среднем</div></div>
-                    <div class="si-card"><div class="n"><?= $as_n($as['peak']) ?></div><div class="l">пик часа<?= $as['peak_h'] ? ' · <span class="cr-ts" data-ts="' . (int) $as['peak_h'] . '">' . h(date('d.m H:00', (int) $as['peak_h'])) . '</span>' : '' ?></div></div>
+                    <div class="si-card"><div class="n"><?= $as_n($as['peak']) ?></div><div class="l">пик часа<?= $as['peak_h'] ? ' · <span data-fmt="Y-m-d H:i" data-ts="' . (int) $as['peak_h'] . '">' . h(date('d.m H:00', (int) $as['peak_h'])) . '</span>' : '' ?></div></div>
                     <div class="si-card"><div class="n"<?= $as['err'] > 0 ? ' style="color:var(--c-bad-fg)"' : '' ?>><?= $as_pct($as['err'], $as['total']) ?></div><div class="l">ошибок<?= $as['err'] > 0 ? ' · ' . $as_n($as['err']) : '' ?></div></div>
                     <div class="si-card"><div class="n"><?= $as_ms($as['ms'], $as['total']) ?></div><div class="l">среднее время ответа</div></div>
                 </div>
@@ -310,7 +310,7 @@ if ($cr_on) {
 
         <section class="<?= coll_cls('sysinfo_panelconf', true) ?>" data-coll="sysinfo_panelconf" id="siPanelConf" data-sig="<?= h(panel_config_sig($si_cf)) ?>">
             <button type="button" class="coll-head" onclick="collToggle(this)"><span>Конфигурация панели</span>
-                <span class="coll-hr"><svg width="30" height="30" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                <span class="coll-hr"><span class="chev"></span></span>
             </button>
             <div class="coll-body">
                 <?php if (!$si_cf_on): ?>
@@ -341,7 +341,7 @@ if ($cr_on) {
     <div class="si-seg-panel" data-panel="env"<?= $si_seg === 'env' ? '' : ' hidden' ?>>
         <div class="si-grid">
             <div class="card">
-                <h2 style="margin-top:0">Система</h2>
+                <h2>Система</h2>
                 <div class="si-kv"><span class="k">PHP</span><span class="v"><?= h($sys_info['php_version']) ?> · <?= h($sys_info['sapi']) ?></span></div>
                 <div class="si-kv"><span class="k">ОС</span><span class="v"><?= h($sys_info['os']) ?></span></div>
                 <?php if ($sys_info['server'] !== ''): ?><div class="si-kv"><span class="k">Веб-сервер</span><span class="v"><?= h($sys_info['server']) ?><?php if (submw_in_docker()): ?> <span class="muted" data-tip="nginx внутри контейнера прослойки — запросы из интернета сначала принимает ваш реверс-прокси">· внутренний</span><?php endif; ?></span></div><?php endif; ?>
@@ -350,7 +350,7 @@ if ($cr_on) {
                 <div class="si-kv"><span class="k">OPcache · cURL</span><span class="v"><?= $sys_info['opcache'] ? 'вкл' : 'выкл' ?> · <?= $sys_info['curl'] ? 'есть' : 'нет' ?></span></div>
             </div>
             <div class="card">
-                <h2 style="margin-top:0">База данных</h2>
+                <h2>База данных</h2>
                 <div class="si-kv"><span class="k">Движок</span><span class="v"><?= $sys_db['driver'] === 'mysql' ? 'MySQL' : 'SQLite' ?></span></div>
                 <div class="si-kv"><span class="k">Размер</span><span class="v" id="si_dbsize"><?= h(metrics_fmt_bytes($sys_db['size'])) ?></span></div>
                 <div class="si-kv"><span class="k">Расположение</span><span class="v" style="font-size:.78rem"><?= h($sys_db['location']) ?></span></div>
