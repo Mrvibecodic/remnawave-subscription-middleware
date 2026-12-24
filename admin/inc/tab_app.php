@@ -170,7 +170,7 @@ $app_size  = function ($b) { return $b >= 1048576 ? number_format($b / 1048576, 
     </section>
 
     <div id="apDlg" class="modal-overlay">
-        <div class="modal" style="max-width:420px">
+        <div class="modal" style="max-width:420px" role="dialog" aria-modal="true" aria-label="Добавить телефон">
             <div class="modal-head"><span>Добавить телефон</span><button type="button" class="modal-x" id="apDlgX" aria-label="Закрыть">×</button></div>
             <div class="modal-body">
                 <div class="ap-code" id="apCode">····-····-····</div>

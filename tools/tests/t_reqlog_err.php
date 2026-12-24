@@ -181,12 +181,12 @@ t_ok('лог, только ошибки: метки причин в строка
 t_ok('лог, только ошибки: расшифровка и канал в раскрытой строке', strpos($page, 'защищённый канал: повтор запроса') !== false && strpos($page, '<span class="l">Канал</span><span class="v">защищённый (c1)</span>') !== false);
 t_ok('лог, только ошибки: отказы по HWID жёлтой меткой с причиной', strpos($page, '<span class="tag expired" data-tip="панель не выдала подписку: превышен лимит устройств">лимит HWID</span>') !== false && strpos($page, '<span class="tag expired" data-tip="панель не выдала подписку: приложение не прислало HWID">нет HWID</span>') !== false);
 t_ok('лог, только ошибки: отказы в полоске «Последние» подписаны', strpos($page, '<i class="e" data-tip="лимит HWID"></i>') !== false && strpos($page, '<i class="e" data-tip="нет HWID"></i>') !== false && strpos($page, 'data-tip="hwid_') === false);
-t_ok('лог, только ошибки: expired не показан', strpos($page, '<span class="tag expired">expired</span>') === false);
+t_ok('лог, только ошибки: expired не показан', strpos($page, '<span class="tag expired">истёк</span>') === false);
 [, , $pn] = t_http('GET', $mw . '/admin/index.php?tab=reqlog&rl_dec=normal&rl_hours=0', [], null, $jar);
-t_ok('лог, решение normal: отказов по HWID нет', strpos($pn, 'лимит HWID</span>') === false && strpos($pn, 'нет HWID</span>') === false && strpos($pn, '<span class="tag normal">normal</span>') !== false);
+t_ok('лог, решение normal: отказов по HWID нет', strpos($pn, 'лимит HWID</span>') === false && strpos($pn, 'нет HWID</span>') === false && strpos($pn, '<span class="tag normal">обычный</span>') !== false);
 [, , $px] = t_http('GET', $mw . '/admin/index.php?tab=reqlog&rl_dec=expired&rl_hours=0', [], null, $jar);
-t_ok('лог, решение expired: истёкший без HWID на месте', strpos($px, '<span class="tag expired">expired</span>') !== false && strpos($px, 'нет HWID</span>') === false);
-t_ok('лог, только ошибки: normal не показан', strpos($page, '<span class="tag normal">normal</span>') === false);
+t_ok('лог, решение expired: истёкший без HWID на месте', strpos($px, '<span class="tag expired">истёк</span>') !== false && strpos($px, 'нет HWID</span>') === false);
+t_ok('лог, только ошибки: normal не показан', strpos($page, '<span class="tag normal">обычный</span>') === false);
 [$c, , $b] = t_http('GET', $mw . '/admin/index.php?tab=reqlog&ajax=reqlog', [], null, $jar);
 $j = json_decode($b, true);
 t_ok('лог: счётчик ошибок в ответе автообновления', $c === 200 && isset($j['kpi']['errors']) && (int) $j['kpi']['errors'] >= 4);

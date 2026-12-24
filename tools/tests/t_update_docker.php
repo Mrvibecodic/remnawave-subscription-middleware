@@ -145,16 +145,16 @@ t_ok('вкладка: нет кнопки проверки и выбора ве�
 t_ok('вкладка: команда с именем сервиса submw', strpos($p, 'docker compose pull submw') !== false && strpos($p, 'remnawave-subscription-middleware</div>') === false);
 
 [$c, $p] = $tab(['SUBMW_VERSION' => $A, 'SUBMW_REF' => 'v1.10.0'], ['latest' => $B, 'releases' => ['v1.10.0']]);
-t_ok('вкладка, релиз: последняя версия', $c === 200 && strpos($p, 'Установлена последняя версия.') !== false && strpos($p, 'Доступна <b>') === false && strpos($p, 'hbtn-dot" title="Доступно обновление"') === false);
+t_ok('вкладка, релиз: последняя версия', $c === 200 && strpos($p, 'Установлена последняя версия.') !== false && strpos($p, 'Доступна <b>') === false && strpos($p, 'hbtn-dot" data-tip="Доступно обновление"') === false);
 
 [$c, $p] = $tab(['SUBMW_VERSION' => $A, 'SUBMW_REF' => 'v1.10.0'], ['latest' => $B, 'releases' => ['v2.0.0', 'v1.10.0']]);
-t_ok('вкладка, релиз: новая основная версия — подсказка без точки в меню', strpos($p, 'Вышла новая основная версия <b>v2.0.0</b>') !== false && strpos($p, 'смените тег образа на <code>:v2</code>') !== false && strpos($p, 'линейки v1.x') !== false && strpos($p, 'hbtn-dot" title="Доступно обновление"') === false);
+t_ok('вкладка, релиз: новая основная версия — подсказка без точки в меню', strpos($p, 'Вышла новая основная версия <b>v2.0.0</b>') !== false && strpos($p, 'смените тег образа на <code>:v2</code>') !== false && strpos($p, 'линейки v1.x') !== false && strpos($p, 'hbtn-dot" data-tip="Доступно обновление"') === false);
 
 $n = count($hits());
 [$c, $p] = $tab(['SUBMW_VERSION' => $A, 'SUBMW_REF' => 'v1.10.0'], ['latest' => $B, 'releases' => ['v1.11.0']], ['img' => 'v1.10.0@' . $A, 'checked_at' => time() - 7200, 'last_err' => 'Сеть: timeout']);
 t_ok('вкладка: после неудачной проверки открытие не ходит в GitHub', $c === 200 && count($hits()) === $n && strpos($p, 'Не удалось проверить: Сеть: timeout') !== false);
 [$c, $p] = $tab(['SUBMW_VERSION' => $A, 'SUBMW_REF' => 'v1.10.0'], ['latest' => $B], ['img' => 'v1.10.0@' . $A, 'checked_at' => time() - 7200, 'last_err' => 'Сеть: timeout', 'latest_tag' => 'v1.11.0', 'newest_tag' => 'v1.11.0']);
-t_ok('вкладка: при ошибке виден и прошлый результат, как у точки в меню', strpos($p, 'Не удалось проверить') !== false && strpos($p, 'Доступна <b>v1.11.0</b>') !== false && strpos($p, 'hbtn-dot" title="Доступно обновление"') !== false);
+t_ok('вкладка: при ошибке виден и прошлый результат, как у точки в меню', strpos($p, 'Не удалось проверить') !== false && strpos($p, 'Доступна <b>v1.11.0</b>') !== false && strpos($p, 'hbtn-dot" data-tip="Доступно обновление"') !== false);
 [$c, $p] = $tab(['SUBMW_VERSION' => $A, 'SUBMW_REF' => 'v1.10.0'], ['latest' => $B, 'releases' => ['v1.11.0']], ['img' => 'v1.10.0@' . $A, 'checked_at' => time() - 7200, 'last_err' => '', 'latest_tag' => 'v1.10.0', 'newest_tag' => 'v1.10.0']);
 t_ok('вкладка: после удачной проверки открытие через час проверяет заново', $c === 200 && count($hits()) === $n + 1 && strpos($p, 'Доступна <b>v1.11.0</b>') !== false);
 

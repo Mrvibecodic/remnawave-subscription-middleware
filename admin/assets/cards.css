@@ -3,6 +3,7 @@ table.logtbl:has(th)>thead,table.tcards>thead,table.logtbl:has(th)>colgroup,tabl
 table.logtbl:has(th)>tbody,table.tcards>tbody{display:block}
 table.logtbl:has(th)>tbody>tr,table.tcards>tbody>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.9rem;row-gap:.1rem;align-items:start;border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:.65rem .8rem .7rem;margin-bottom:.65rem}
 table.logtbl:has(th)>tbody>tr>td,table.tcards>tbody>tr>td{display:block;padding:.28rem 0;border:0;box-shadow:none;background:transparent;text-align:left;min-width:0;width:auto;height:auto;overflow-wrap:anywhere;white-space:normal;line-height:1.4;font-size:inherit}
+table.logtbl:has(th)>tbody>tr>td.num,table.tcards>tbody>tr>td.num{text-align:left}
 table.logtbl:has(th)>tbody>tr>td::before,table.tcards>tbody>tr>td::before{content:attr(data-label);display:block;margin:0 0 .12rem;color:var(--muted);font-size:.72rem;font-weight:500;line-height:1.25;text-align:left;text-transform:none;letter-spacing:0}
 table.logtbl:has(th)>tbody>tr>td[data-wide],table.tcards>tbody>tr>td[data-wide]{grid-column:1/-1}
 @media(min-width:380px){table.logtbl:has(th)>tbody>tr>td[data-nw],table.tcards>tbody>tr>td[data-nw]{white-space:nowrap;overflow-wrap:normal}}

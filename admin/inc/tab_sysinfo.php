@@ -198,7 +198,7 @@ if ($cr_on) {
             </div>
             <div class="si-chart" id="si_chart">
                 <?php foreach ($sys_series as $pt): $hh = (int) $pt['hits']; $hs = min($hh, (int) $pt['sub']); $hpx = $hh > 0 ? max(3, (int) round($hh / $si_max * 108)) : 2; $spx = $hh > 0 ? (int) round($hpx * $hs / $hh) : 0; $bpx = $hpx - $spx; ?>
-                <div class="si-bar2<?= $hh === 0 ? ' zero' : '' ?>" style="height:<?= $hpx ?>px" title="<?= h(date('H:i', (int) $pt['ts'])) ?> · подписка <?= $hs ?> · краулеры <?= $hh - $hs ?> · всего <?= $hh ?> · <?= (int) $pt['ms'] ?> мс"><div class="seg-bot" style="height:<?= $bpx ?>px"></div><div class="seg-sub" style="height:<?= $spx ?>px"></div></div>
+                <div class="si-bar2<?= $hh === 0 ? ' zero' : '' ?>" style="height:<?= $hpx ?>px" data-tip="<?= h(date('H:i', (int) $pt['ts'])) ?> · подписка <?= $hs ?> · краулеры <?= $hh - $hs ?> · всего <?= $hh ?> · <?= (int) $pt['ms'] ?> мс"><div class="seg-bot" style="height:<?= $bpx ?>px"></div><div class="seg-sub" style="height:<?= $spx ?>px"></div></div>
                 <?php endforeach; ?>
             </div>
             <div class="si-chart-x"><span>−60 мин</span><span>сейчас</span></div>
@@ -417,7 +417,7 @@ if ($cr_on) {
                 <?php foreach ($as['groups'] as $as_i => $as_g): ?>
                 <details class="api-g"<?= $as_i === 0 ? ' open' : '' ?>>
                     <summary>
-                        <span class="nm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span title="<?= h($as_g['src']) ?>"><?= h($as_g['label']) ?></span></span>
+                        <span class="nm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span data-tip="<?= h($as_g['src']) ?>"><?= h($as_g['label']) ?></span></span>
                         <span class="num"><?= $as_n($as_g['n']) ?></span>
                         <span class="num"><?= $as_pct($as_g['n'], $as['total']) ?></span>
                         <span class="num c-err<?= $as_g['err'] > 0 ? ' bad' : '' ?>"><?= $as_g['err'] > 0 ? $as_n($as_g['err']) : '—' ?></span>
@@ -593,7 +593,7 @@ if ($cr_on) {
             var hpx=p.hits>0?Math.max(3,Math.round(p.hits/mx*108)):2;
             var spx=p.hits>0?Math.round(hpx*sub/p.hits):0;
             var bpx=hpx-spx;
-            return '<div class="si-bar2'+(p.hits===0?' zero':'')+'" style="height:'+hpx+'px" title="'+siLocal(p.ts)+' · подписка '+sub+' · краулеры '+(p.hits-sub)+' · всего '+p.hits+' · '+p.ms+' мс"><div class="seg-bot" style="height:'+bpx+'px"></div><div class="seg-sub" style="height:'+spx+'px"></div></div>';
+            return '<div class="si-bar2'+(p.hits===0?' zero':'')+'" style="height:'+hpx+'px" data-tip="'+siLocal(p.ts)+' · подписка '+sub+' · краулеры '+(p.hits-sub)+' · всего '+p.hits+' · '+p.ms+' мс"><div class="seg-bot" style="height:'+bpx+'px"></div><div class="seg-sub" style="height:'+spx+'px"></div></div>';
         }).join('');
     }
     function siPeaks(rows){

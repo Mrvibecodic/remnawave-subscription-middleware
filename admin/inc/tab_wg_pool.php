@@ -138,7 +138,7 @@ foreach ($wgx_order as $pk) $wgx_names[$pk] = $wgx_pname($pk);
         .wgx-pool.empty{background:transparent;padding:.5rem .75rem;gap:.4rem}
         .wgx-pool.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
         .wgx-ph{display:flex;align-items:center;gap:.45rem;min-width:0}
-        .wgx-ph .wgx-pname{min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+        .wgx-ph .wgx-pname{min-width:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .wgx-ph>.wgx-pm{flex:none;white-space:nowrap}
         .wgx .wgx-pname{background:none;border:0;padding:0;color:var(--text-strong);font-weight:700;font-size:.92rem;cursor:pointer;text-align:left}
         .wgx .wgx-pname:hover{background:none;filter:none;color:var(--accent-text)}
@@ -148,7 +148,7 @@ foreach ($wgx_order as $pk) $wgx_names[$pk] = $wgx_pname($pk);
         .wv-wg{background:var(--c-info-bg);color:var(--c-info-fg)}
         .wv-2{background:var(--c-violet-bg);color:var(--c-violet-fg)}
         .wv-3{background:var(--c-warn-bg);color:var(--c-warn-fg)}
-        .wgx-ph .wgx-vts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25rem;margin-left:auto;flex:0 1 auto;min-width:0}
+        .wgx-ph .wgx-vts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25rem;margin-left:auto}
         .wgx-ph .wgx-add{flex:none}
         .wgx .wgx-nzb{flex:none;padding:.1rem .5rem}
         .wgx .wgx-nzb.on{color:var(--accent-text);background:var(--accent-light);border-color:var(--accent)}
@@ -202,6 +202,7 @@ foreach ($wgx_order as $pk) $wgx_names[$pk] = $wgx_pname($pk);
         .wgx-chip.st-used .dt,.wgx-chip.st-all .dt{background:var(--accent)}
         .wgx-chip.st-off{opacity:.55}
         .wgx-chip.st-off .lb{text-decoration:line-through}
+        @media(pointer:coarse){.wgx .wgx-chip{min-height:34px}}
         .wgx .wgx-chip.pk{border-color:var(--accent);background:var(--accent-light)}
         .wgx .wgx-chip.chk{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
         .wgx .wgx-chip.chk .dt{background:var(--on-accent)}
@@ -533,8 +534,8 @@ foreach ($wgx_order as $pk) $wgx_names[$pk] = $wgx_pname($pk);
 </div>
 
 <div id="wgxManModal" class="modal-overlay">
-    <div class="modal">
-        <div class="modal-head"><div>Назначить конфиг вручную</div><button type="button" class="modal-x" data-manclose>×</button></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Назначить конфиг вручную">
+        <div class="modal-head"><div>Назначить конфиг вручную</div><button type="button" class="modal-x" data-manclose aria-label="Закрыть">×</button></div>
         <div class="modal-body">
             <form method="post" autocomplete="off">
                 <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -559,8 +560,8 @@ foreach ($wgx_order as $pk) $wgx_names[$pk] = $wgx_pname($pk);
 </div>
 
 <div id="wgxNzModal" class="modal-overlay">
-    <div class="modal">
-        <div class="modal-head"><div>Шум для WireGuard · <span id="wgxNzN"></span></div><button type="button" class="modal-x" data-nzclose>×</button></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Шум для WireGuard">
+        <div class="modal-head"><div>Шум для WireGuard · <span id="wgxNzN"></span></div><button type="button" class="modal-x" data-nzclose aria-label="Закрыть">×</button></div>
         <div class="modal-body wgx">
             <form method="post" autocomplete="off" id="wgxNzF">
                 <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -585,8 +586,8 @@ foreach ($wgx_order as $pk) $wgx_names[$pk] = $wgx_pname($pk);
 <form method="post" id="wgxManDelF" hidden><input type="hidden" name="csrf" value="<?= h($token) ?>"><input type="hidden" name="action" value="pool_manual_del"><input type="hidden" name="ret" value="wg_pool"><input type="hidden" name="id" value=""></form>
 
 <div id="sqEditModal" class="modal-overlay">
-    <div class="modal">
-        <div class="modal-head"><div>Изменить конфиг</div><button type="button" class="modal-x" onclick="sqEditClose()">×</button></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Изменить конфиг">
+        <div class="modal-head"><div>Изменить конфиг</div><button type="button" class="modal-x" onclick="sqEditClose()" aria-label="Закрыть">×</button></div>
         <div class="modal-body">
             <form method="post" autocomplete="off">
                 <input type="hidden" name="csrf" value="<?= h($token) ?>">

@@ -179,7 +179,7 @@
             </span>
             <select name="rl_dec" onchange="this.form.submit()">
                 <option value="">Решение: все</option>
-                <?php foreach (['normal' => 'normal', 'blocked' => 'blocked', 'grace' => 'грейс', 'expired' => 'expired', 'error' => 'error'] as $rl_k => $rl_v): ?>
+                <?php foreach (rl_dec_names() as $rl_k => $rl_v): ?>
                 <option value="<?= h($rl_k) ?>" <?= $rl_f['dec'] === $rl_k ? 'selected' : '' ?>><?= h($rl_v) ?></option>
                 <?php endforeach; ?>
             </select>

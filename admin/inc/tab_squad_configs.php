@@ -231,10 +231,10 @@
     </div>
 
     <div id="sqEditModal" class="modal-overlay">
-        <div class="modal">
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Редактировать конфиг">
             <div class="modal-head">
                 <div>Редактировать конфиг</div>
-                <button type="button" class="modal-x" onclick="sqEditClose()">×</button>
+                <button type="button" class="modal-x" onclick="sqEditClose()" aria-label="Закрыть">×</button>
             </div>
             <div class="modal-body">
                 <form method="post" autocomplete="off">

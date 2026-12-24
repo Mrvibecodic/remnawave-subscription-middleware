@@ -63,8 +63,8 @@ $rv_qmed = static fn($m) => $m < 0 ? 'q0' : 'q' . min(5, $m + 1);
 $rv_frz = static function ($s) {
     if ($s['fok'] + $s['ffr'] === 0) return '<span class="muted">—</span>';
     $out = [];
-    if ($s['ffr'] > 0) $out[] = '<span class="rq q4" title="Режется">✂ ' . (int) $s['ffr'] . '</span>';
-    if ($s['fok'] > 0) $out[] = '<span class="rq q1" title="Работает">✓ ' . (int) $s['fok'] . '</span>';
+    if ($s['ffr'] > 0) $out[] = '<span class="rq q4" data-tip="Режется">✂ ' . (int) $s['ffr'] . '</span>';
+    if ($s['fok'] > 0) $out[] = '<span class="rq q1" data-tip="Работает">✓ ' . (int) $s['fok'] . '</span>';
 
     return implode(' ', $out);
 };
@@ -113,6 +113,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
     .rvp .btn svg.rvi{flex:0 0 auto}
     .rv-deadbtn,.rv-frzbtn{border:0;cursor:pointer;min-height:0;height:auto;padding:.08rem .45rem;font-family:inherit}
     .rv-deadbtn:hover,.rv-frzbtn:hover{filter:brightness(1.15)}
+    @media(pointer:coarse){.rv-deadbtn,.rv-frzbtn{min-height:30px;padding:.25rem .7rem}}
     .rv-days{display:flex;flex-wrap:wrap;gap:.35rem;margin:.1rem 0 .7rem}
     .rv-day{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .65rem;min-height:0;height:auto;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--text);font-family:inherit;font-size:.78rem;font-weight:500;cursor:pointer}
     .rv-day:hover{background:var(--hover);filter:none}
@@ -128,8 +129,8 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
     .rv-flt{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
     .rv-flt select{width:auto;height:38px;min-height:38px;padding-top:0;padding-bottom:0;font-size:.84rem}
     .rv-flt .sp{flex:1}
-    .rv-flt input[type=search],.rv-flt #rvQ{width:16rem;flex:0 1 16rem;min-width:9rem;height:38px;min-height:38px}
-    #rvFind{flex-wrap:nowrap}
+    .rv-flt input[type=search],.rv-flt #rvQ{width:16rem;flex:0 1 16rem;min-width:0;height:38px;min-height:38px}
+    #rvFind{flex-wrap:nowrap;min-width:0;max-width:100%}
     #rvFind .btn,#rvFind button{flex:none;white-space:nowrap}
     .rv-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg2)}
     .rv-seg a,.rv-seg button{padding:.45rem .8rem;font-size:.84rem;color:var(--text);text-decoration:none;border:0;border-left:1px solid var(--line);background:transparent;border-radius:0;min-height:0;height:auto;font-weight:500;cursor:pointer}
@@ -398,6 +399,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
     .rv-share .bar{width:56px;height:6px;border-radius:3px;background:var(--hover);overflow:hidden;flex:none}
     .rv-share .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
     .rv-share .pc{min-width:2.8rem;text-align:right;color:var(--muted);font-size:.78rem}
+    @media(max-width:900px){.rv-share{justify-content:flex-start}.rv-share .bar{flex:1 1 1rem;max-width:7rem}}
     .rv-rbb{display:flex;gap:.5rem;flex-wrap:wrap;flex:0 0 auto}
     #rvClear{color:var(--c-bad-fg);border-color:color-mix(in srgb,var(--c-bad-fg) 45%,var(--line))}
     #rvClear:hover{background:var(--c-bad-bg);border-color:var(--c-bad-fg)}
@@ -478,8 +480,8 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
                     <option value="">Все платформы</option>
                     <?php foreach (REP_VIEW_PLATS as $k => $kt): ?><option value="<?= h($k) ?>"<?= $rv_f['plat'] === $k ? ' selected' : '' ?>><?= h($kt) ?></option><?php endforeach; ?>
                 </select>
-                <?php if ($rv_f['cc'] !== ''): ?><a class="rv-chip" href="<?= h($rv_url(['cc' => ''])) ?>" title="Снять фильтр"><?= $rv_flag($rv_f['cc']) ?> <span data-ccname="<?= h($rv_f['cc']) ?>"><?= h($rv_f['cc']) ?></span> ✕</a><?php endif; ?>
-                <?php if ($rv_f['node'] !== ''): ?><a class="rv-chip" href="<?= h($rv_url(['node' => ''])) ?>" title="Снять фильтр">Узел: <?= h($rv_node['name'] ?? $rv_f['node']) ?> ✕</a><?php endif; ?>
+                <?php if ($rv_f['cc'] !== ''): ?><a class="rv-chip" href="<?= h($rv_url(['cc' => ''])) ?>" data-tip="Снять фильтр"><?= $rv_flag($rv_f['cc']) ?> <span data-ccname="<?= h($rv_f['cc']) ?>"><?= h($rv_f['cc']) ?></span> ✕</a><?php endif; ?>
+                <?php if ($rv_f['node'] !== ''): ?><a class="rv-chip" href="<?= h($rv_url(['node' => ''])) ?>" data-tip="Снять фильтр">Узел: <?= h($rv_node['name'] ?? $rv_f['node']) ?> ✕</a><?php endif; ?>
             </form>
             <span class="sp"></span>
             <form class="rv-flt" id="rvFind">
@@ -512,10 +514,10 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
                     <div class="rv-tip" id="rvTip"></div>
                     <div class="rv-pop" id="rvPop"></div>
                     <div class="rv-zoom" role="group" aria-label="Масштаб карты">
-                        <button type="button" id="rvZin" aria-label="Приблизить" title="Приблизить"><svg class="rvi"><use href="#rvi-plus"/></svg></button>
-                        <button type="button" id="rvZout" aria-label="Отдалить" title="Отдалить" disabled><svg class="rvi"><use href="#rvi-minus"/></svg></button>
-                        <button type="button" id="rvZreset" aria-label="Вся карта" title="Вся карта" hidden><svg class="rvi"><use href="#rvi-reset"/></svg></button>
-                        <button type="button" id="rvZfs" aria-label="Во весь экран" title="Во весь экран"><svg class="rvi"><use href="#rvi-full"/></svg></button>
+                        <button type="button" id="rvZin" aria-label="Приблизить" data-tip="Приблизить"><svg class="rvi"><use href="#rvi-plus"/></svg></button>
+                        <button type="button" id="rvZout" aria-label="Отдалить" data-tip="Отдалить" disabled><svg class="rvi"><use href="#rvi-minus"/></svg></button>
+                        <button type="button" id="rvZreset" aria-label="Вся карта" data-tip="Вся карта" hidden><svg class="rvi"><use href="#rvi-reset"/></svg></button>
+                        <button type="button" id="rvZfs" aria-label="Во весь экран" data-tip="Во весь экран"><svg class="rvi"><use href="#rvi-full"/></svg></button>
                     </div>
                     <div class="rv-zhint" id="rvZhint">Нажмите на карту или держите Ctrl, чтобы приближать колёсиком</div>
                 </div>
@@ -535,7 +537,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
     <div class="card" id="rvMxCard">
         <div class="loghead"><h2>Узлы × провайдеры</h2><?= $rv_win('48') ?></div>
         <p class="muted" style="font-size:.82rem">Строка — узел, столбец — провайдер клиентов (AS), по последнему состоянию устройств за период. В ячейке — доля неудачных пингов и медиана; заштриховано и «N/M» — в стольких сетях из M узел не отвечает совсем. Нажмите на ячейку — кто именно, в какой сети и как менялось за 48 часов.</p>
-        <div class="rv-mxbar"><span class="rv-seg" id="rvMxKind"><button type="button" data-k="">Все сети</button><button type="button" data-k="home" title="Wi-Fi и кабель — домашний интернет">Домашний</button><button type="button" data-k="mobile">Мобильная</button></span><span class="muted" id="rvMxNote"></span></div>
+        <div class="rv-mxbar"><span class="rv-seg" id="rvMxKind"><button type="button" data-k="">Все сети</button><button type="button" data-k="home" data-tip="Wi-Fi и кабель — домашний интернет">Домашний</button><button type="button" data-k="mobile">Мобильная</button></span><span class="muted" id="rvMxNote"></span></div>
         <div id="rvMxT"></div>
         <div class="rv-mxd" id="rvMxd"><span class="muted" style="font-size:.82rem">Выберите ячейку — здесь появятся сети этого провайдера и их пинги до узла.</span></div>
     </div>
@@ -637,7 +639,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
                 <td class="num"><span class="rq <?= $rv_qfail($n['fail']) ?>"><?= h($rv_pct($n['fail'])) ?></span></td>
                 <td><span class="rq <?= $rv_qmed($n['med']) ?>"><?= h($rv_med($n['med'])) ?></span></td>
                 <td><?= $rv_frzb($n, $n['nkey']) ?></td>
-                <td class="num"><?= $nd > 0 ? '<button type="button" class="rq q5 rv-deadbtn" data-nk="' . h($n['nkey']) . '" title="Показать, у кого">' . $rv_num($nd) . ' устр.</button>' : '<span class="muted">—</span>' ?></td>
+                <td class="num"><?= $nd > 0 ? '<button type="button" class="rq q5 rv-deadbtn" data-nk="' . h($n['nkey']) . '" data-tip="Показать, у кого">' . $rv_num($nd) . ' устр.</button>' : '<span class="muted">—</span>' ?></td>
                 <td class="num"><?php if ($n['bytes'] > 0 && $rv_f['node'] !== ''): ?><?= h($rv_bytes($n['bytes'])) ?><?php elseif ($n['bytes'] > 0): ?><div class="rv-share"><?= h($rv_bytes($n['bytes'])) ?><span class="bar"><i style="width:<?= round($rv_sh * 100, 1) ?>%"></i></span><span class="pc"><?= h($rv_pct($rv_sh)) ?></span></div><?php else: ?><span class="muted">—</span><?php endif; ?></td>
                 <td><?php if ($n['worst'] && $n['worst']['fail'] > 0): ?><?= $rv_flag($n['worst']['cc']) ?> <span data-tip="<?= h('AS' . (int) $n['worst']['asn'] . ($n['worst']['org'] !== '' ? ' · ' . $n['worst']['org'] : '') . ' — ' . $rv_num($n['worst']['pn']) . ' пингов') ?>"><?= h($n['worst']['org'] !== '' ? $n['worst']['org'] : 'AS' . (int) $n['worst']['asn']) ?></span> <span class="rq <?= $rv_qfail($n['worst']['fail']) ?>"><?= h($rv_pct($n['worst']['fail'])) ?></span><?php else: ?><span class="muted">—</span><?php endif; ?></td>
             </tr>
@@ -759,7 +761,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
         var hasFlag = function (x) { return /^\s*[\u{1F1E6}-\u{1F1FF}]{2}/u.test(String(x || '')); };
         var placeNm = function (rg, cc) { return rg && M.r[rg] ? M.r[rg].n + ', ' + ccName(cc) : (cc ? ccName(cc) : 'без геопозиции'); };
         var flagFor = function (cc, name) { return hasFlag(name) || !cc ? '' : flag(cc) + ' '; };
-        var flag = function (cc) { return /^[A-Z]{2}$/.test(cc || '') ? '<span class="rv-fl" title="' + cc + '">' + String.fromCodePoint(0x1F1A5 + cc.charCodeAt(0), 0x1F1A5 + cc.charCodeAt(1)) + '</span>' : '<span class="rv-cc">??</span>'; };
+        var flag = function (cc) { return /^[A-Z]{2}$/.test(cc || '') ? '<span class="rv-fl" data-tip="' + cc + '">' + String.fromCodePoint(0x1F1A5 + cc.charCodeAt(0), 0x1F1A5 + cc.charCodeAt(1)) + '</span>' : '<span class="rv-cc">??</span>'; };
         var fl = function (pf, pn) { return pn >= 20 ? pct(pf / pn) : pn > 0 ? pf + ' из ' + pn : '—'; };
         var pct = function (x) { return x === null || x === undefined ? '—' : x === 0 ? '0 %' : (x * 100 < 10 ? (x * 100).toFixed(1).replace('.', ',') : Math.round(x * 100)) + ' %'; };
         var qFail = function (x) { return x === null || x === undefined ? 0 : x < .01 ? 1 : x < .03 ? 2 : x < .10 ? 3 : x < .25 ? 4 : 5; };
@@ -1282,13 +1284,13 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
             mxd.style.minHeight = ''; mxd.style.opacity = ''; mxd.innerHTML = mxd0;
             if (!cols.length || !rowsN.length) { mxT.innerHTML = '<p class="muted">Нет данных за период' + (MXK ? ' в сетях «' + esc(MXK === 'home' ? 'Домашний' : KIND[MXK] || MXK) + '»' : '') + '.</p>'; return; }
             mxT.innerHTML = '<div class="rv-wrap rv-mxs"><table class="rv-mx rv-mxw"><thead><tr><th class="rh">Узел</th>' + cols.map(function (c) {
-                return '<th class="pc">' + flag(c.cc) + '<div class="o" title="' + esc(c.org) + '">' + esc(c.org || '—') + '</div><div style="font-weight:400">AS' + c.asn + ' · ' + c.n + '</div></th>';
+                return '<th class="pc">' + flag(c.cc) + '<div class="o" data-tip="' + esc(c.org) + '">' + esc(c.org || '—') + '</div><div style="font-weight:400">AS' + c.asn + ' · ' + c.n + '</div></th>';
             }).join('') + '</tr></thead><tbody>' + rowsN.map(function (n) {
                 return '<tr><td class="rh">' + flagFor(n.cc, n.nm) + '<b>' + esc(n.nm) + '</b><small>' + esc(n.t) + '</small></td>' + cols.map(function (col) {
                     var c = cells[n.k + '|' + col.asn];
                     if (!c || c.pn <= 0) return '<td><div class="rv-mc"><span class="a">—</span></div></td>';
                     var cls = c.dead > 0 && c.dead >= c.n ? 'dead' : 'q' + qFail(c.fail);
-                    return '<td><button type="button" class="rv-mc ' + cls + '" data-nk="' + esc(n.k) + '" data-asn="' + col.asn + '" title="' + esc(n.nm + ' × AS' + col.asn) + '"><span class="a">' + pct(c.fail) + (c.ffr > 0 ? ' <svg class="rvi" style="width:11px;height:11px"><use href="#rvi-scissors"/></svg>' : '') + '</span>'
+                    return '<td><button type="button" class="rv-mc ' + cls + '" data-nk="' + esc(n.k) + '" data-asn="' + col.asn + '" data-tip="' + esc(n.nm + ' × AS' + col.asn) + '"><span class="a">' + pct(c.fail) + (c.ffr > 0 ? ' <svg class="rvi" style="width:11px;height:11px"><use href="#rvi-scissors"/></svg>' : '') + '</span>'
                         + '<span class="b">' + (c.dead > 0 ? '<svg class="rvi"><use href="#rvi-xoct"/></svg> ' + c.dead + '/' + c.n : (MED[c.med] || '—')) + '</span></button></td>';
                 }).join('') + '</tr>';
             }).join('') + '</tbody></table></div>';
@@ -1336,7 +1338,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
                                 + '<td>' + ico(KIND[r.k] ? r.k : 'other') + ' ' + esc(KIND[r.k] || r.k) + '</td><td>' + flag(r.cc) + ' ' + esc(r.rg ? M.r[r.rg].n : ccName(r.cc) || '—') + '</td><td><code>' + esc(r.ip || '—') + '</code></td>'
                                 + '<td>' + (r.dead ? '<span class="rq q5">нет ответа</span>' : '<span class="rq q' + qFail(r.pn ? r.pf / r.pn : null) + '">' + fl(r.pf, r.pn) + '</span>') + '</td><td>' + (r.med >= 0 ? '<span class="rq q' + qMed(r.med) + '">' + MED[r.med] + '</span>' : '—') + '</td>'
                                 + '<td>' + (r.v === 'frozen' ? '<span class="rv-pill st-warn">режется</span>' : r.v === 'ok' ? '<span class="rv-pill st-ok">проходит</span>' : '<span class="muted">—</span>') + '</td>'
-                                + '<td><div class="rv-hist sm"' + (r.hist ? '' : ' title="' + esc(histWhy(r.seen)) + '"') + '>' + histCells(r.hist, r.hh) + '</div></td><td class="muted" style="white-space:nowrap">' + ago(r.seen) + '</td></tr>';
+                                + '<td><div class="rv-hist sm"' + (r.hist ? '' : ' data-tip="' + esc(histWhy(r.seen)) + '"') + '>' + histCells(r.hist, r.hh) + '</div></td><td class="muted" style="white-space:nowrap">' + ago(r.seen) + '</td></tr>';
                         }).join('') + '</tbody></table></div>';
                     mxd.style.minHeight = '';
                     mxd.querySelectorAll('tr.clk').forEach(function (t) { t.addEventListener('click', function () { openClient(t.dataset.s); }); });
@@ -1556,7 +1558,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
                     + '<div class="muted" style="font-size:.8rem">Пингов ' + r.pn + ', неудачных ' + r.pf + (r.pn >= 20 ? ' (' + pct(r.pf / r.pn) + ')' : '') + ' · медиана ' + (MED[r.med] || '—') + p90b(r.b) + ' · часов с замерами ' + r.hrs
                     + (fz ? ' · 16–20: ' + [r.ffr ? 'режется ' + r.ffr : '', r.fok ? 'работает ' + r.fok : ''].filter(Boolean).join(', ') + (r.vl && VTX[r.vl] ? '; последняя — ' + VTX[r.vl] + (r.vs ? ', код ' + r.vs : '') + (r.va ? ', ' + tfm(r.va) : '') : '') : ' · 16–20 в этот день не проверялась') + '</div>'
                     + (hist.length > 1 ? '<div class="rv-wrap" style="margin-top:.6rem"><table class="rv-lt"><thead><tr><th>День</th><th class="n">Пингов</th><th class="n">Неудачных</th><th>Медиана</th><th>16–20</th></tr></thead><tbody>'
-                        + hist.map(function (x) { var m = medOf(x.b), pf = Math.min(x.pf, x.pn); return '<tr class="clk' + (x.d === CS.day ? ' cur' : '') + '" data-day="' + x.d + '" title="Показать этот день"><td>' + esc(dName(x.d)) + (x.d < c.today - 86400 ? ' <span class="muted">' + dWd(x.d) + '</span>' : '') + '</td><td class="n">' + x.pn + '</td><td class="n">' + (pf ? '<span class="rq q' + (pf >= x.pn ? 5 : qFail(pf / x.pn)) + '">' + (x.pn >= 20 ? pct(pf / x.pn) : pf + ' из ' + x.pn) + '</span>' : '0') + '</td><td>' + (m >= 0 ? '<span class="rq q' + Math.min(5, m + 1) + '">' + MED[m] + '</span>' : '<span class="muted">—</span>') + '</td><td>' + vcell(x) + '</td></tr>'; }).join('')
+                        + hist.map(function (x) { var m = medOf(x.b), pf = Math.min(x.pf, x.pn); return '<tr class="clk' + (x.d === CS.day ? ' cur' : '') + '" data-day="' + x.d + '" data-tip="Показать этот день"><td>' + esc(dName(x.d)) + (x.d < c.today - 86400 ? ' <span class="muted">' + dWd(x.d) + '</span>' : '') + '</td><td class="n">' + x.pn + '</td><td class="n">' + (pf ? '<span class="rq q' + (pf >= x.pn ? 5 : qFail(pf / x.pn)) + '">' + (x.pn >= 20 ? pct(pf / x.pn) : pf + ' из ' + x.pn) + '</span>' : '0') + '</td><td>' + (m >= 0 ? '<span class="rq q' + Math.min(5, m + 1) + '">' + MED[m] + '</span>' : '<span class="muted">—</span>') + '</td><td>' + vcell(x) + '</td></tr>'; }).join('')
                         + '</tbody></table></div>' : '')
                     + (s48 ? hoursTbl(s48, CS.day, dnm) : '') + '</div>';
             };
@@ -1569,7 +1571,7 @@ $rv_js = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | 
                 + (useTop.length ? '<div><span>' + (Math.abs(lastSeen - d.lr) < 600 ? 'Трафик в последнем отчёте' : 'Трафик в отчёте ' + esc(ago(lastSeen))) + '</span><b data-tip="Через какие узлы шёл трафик устройства в отчёте, пришедшем ' + esc(ago(lastSeen)) + ': за часы с предыдущего отчёта. Всего ' + esc(gb(useT)) + '.">' + useTop.map(function (k) { return esc(nodeNm(k)) + ' <em style="font-style:normal;font-weight:500;color:var(--muted);white-space:nowrap">' + pct(use[k] / useT) + ' · ' + esc(gb(use[k])) + '</em>'; }).join('<br>') + '</b></div>' : '')
                 + (d.pl ? '<div><span>Регион устройства</span><b data-tip="' + esc((d.pl.src === 'home' ? 'По домашним сетям (Wi-Fi и кабель)' : 'По всем сетям устройства') + ': ' + d.pl.w + ' из ' + d.pl.tw + ' часов замеров' + (d.pl.n > 1 ? ', адреса числились в ' + d.pl.n + ' местах' : '') + '. Мобильная сеть и динамические адреса регион не переносят; сеть в другой стране показывается отдельно.') + '">' + flag(d.pl.cc) + ' ' + esc(placeNm(d.pl.rg, d.pl.cc)) + '</b></div>' : '') + '</div>'
                 + '<div class="rv-sect">Отчёты устройства<button type="button" class="btn ghost" id="rvRawBtn" style="margin-left:auto;font-size:.76rem;padding:.25rem .6rem;min-height:0;height:auto;text-transform:none;letter-spacing:0">' + (CS.raw ? 'Скрыть' : 'Показать') + '</button></div><div id="rvRaw">' + (CS.raw ? CS.raw : '') + '</div>'
-                + '<div class="rv-sect">Диагноз</div>' + diag.map(function (x) { return '<div class="rv-diag st-' + x.s + '"' + (x.j ? ' data-jump="' + esc(x.j) + '" role="button" tabindex="0" title="Показать в таблице пингов"' : '') + '><span class="ic st-' + x.s + '">' + ico(x.ic) + '</span><div><div class="t">' + esc(x.t) + '</div>' + (x.w ? '<div class="w">' + x.w + '</div>' : '') + '</div>' + (x.j ? '<span class="go">к узлу ↓</span>' : '') + '</div>'; }).join('')
+                + '<div class="rv-sect">Диагноз</div>' + diag.map(function (x) { return '<div class="rv-diag st-' + x.s + '"' + (x.j ? ' data-jump="' + esc(x.j) + '" role="button" tabindex="0" data-tip="Показать в таблице пингов"' : '') + '><span class="ic st-' + x.s + '">' + ico(x.ic) + '</span><div><div class="t">' + esc(x.t) + '</div>' + (x.w ? '<div class="w">' + x.w + '</div>' : '') + '</div>' + (x.j ? '<span class="go">к узлу ↓</span>' : '') + '</div>'; }).join('')
                 + '<div class="rv-sect">Сети устройства</div><div class="rv-nets">' + nets.map(function (n, i) {
                     var mn = dayM ? mMap[n.net] : n, pn = 0, pf = 0, dd = 0; if (mn) mKeys.forEach(function (k) { var y = mn.cells[k]; if (y) { pn += y.pn; pf += y.pf; if (y.dead) dd++; } });
                     return '<div class="rv-net"><div class="h">' + ico(KIND[n.k] ? n.k : 'other') + esc(KIND[n.k] || n.k) + (i === 0 ? ' <span class="rv-pill st-info">последняя</span>' : '') + '<span class="sp"></span>' + (!pn ? '<span class="rv-pill st-mut" data-tip="' + segTip + '">нет замеров</span>' : dd ? '<span class="rv-pill st-bad" data-tip="' + segTip + '">' + dd + ' без ответа</span>' : '<span class="rq q' + qFail(pf / pn) + '" data-tip="' + segTip + '">' + fl(pf, pn) + '</span>') + '</div>'

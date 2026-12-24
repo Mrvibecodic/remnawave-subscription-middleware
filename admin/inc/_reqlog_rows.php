@@ -78,18 +78,22 @@ function rl_err_info($meta) {
     return ['', 'панель не ответила или вернула ошибку'];
 }
 
+function rl_dec_names() {
+    return ['normal' => 'обычный', 'blocked' => 'блок', 'grace' => 'грейс', 'expired' => 'истёк', 'error' => 'ошибка'];
+}
+
 function rl_dec_tag($dec, $short = false, $meta = []) {
-    if ($dec === 'blocked') return '<span class="tag blocked" data-tip="запрос от неразрешённого устройства">' . ($short ? 'blocked' : 'HWID blocked') . '</span>';
+    if ($dec === 'blocked') return '<span class="tag blocked" data-tip="запрос от неразрешённого устройства">' . ($short ? 'блок' : 'блок по HWID') . '</span>';
     if ($dec === 'grace')   return $short
         ? '<span class="tag grace" data-tip="выдан грейс-сквад">грейс</span>'
-        : '<span class="tag normal">normal <span style="opacity:.6">(грейс)</span></span>';
-    if ($dec === 'expired') return '<span class="tag expired">expired</span>';
+        : '<span class="tag normal">обычный <span style="opacity:.6">(грейс)</span></span>';
+    if ($dec === 'expired') return '<span class="tag expired">истёк</span>';
     if ($dec === 'hwid_limit' || $dec === 'hwid_none') return '<span class="tag expired"' . ($short ? ' data-tip="' . h(rl_dec_why($dec, $meta)) . '"' : '') . '>' . ($dec === 'hwid_none' ? 'нет HWID' : 'лимит HWID') . '</span>';
     if ($dec === 'error') {
         [$lbl] = rl_err_info($meta);
-        return '<span class="tag error">error' . ($lbl !== '' ? ' <span class="tag-x">' . h($lbl) . '</span>' : '') . '</span>';
+        return '<span class="tag error">ошибка' . ($lbl !== '' ? ' <span class="tag-x">' . h($lbl) . '</span>' : '') . '</span>';
     }
-    return '<span class="tag normal">' . h($dec) . '</span>';
+    return '<span class="tag normal">' . h(rl_dec_names()[$dec] ?? $dec) . '</span>';
 }
 
 function rl_dec_why($dec, $meta) {

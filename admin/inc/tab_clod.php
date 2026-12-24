@@ -167,7 +167,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
         <h2 style="margin-top:0;font-size:1rem">Ключ прослойки</h2>
         <p class="muted">Клиентам ключ не раздаётся: он приезжает внутри первого зашифрованного ответа, и они его запоминают. Отпечаток виден в клиенте в настройках подписки — по нему сверяют, что отвечала та самая прослойка. При смене ключа предыдущий остаётся рабочим, пока клиенты не подхватят новый.</p>
         <p>Текущий отпечаток: <code style="font-size:1.05rem"><?= $chan_fp !== '' ? h($chan_fp) : '—' ?></code></p>
-        <form method="post" onsubmit="return confirm('Сменить ключ прослойки?')">
+        <form method="post" onsubmit="return uiConfirmForm(this,'Сменить ключ прослойки?','Сменить')">
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
             <input type="hidden" name="action" value="clod_rotate">
             <button type="submit" class="btn ghost">🔑 Сменить ключ</button>

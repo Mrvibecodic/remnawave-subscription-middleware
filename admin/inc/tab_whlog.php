@@ -99,8 +99,8 @@
             <input type="text" name="wh_user" value="<?= h($wh_flt) ?>" placeholder="имя / shortUuid">
             <button class="btn ghost" type="submit"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Найти</button>
             <?php endif; ?>
-            <?php if ($wh_has_flt): ?><a class="btn ghost" href="?tab=<?= h($wh_tabkey) ?>" title="Сбросить все фильтры"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Сброс</a><?php endif; ?>
-            <span class="wh-exp"><label class="wh-anon" title="Заменить shortUuid, имя пользователя и uuid сквадов на стабильные метки — файл можно показать постороннему"><input type="checkbox" name="wh_mask" value="1" checked> Обезличить</label><button class="btn ghost" type="submit" name="wh_csv" value="1" title="Выгрузить текущую выборку целиком (по фильтру, не только видимую страницу)"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Скачать CSV</button></span>
+            <?php if ($wh_has_flt): ?><a class="btn ghost" href="?tab=<?= h($wh_tabkey) ?>" data-tip="Сбросить все фильтры"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Сброс</a><?php endif; ?>
+            <span class="wh-exp"><label class="wh-anon" data-tip="Заменить shortUuid, имя пользователя и uuid сквадов на стабильные метки — файл можно показать постороннему"><input type="checkbox" name="wh_mask" value="1" checked> Обезличить</label><button class="btn ghost" type="submit" name="wh_csv" value="1" data-tip="Выгрузить текущую выборку целиком (по фильтру, не только видимую страницу)"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Скачать CSV</button></span>
         </form>
         <p class="muted"><?= $wh_full
             ? 'События, связанные с пользователями: user.*, либо с shortUuid/именем. Клик по событию, пользователю, shortUuid или действию в таблице ставит фильтр по этому значению.'
@@ -112,12 +112,12 @@
             <?php $wh_ec = $wh_evcls($r['event']); ?>
             <tr>
                 <td class="muted c-dt wh-time" data-ts="<?= (int) ($r['ts_epoch'] ?? 0) ?>"><?= h($r['ts']) ?></td>
-                <td><a href="<?= h($wh_link(['wh_event' => (string) $r['event']])) ?>" title="Фильтровать по событию"><?= $wh_ec !== '' ? '<span class="tag ' . h($wh_ec) . '">' . h($r['event']) . '</span>' : h($r['event']) ?></a></td>
+                <td><a href="<?= h($wh_link(['wh_event' => (string) $r['event']])) ?>" data-tip="Фильтровать по событию"><?= $wh_ec !== '' ? '<span class="tag ' . h($wh_ec) . '">' . h($r['event']) . '</span>' : h($r['event']) ?></a></td>
                 <td><?= $r['sig_ok'] ? '<span class="tag normal">ok</span>' : '<span class="tag error">bad</span>' ?></td>
-                <td><?php if ($wh_full && (string) $r['action'] !== ''): ?><a href="<?= h($wh_link(['wh_act' => (string) $r['action']])) ?>" title="Фильтровать по действию"><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span></a><?php else: ?><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span><?php endif; ?></td>
+                <td><?php if ($wh_full && (string) $r['action'] !== ''): ?><a href="<?= h($wh_link(['wh_act' => (string) $r['action']])) ?>" data-tip="Фильтровать по действию"><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span></a><?php else: ?><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span><?php endif; ?></td>
                 <?php if ($wh_full): ?>
-                <td class="c-txt"><?= (string) $r['short_uuid'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['short_uuid']])) . '" title="Фильтровать по shortUuid"><code>' . h($r['short_uuid']) . '</code></a>' : '<span class="muted">—</span>' ?></td>
-                <td class="c-txt"><?= (string) $r['username'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['username']])) . '" title="Фильтровать по пользователю">' . h($r['username']) . '</a>' : '<span class="muted">—</span>' ?></td>
+                <td class="c-txt"><?= (string) $r['short_uuid'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['short_uuid']])) . '" data-tip="Фильтровать по shortUuid"><code>' . h($r['short_uuid']) . '</code></a>' : '<span class="muted">—</span>' ?></td>
+                <td class="c-txt"><?= (string) $r['username'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['username']])) . '" data-tip="Фильтровать по пользователю">' . h($r['username']) . '</a>' : '<span class="muted">—</span>' ?></td>
                 <td><?= (string) $r['status'] !== '' ? '<span class="tag ' . h($r['status']) . '">' . h($r['status']) . '</span>' : '<span class="muted">—</span>' ?></td>
                 <td>
                     <?php $wm = whlog_meta($r); ?>
@@ -127,8 +127,8 @@
                         <svg class="wh-cv" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                         <span class="wh-tgs">
                             <span class="tag manual"><?= h(implode(', ', array_map('whlog_field_label', array_keys($wm['d'])))) ?></span>
-                            <?php if ($wm['mw'] === 1): ?><span class="tag normal" title="Это изменение сделала прослойка<?= $wm['src'] !== '' ? ': ' . h($wm['src']) : '' ?>">прослойка</span>
-                            <?php elseif ($wm['mw'] === 0): ?><span class="tag error" title="Перед этим событием прослойка ничего такого в панель не писала">извне</span><?php endif; ?>
+                            <?php if ($wm['mw'] === 1): ?><span class="tag normal" data-tip="Это изменение сделала прослойка<?= $wm['src'] !== '' ? ': ' . h($wm['src']) : '' ?>">прослойка</span>
+                            <?php elseif ($wm['mw'] === 0): ?><span class="tag error" data-tip="Перед этим событием прослойка ничего такого в панель не писала">извне</span><?php endif; ?>
                         </span>
                     </button>
                     <template class="wh-tpl">
@@ -151,7 +151,7 @@
                         </div>
                     </template>
                     <?php elseif ($wm && $wm['hw']): ?>
-                    <?php elseif ($wm && $wm['s']): ?><span class="muted" title="Состояние пользователя не изменилось">без изменений</span>
+                    <?php elseif ($wm && $wm['s']): ?><span class="muted" data-tip="Состояние пользователя не изменилось">без изменений</span>
                     <?php else: ?><span class="muted">—</span><?php endif; ?>
                 </td>
                 <?php endif; ?>

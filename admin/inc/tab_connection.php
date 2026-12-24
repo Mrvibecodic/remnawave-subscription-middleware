@@ -26,7 +26,7 @@
     </style>
     <div class="card">
         <h2 style="margin-top:0;font-size:1rem">Подключение</h2>
-        <p class="muted" style="margin-bottom:.4rem">Нажмите <b>?</b> у любого поля — справа откроется справка с примером. Формат: <b>домены — без</b> <code>https://</code>, а <b>URL панели — со схемой</b> <code>https://</code>.</p>
+        <p class="muted" style="margin-bottom:.4rem">Нажмите <b>?</b> у любого поля — откроется справка с примером. Формат: <b>домены — без</b> <code>https://</code>, а <b>URL панели — со схемой</b> <code>https://</code>.</p>
         <?php if (submw_in_docker()): ?><div class="info" style="margin-bottom:.6rem">Docker-режим: адреса панели и subscription-page предзаполнены из окружения контейнера при установке и дальше хранятся в БД. Обычно достаточно задать <b>API-токен панели</b>; если прослойка стоит отдельно от панели или нужен режим «Зеркало» — поменяйте поля здесь.</div><?php endif; ?>
         <form method="post" data-autosave>
             <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -155,7 +155,7 @@
         <?php $gate_link = admin_gate_link(); ?>
         <?php if ($gate_link !== ''): ?>
             <div class="codeblk" style="margin-top:.6rem"><button type="button" class="copybtn" onclick="var b=this;navigator.clipboard&&navigator.clipboard.writeText(b.nextElementSibling.textContent).then(function(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Копировать';},1500);});">Копировать</button><pre style="word-break:break-all;white-space:pre-wrap"><?= h($gate_link) ?></pre></div>
-            <form method="post" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem" onsubmit="return confirm(this.op.value==='new'?'Старая ссылка перестанет работать. Перевыпустить?':'Выключить ключ? /admin/ станет доступен по обычному адресу.');">
+            <form method="post" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem" onsubmit="return this.op.value==='new'?uiConfirmForm(this,'Старая ссылка перестанет работать. Перевыпустить?','Перевыпустить'):uiConfirmForm(this,'Выключить ключ? /admin/ станет доступен по обычному адресу.','Выключить')">
                 <input type="hidden" name="csrf" value="<?= h($token) ?>"><input type="hidden" name="action" value="admin_gate"><input type="hidden" name="op" value="new">
                 <button type="submit" class="btn ghost" onclick="this.form.op.value='new'">Перевыпустить</button>
                 <button type="submit" class="btn ghost" onclick="this.form.op.value='off'">Выключить</button>

@@ -345,6 +345,7 @@ html{scrollbar-gutter:stable}
 .ux-err:empty{display:none}
 .ux-pre{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.45rem}
 .ux-dr .ux-pre button{all:unset;cursor:pointer;font-size:.76rem;font-weight:600;padding:.22rem .55rem;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--text)}
+@media(pointer:coarse){.ux-dr .ux-pre button{padding:.45rem .7rem}}
 .ux-dr .ux-pre button:hover{border-color:var(--accent);color:var(--accent-text)}
 .ux-will{font-size:.8rem;color:var(--muted);margin-top:.35rem}
 .ux-will b{color:var(--text-strong)}
@@ -404,7 +405,7 @@ html{scrollbar-gutter:stable}
 .ux-tbl td.c-nm{grid-row:1;grid-column:1}
 .ux-tbl td.c-id{display:none}
 #uxColsSeg{display:none}
-.ux-tbl td.acts{grid-row:1;grid-column:2}
+.ux-tbl td.acts{grid-row:1;grid-column:2;width:auto}
 .ux-tbl td.c-st,.ux-tbl td.c-tr,.ux-tbl td.c-ex,.ux-tbl td.c-dv,.ux-tbl td.c-on,.ux-tbl td.c-sq{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;gap:1rem}
 .ux-tbl td.c-on,.ux-tbl td.c-sq{display:flex}
 .ux-tbl td.c-on .ux-onw{align-items:flex-end}
@@ -717,7 +718,7 @@ html[data-theme=dark] .ux-dr input[type=datetime-local],html[data-theme=black] .
 .ux-tbl td.c-on{grid-row:4;grid-column:2;justify-content:flex-end}
 .ux-tbl td.c-on .ux-on{font-size:.76rem}
 .ux-tbl.compact td.c-sq,.ux-tbl.compact td.c-on,.ux-tbl.compact td.c-tr{display:none}
-.ux-tbl .acts{display:flex;gap:.15rem}
+.ux-tbl .acts{display:flex;justify-content:flex-end;gap:.15rem}
 .ux-tbl .acts .ux-ib{width:38px;height:38px;flex:0 0 auto}
 .u-sub{max-width:100%}
 .ux-dh .r1{gap:.65rem}
@@ -1200,14 +1201,14 @@ button.ux-lk.hv-go:hover{background:var(--hover);color:var(--accent-text)}
     </div>
 
     <div class="modal-overlay" id="uxQrOv">
-        <div class="modal" style="max-width:380px">
+        <div class="modal" style="max-width:380px" role="dialog" aria-modal="true" aria-labelledby="uxQrT">
             <div class="modal-head"><span id="uxQrT">QR-код подписки</span><button type="button" class="modal-x" data-close="qr" aria-label="Закрыть">×</button></div>
             <div class="modal-body"><div class="ux-qr"><div class="box" id="uxQrBox"></div><code id="uxQrL"></code><button type="button" class="btn" id="uxQrCopy">Скопировать ссылку</button></div></div>
         </div>
     </div>
 
     <div class="modal-overlay" id="uxPickOv">
-        <div class="modal" style="max-width:520px">
+        <div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="uxPickT">
             <div class="modal-head"><span id="uxPickT"></span><button type="button" class="modal-x" data-close="pick" aria-label="Закрыть">×</button></div>
             <div class="modal-body" id="uxPickB"></div>
         </div>

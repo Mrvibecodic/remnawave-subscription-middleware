@@ -40,7 +40,7 @@
         };
         ?>
         <table class="tcards t-tight">
-            <thead><tr><th>Тип</th><th>Значение</th><th>Причина</th><th>Источник</th><th>Юзер</th><th>Заметка</th><th>Обновлён</th><th title="До какого момента оверрайд влияет на юзера: blocked — бессрочно; expired с будущим expireAt — дата истечения из панели; с прошлым — expireAt + expired_grace_days; или «до продления»">Действует до</th><th></th></tr></thead>
+            <thead><tr><th>Тип</th><th>Значение</th><th>Причина</th><th>Источник</th><th>Юзер</th><th>Заметка</th><th>Обновлён</th><th data-tip="До какого момента оверрайд влияет на юзера: blocked — бессрочно; expired с будущим expireAt — дата истечения из панели; с прошлым — expireAt + expired_grace_days; или «до продления»">Действует до</th><th></th></tr></thead>
             <tbody id="ovBody" class="lp-cap">
             <?php foreach ($overrides as $o): ?>
             <tr>

@@ -2511,10 +2511,10 @@ $nav_off_alert = array_intersect_key($nav_badge, $nav_off);
         <div class="rw-foot">
             <a class="rw-out" href="?logout=1&amp;csrf=<?= h($token) ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Выйти</a>
             <div class="theme-seg" role="group" aria-label="Тема оформления">
-                <button type="button" data-theme-set="light" onclick="setTheme('light')" aria-label="Светлая тема" title="Светлая"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Свет</span></button>
-                <button type="button" data-theme-set="system" onclick="setTheme('system')" aria-label="Системная тема" title="Как в системе"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Авто</span></button>
-                <button type="button" data-theme-set="dark" onclick="setTheme('dark')" aria-label="Тёмная тема" title="Тёмная"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Тьма</span></button>
-                <button type="button" data-theme-set="black" onclick="setTheme('black')" aria-label="Чёрная тема (OLED)" title="Чёрная — для OLED"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" fill="currentColor" stroke="none"/></svg><span>Чёрн.</span></button>
+                <button type="button" data-theme-set="light" onclick="setTheme('light')" aria-label="Светлая тема" data-tip="Светлая"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Свет</span></button>
+                <button type="button" data-theme-set="system" onclick="setTheme('system')" aria-label="Системная тема" data-tip="Как в системе"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Авто</span></button>
+                <button type="button" data-theme-set="dark" onclick="setTheme('dark')" aria-label="Тёмная тема" data-tip="Тёмная"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Тьма</span></button>
+                <button type="button" data-theme-set="black" onclick="setTheme('black')" aria-label="Чёрная тема (OLED)" data-tip="Чёрная — для OLED"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" fill="currentColor" stroke="none"/></svg><span>Чёрн.</span></button>
             </div>
         </div>
     </aside>
@@ -2532,11 +2532,12 @@ window.addEventListener('pagehide',function(){lock=0;save();});})();</script>
         <header class="rw-header">
             <div style="display:flex;align-items:center;gap:.7rem;min-width:0">
                 <button type="button" class="navtoggle" aria-label="Меню" onclick="document.querySelector('.rw-app').classList.toggle('nav-open')">☰</button>
-                <h1 class="pagetitle"><?= h($tab_title) ?></h1>
+                <h1 class="pagetitle"><?php // На телефоне длинный заголовок обрезался бы — там имя раздела из меню, если оно короче.
+$tab_short = (string) ($nav[$tab_nav][0] ?? ''); if ($tab_short !== '' && mb_strlen($tab_short) < mb_strlen($tab_title)): ?><span class="pt-l"><?= h($tab_title) ?></span><span class="pt-s"><?= h($tab_short) ?></span><?php else: ?><?= h($tab_title) ?><?php endif; ?></h1>
             </div>
             <div class="rw-hcontrols">
                 <a class="hbtn hbtn-hid" href="?tab=sysinfo&amp;seg=custom" id="navHidBadge" data-tip="Скрыто из меню: <?= (int) $nav_off_n ?>. Нажмите, чтобы настроить" aria-label="Скрыто разделов: <?= (int) $nav_off_n ?> — открыть настройку меню"<?= $nav_off_n ? '' : ' hidden' ?>><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg><span class="hbtn-hid-l">Скрыто разделов:</span><b id="navHidN"><?= (int) $nav_off_n ?></b><?php if ($nav_off_alert): ?><span class="hbtn-dot"></span><?php endif; ?></a>
-                <a class="hbtn" href="https://github.com/Mrvibecodic/remnawave-subscription-middleware" target="_blank" rel="noopener" title="GitHub — поставьте звезду ⭐"><svg width="20" height="20" class="hbtn-star" viewBox="0 0 24 24" fill="#f5b50a" stroke="#1a1a1a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span id="ghStarCount"></span></a>
+                <a class="hbtn" href="https://github.com/Mrvibecodic/remnawave-subscription-middleware" target="_blank" rel="noopener" data-tip="GitHub — поставьте звезду ⭐"><svg width="20" height="20" class="hbtn-star" viewBox="0 0 24 24" fill="#f5b50a" stroke="#1a1a1a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span id="ghStarCount"></span></a>
 <?php if (defined('DOC_URL')): ?>
                 <a class="hbtn hbtn-doc" href="<?= h(DOC_URL) ?>" target="_blank" rel="noopener" data-tip="Документация" aria-label="Документация"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></a>
 <?php endif; ?>
@@ -2545,7 +2546,7 @@ window.addEventListener('pagehide',function(){lock=0;save();});})();</script>
                 <a class="hbtn hbtn-tg" href="<?= h($tg_chat) ?>" target="_blank" rel="noopener" id="tgChatBtn" aria-haspopup="dialog" aria-expanded="false" data-tip="Наш чат в Telegram" aria-label="Наш чат в Telegram"><svg width="20" height="20" viewBox="6 0 58 58" aria-hidden="true"><use href="#tgbBoot" width="64" height="64"/></svg><span class="hbtn-tg-l">Чат</span></a>
                 <?php $rep_new = $db_ok ? rep_unseen() : 0; $rep_tip = rep_unseen_tip($rep_new); ?>
                 <a class="hbtn hbtn-mail" href="?tab=reports" id="repMail" aria-haspopup="dialog" aria-expanded="false" data-tip="<?= h($rep_tip) ?>" aria-label="<?= h($rep_tip) ?>"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><?php if ($rep_new > 0): ?><span class="hbtn-badge"><?= $rep_new > 99 ? '99+' : (int) $rep_new ?></span><?php endif; ?></a>
-                <a class="hbtn hbtn-ver" href="?tab=update" title="<?= $upd_avail ? 'Доступно обновление прослойки' : 'Версия прослойки' ?>"><?php [$hv_v, $hv_b] = function_exists('update_version_label') ? update_version_label() : [substr((string) update_installed_commit(), 0, 7), update_branch()]; ?>Версия <code><?= h($hv_v !== '' ? $hv_v : '—') ?></code><?= $hv_b !== '' ? ' (' . h($hv_b) . ')' : '' ?><?php if ($upd_avail): ?><span class="hbtn-dot" title="Доступно обновление"></span><?php endif; ?></a>
+                <a class="hbtn hbtn-ver" href="?tab=update" data-tip="<?= $upd_avail ? 'Доступно обновление прослойки' : 'Версия прослойки' ?>"><?php [$hv_v, $hv_b] = function_exists('update_version_label') ? update_version_label() : [substr((string) update_installed_commit(), 0, 7), update_branch()]; ?>Версия <code><?= h($hv_v !== '' ? $hv_v : '—') ?></code><?= $hv_b !== '' ? ' (' . h($hv_b) . ')' : '' ?><?php if ($upd_avail): ?><span class="hbtn-dot" data-tip="Доступно обновление"></span><?php endif; ?></a>
 <?php
     $pm_meta = panel_meta_cached();
     $pm_ver  = trim((string) ($pm_meta['version'] ?? ''));
@@ -2557,8 +2558,8 @@ window.addEventListener('pagehide',function(){lock=0;save();});})();</script>
             . (!empty($pm_meta['commit']) ? ' · ' . substr((string) $pm_meta['commit'], 0, 7) : '')
             . (!$pm_sup ? ' · ниже минимально поддерживаемой ' . panel_min_supported() : ''));
 ?>
-                <a class="hbtn hbtn-ver hbtn-panel" href="?tab=sysinfo" id="panelVerBadge" data-min="<?= h(panel_min_supported()) ?>" title="<?= h($pm_ttl) ?>">Панель <code id="panelVerText"><?= $pm_ver !== '' ? h($pm_ver) : '—' ?></code><?php if ($pm_ver !== '' && !$pm_sup): ?><span class="hbtn-dot" id="panelVerDot" title="Версия панели ниже поддерживаемой"></span><?php endif; ?></a>
-                <a class="hbtn hbtn-out" href="?logout=1&amp;csrf=<?= h($token) ?>" title="Выйти" aria-label="Выйти"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
+                <a class="hbtn hbtn-ver hbtn-panel" href="?tab=sysinfo" id="panelVerBadge" data-min="<?= h(panel_min_supported()) ?>" data-tip="<?= h($pm_ttl) ?>">Панель <code id="panelVerText"><?= $pm_ver !== '' ? h($pm_ver) : '—' ?></code><?php if ($pm_ver !== '' && !$pm_sup): ?><span class="hbtn-dot" id="panelVerDot" data-tip="Версия панели ниже поддерживаемой"></span><?php endif; ?></a>
+                <a class="hbtn hbtn-out" href="?logout=1&amp;csrf=<?= h($token) ?>" data-tip="Выйти" aria-label="Выйти"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></a>
             </div>
         </header>
         <script>(function(){
@@ -2679,8 +2680,8 @@ if(w.dataset.f)ask('omit').then(function(open){return open===false?ask('same-ori
 <div id="uiToast" class="toast"></div>
 
 <div id="uiDlg" class="modal-overlay" onclick="if(event.target===this)uiDlgClose()">
-    <div class="modal" style="max-width:430px">
-        <div class="modal-head"><span id="uiDlgTitle">Подтверждение</span><button type="button" class="modal-x" onclick="uiDlgClose()">×</button></div>
+    <div class="modal" style="max-width:430px" role="dialog" aria-modal="true" aria-labelledby="uiDlgTitle">
+        <div class="modal-head"><span id="uiDlgTitle">Подтверждение</span><button type="button" class="modal-x" onclick="uiDlgClose()" aria-label="Закрыть">×</button></div>
         <div class="modal-body">
             <div id="uiDlgMsg" style="white-space:pre-wrap;font-size:.9rem;color:var(--text)"></div>
             <div class="dlg-actions">
@@ -2721,7 +2722,7 @@ var hide=function(){cur=null;if(tip)tip.classList.remove('on');};
 var show=function(a){var s=a.getAttribute('data-tip');if(!s){hide();return;}cur=a;var d=mk();d.textContent=s;d.classList.remove('on');d.style.left='0px';d.style.top='0px';
 var r=a.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,x=r.left+r.width/2-w/2,y=r.top-h-8;if(y<6)y=r.bottom+8;x=Math.max(8,Math.min(x,innerWidth-w-8));
 d.style.left=Math.round(x)+'px';d.style.top=Math.round(y)+'px';requestAnimationFrame(function(){if(cur===a)d.classList.add('on');});};
-var pick=function(t){if(!t||!t.closest)return null;var a=t.closest('[data-tip],.rvp [title]');if(!a)return null;if(a.hasAttribute('title')&&!a.hasAttribute('data-tip')){a.setAttribute('data-tip',a.getAttribute('title'));a.removeAttribute('title');}return a;};
+var pick=function(t){if(!t||!t.closest)return null;return t.closest('[data-tip]');};
 var touch=false,tt=0;
 var pt=function(e){if(e.pointerType)touch=e.pointerType!=='mouse';};
 document.addEventListener('pointerdown',pt,true);document.addEventListener('pointermove',pt,true);
@@ -2877,9 +2878,9 @@ if(window.matchMedia){matchMedia('(prefers-color-scheme: dark)').addEventListene
                 if(d.meta.stale)t+=' · последнее известное значение, панель сейчас недоступна';
                 if(d.supported===false)t+=' · ниже минимально поддерживаемой '+(d.min||'');
             }
-            badge.title=t;
+            badge.setAttribute('data-tip',t);
             var dot=document.getElementById('panelVerDot');
-            if(d.supported===false&&v&&!dot){dot=document.createElement('span');dot.className='hbtn-dot';dot.id='panelVerDot';dot.title='Версия панели ниже поддерживаемой';badge.appendChild(dot);}
+            if(d.supported===false&&v&&!dot){dot=document.createElement('span');dot.className='hbtn-dot';dot.id='panelVerDot';dot.setAttribute('data-tip','Версия панели ниже поддерживаемой');badge.appendChild(dot);}
             else if((d.supported!==false||!v)&&dot){dot.remove();}
         }).catch(function(){});
     })();
