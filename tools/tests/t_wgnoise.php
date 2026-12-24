@@ -139,7 +139,7 @@ $jar = t_admin_login($mw);
 t_ok('вкладка WG: открывается', $c === 200 && strpos($page, '</html>') !== false, 'код ' . $c);
 t_eq('вкладка WG: кнопка шума у пулов и ручной привязки', substr_count($page, 'class="wb sm wgx-nzb'), 3);
 t_ok('вкладка WG: включённый шум подсвечен', preg_match('~wgx-nzb on" data-nz="' . $S2 . '"~', $page) === 1);
-t_ok('вкладка WG: окно шума и пресеты', strpos($page, 'id="wgxNzModal"') !== false && strpos($page, 'var NZP = {"fm"') !== false);
+t_ok('вкладка WG: окно шума и пресеты', strpos($page, 'id="wgxNzModal"') !== false && strpos($page, '"presets":{"fm"') !== false);
 preg_match('~name="csrf" value="([0-9a-f]+)"~', $page, $m);
 $post = static function (array $f) use ($mw, $jar, $m): array {
     [, , $b] = t_http('POST', $mw . '/admin/index.php', ['content-type' => 'application/x-www-form-urlencoded'], http_build_query($f + ['csrf' => $m[1], 'action' => 'save_pool_noise', 'xhr' => '1']), $jar);
