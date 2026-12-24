@@ -190,7 +190,7 @@ t_eq('ajax: повтор — из снимка', [json_decode($z, true)['ts'] ??
 t_ok('ajax без входа — список не отдаётся', strpos($x, '"D"') === false);
 [$code, , $list] = t_http('GET', $mw . '/admin/index.php?tab=users', [], null, $jar);
 t_ok('список пользователей ведёт на «Приложения»', $code === 200 && strpos($list, 'view=apps">Приложения</a>') !== false && strpos($list, 'id="ux"') !== false);
-t_ok('карточка по ссылке открывается на «Устройствах»', strpos($list, "ct=dev(&|$)/.test(location.search)?'dev':'sess'") !== false);
+t_ok('карточка по ссылке открывается на «Устройствах»', strpos($list, 'assets/tab_users.js?v=') !== false && strpos((string) file_get_contents(dirname(__DIR__, 2) . '/admin/assets/tab_users.js'), "ct=dev(&|$)/.test(location.search)?'dev':'sess'") !== false);
 [, , $map] = t_http('GET', $mw . '/admin/index.php?tab=users&view=map', [], null, $jar);
 t_ok('карта подключений ведёт на «Приложения»', strpos($map, 'view=apps">Приложения</a>') !== false);
 file_put_contents($state, json_encode(['hwdev_fail' => true] + $base));

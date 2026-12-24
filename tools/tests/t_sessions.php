@@ -139,7 +139,7 @@ t_ok('свежие сессии остались', $count() > 0);
 // Админка: вкладка, данные карточки, настройки
 $jar = t_admin_login($mw);
 [$c, , $page] = t_http('GET', $mw . '/admin/index.php?tab=users', [], null, $jar);
-t_ok('вкладка «Пользователи» с блоком сессий', $c === 200 && strpos($page, 'Сессии и аномалии') !== false && strpos($page, 'id="uxAn"') !== false);
+t_ok('вкладка «Пользователи» с блоком сессий', $c === 200 && strpos($page, 'assets/tab_users.js?v=') !== false && strpos($page, 'id="uxAn"') !== false);
 t_ok('метрики переданы в список', (bool) preg_match('~"sx":\{"1":\{"pi":~', $page));
 [$c, , $b] = t_http('GET', $mw . '/admin/index.php?ajax=sess_user&id=1', [], null, $jar);
 $j = json_decode($b, true);
