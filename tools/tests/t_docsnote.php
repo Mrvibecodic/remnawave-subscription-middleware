@@ -31,7 +31,8 @@ mkdir($docs . '/sub');
 $b = $page($mw, $jar);
 t_ok('папка есть, проверки ещё не было: полоса в разметке, но скрыта', (bool) preg_match('~<div id="docsNote"[^>]* hidden>~', $b));
 t_ok('проверочный файл — самый лёгкий непустой', strpos($b, 'data-f="small.md" data-s="' . strlen('пять!') . '"') !== false);
-t_ok('справка с примерами есть на странице', strpos($b, "'docs_close':") !== false && strpos($b, 'location ^~ /docs/ { deny all; }') !== false && strpos($b, 'respond @docs 403') !== false);
+$js = (string) file_get_contents(dirname(__DIR__, 2) . '/admin/assets/shell.js');
+t_ok('справка с примерами есть на странице', strpos($b, 'assets/shell.js?v=') !== false && strpos($js, "'docs_close':") !== false && strpos($js, 'location ^~ /docs/ { deny all; }') !== false && strpos($js, 'respond @docs 403') !== false);
 preg_match('~id="docsNote"[^>]*data-csrf="([0-9a-f]+)"~', $b, $m);
 $csrf = $m[1] ?? '';
 

@@ -72,8 +72,6 @@
     .as.err{background:var(--c-bad-bg);color:var(--c-bad-fg)}
     .as.no{color:var(--muted);opacity:.6}
     .as.off{color:var(--muted);border-color:var(--line)}
-    .row-x{display:none}
-    .row-x.show{display:table-row}
     .row-x>td{padding:0;background:var(--bg2);box-shadow:inset 0 -1px 0 var(--line)}
     .rl-tbl tr.row-x:hover>td{background:var(--bg2)}
     .xin{padding:.9rem 1rem 1rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15rem 1.6rem;align-items:start}
@@ -116,8 +114,7 @@
         .cl .c1,.cl .c2{overflow-wrap:anywhere;max-width:100%}.cl .c1 .nm{white-space:normal}
         .rl-tbl tr.rowb td:nth-child(5) .u-cell{align-items:flex-start;text-align:left}
         .cnt{min-width:0}
-        .rl-tbl tr.row-x{display:none}
-        .rl-tbl tr.row-x.show{display:block}
+        .rl-tbl tr.row-x{display:block}
         .row-x>td{border:1px solid var(--accent);border-top:0;border-radius:0 0 12px 12px;margin-bottom:.55rem}
         .row-x .xr>.v,.row-x .xr{white-space:normal}
         .xin{padding:.8rem .8rem .9rem}
@@ -321,12 +318,10 @@
                 var v = locD(el.getAttribute('data-ts'), false); if(v) el.textContent = v;
             });
         }
-        function anyOpen(){ return !!document.querySelector('.row-x.show'); }
+        function anyOpen(){ return !!body.querySelector('.row-x'); }
+        function rlClose(x){ x.previousElementSibling.classList.remove('open'); x.remove(); }
         function rlSync(){
-            body.querySelectorAll('.row-x.show').forEach(function(x){
-                var tr = x.previousElementSibling;
-                if(tr && tr.style.display === 'none'){ x.classList.remove('show'); tr.classList.remove('open'); }
-            });
+            body.querySelectorAll('.row-x').forEach(function(x){ if(x.previousElementSibling.style.display === 'none') rlClose(x); });
         }
         ['rl_pgrTop','rl_pgrBot'].forEach(function(id){
             var el = document.getElementById(id); if(!el) return;
@@ -336,10 +331,13 @@
         body.addEventListener('click', function(e){
             if(e.target.closest('a, button, .xacts')) return;
             var tr = e.target.closest('.rowb'); if(!tr) return;
-            var x = body.querySelector('.row-x[data-x="'+tr.getAttribute('data-i')+'"]'); if(!x) return;
-            var open = x.classList.contains('show');
-            x.classList.toggle('show', !open);
-            tr.classList.toggle('open', !open);
+            if(tr.classList.contains('open')){ rlClose(tr.nextElementSibling); return; }
+            var x = document.createElement('tr'), td = x.appendChild(document.createElement('td'));
+            x.className = 'row-x'; td.colSpan = tr.cells.length;
+            td.appendChild(tr.querySelector('template').content.cloneNode(true));
+            localize(td);
+            tr.after(x);
+            tr.classList.add('open');
         });
         body.addEventListener('click', function(e){
             var b = e.target.closest('.rl-copy'); if(!b) return;

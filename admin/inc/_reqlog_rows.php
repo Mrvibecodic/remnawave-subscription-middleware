@@ -198,9 +198,8 @@ function reqlog_render_rows(array $rows, array $ctx) {
     $hist  = $ctx['hist'] ?? [];
     $ov    = $ctx['ov'] ?? [];
     $base  = $ctx['base'] ?? ['tab' => 'reqlog'];
-    $cols  = 7;
 
-    if (!$rows) return '<tr><td colspan="' . $cols . '" class="muted">Пусто</td></tr>';
+    if (!$rows) return '<tr><td colspan="7" class="muted">Пусто</td></tr>';
 
     $max = 1;
     foreach ($rows as $r) {
@@ -209,9 +208,7 @@ function reqlog_render_rows(array $rows, array $ctx) {
     }
 
     $out = '';
-    $i = 0;
     foreach ($rows as $r) {
-        $i++;
         $su   = (string) ($r['short_uuid'] ?? '');
         $dec  = (string) ($r['decision'] ?? 'normal');
         $meta = reqlog_meta($r);
@@ -268,17 +265,6 @@ function reqlog_render_rows(array $rows, array $ctx) {
         }
         $sub = $name !== '' && $su !== '' ? '<span class="su">' . h($su) . '</span>' : '';
 
-        $out .= '<tr class="rowb" data-i="' . $i . '">'
-              . '<td><span class="tgl">›</span></td>'
-              . '<td class="dim mono rl-time" data-label="Время" data-ts="' . (int) ($r['ts_epoch'] ?? 0) . '">' . h(mb_substr((string) ($r['ts'] ?? ''), 11)) . ($dup > 1 ? '<span class="rep">×' . $dup . '</span>' : '') . '</td>'
-              . '<td data-label="Решение">' . rl_dec_tag($dec, true, $meta) . $hv_tag . '</td>'
-              . '<td data-label="Доп. подписка">' . rl_as_badge($as) . '</td>'
-              . '<td data-label="Пользователь"><span class="u-cell"><span class="nm">' . $who . '</span>' . $sub . '</span></td>'
-              . '<td data-label="Клиент"><span class="cl"><span class="c1"><span class="nm">' . ($cl['app'] !== '' ? h($cl['app']) : '<span class="dim">—</span>') . '</span>' . rl_cv_dot($cv) . '</span>'
-              . ($cl['dev'] !== '' ? '<span class="c2">' . h($cl['dev']) . '</span>' : '') . '</span></td>'
-              . '<td data-label="Запросов / сутки"><span class="cnt"><b>' . $day . '</b><span class="bar"><i style="width:' . (int) round($day / $max * 100) . '%"></i></span></span></td>'
-              . '</tr>';
-
         $hwl  = mb_strtolower($hwid);
         $ovl  = $hwid !== '' && isset($ov[$hwl]) ? (string) $ov[$hwl] : '';
         $asn = (int) ($as['n'] ?? 0);
@@ -303,7 +289,8 @@ function reqlog_render_rows(array $rows, array $ctx) {
             $as_rows .= '<div class="xr"><span class="l">Резерв</span><span class="v">' . (int) $as['r'] . ' подменено · ' . ((int) ($as['rm'] ?? 0) === 1 ? 'запомненные данные' : 'данные второй подписки') . '</span></div>';
         }
 
-        $out .= '<tr class="row-x" data-x="' . $i . '"><td colspan="' . $cols . '"><div class="xin">'
+        // Подробности — в template: строка с ними появляется в таблице, только когда запись раскрыли.
+        $det = '<div class="xin">'
               . '<div class="xcol"><div class="xh">Подписка</div>'
               . '<div class="xr"><span class="l">Пользователь</span><span class="v">' . ($name !== '' ? h($name) . ' · ' : '') . '<span class="mono">' . h($su !== '' ? $su : '—') . '</span></span></div>'
               . '<div class="xr"><span class="l">Статус</span><span class="v">' . (($u['status'] ?? '') !== '' ? '<span class="tag ' . h((string) $u['status']) . '">' . h((string) $u['status']) . '</span>' : '<span class="dim">неизвестен</span>') . '</span></div>'
@@ -338,7 +325,18 @@ function reqlog_render_rows(array $rows, array $ctx) {
                   . '<a class="btn ghost" href="' . h(rl_link(['rl_q' => $su], $base)) . '">Фильтр по этому пользователю</a>'
                   . ($hwid !== '' ? '<button type="button" class="btn ghost rl-copy" data-copy="' . h($hwid) . '">Копировать HWID</button>' : '')
                   . '</div>' : '')
-              . '</div></td></tr>';
+              . '</div>';
+
+        $out .= '<tr class="rowb">'
+              . '<td><span class="tgl">›</span><template>' . $det . '</template></td>'
+              . '<td class="dim mono rl-time" data-label="Время" data-ts="' . (int) ($r['ts_epoch'] ?? 0) . '">' . h(mb_substr((string) ($r['ts'] ?? ''), 11)) . ($dup > 1 ? '<span class="rep">×' . $dup . '</span>' : '') . '</td>'
+              . '<td data-label="Решение">' . rl_dec_tag($dec, true, $meta) . $hv_tag . '</td>'
+              . '<td data-label="Доп. подписка">' . rl_as_badge($as) . '</td>'
+              . '<td data-label="Пользователь"><span class="u-cell"><span class="nm">' . $who . '</span>' . $sub . '</span></td>'
+              . '<td data-label="Клиент"><span class="cl"><span class="c1"><span class="nm">' . ($cl['app'] !== '' ? h($cl['app']) : '<span class="dim">—</span>') . '</span>' . rl_cv_dot($cv) . '</span>'
+              . ($cl['dev'] !== '' ? '<span class="c2">' . h($cl['dev']) . '</span>' : '') . '</span></td>'
+              . '<td data-label="Запросов / сутки"><span class="cnt"><b>' . $day . '</b><span class="bar"><i style="width:' . (int) round($day / $max * 100) . '%"></i></span></span></td>'
+              . '</tr>';
     }
     return $out;
 }
