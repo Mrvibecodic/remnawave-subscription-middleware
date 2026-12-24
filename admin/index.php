@@ -2470,8 +2470,7 @@ window.addEventListener('pagehide',function(){lock=0;save();});})();</script>
         <header class="rw-header">
             <div style="display:flex;align-items:center;gap:.7rem;min-width:0">
                 <button type="button" class="navtoggle" aria-label="Меню" onclick="document.querySelector('.rw-app').classList.toggle('nav-open')">☰</button>
-                <h1 class="pagetitle"><?php // На телефоне длинный заголовок обрезался бы — там имя раздела из меню, если оно короче.
-$tab_short = (string) ($nav[$tab_nav][0] ?? ''); if ($tab_short !== '' && mb_strlen($tab_short) < mb_strlen($tab_title)): ?><span class="pt-l"><?= h($tab_title) ?></span><span class="pt-s"><?= h($tab_short) ?></span><?php else: ?><?= h($tab_title) ?><?php endif; ?></h1>
+                <h1 class="pagetitle"><?= h($tab_title) ?></h1>
             </div>
             <div class="rw-hcontrols">
                 <a class="hbtn hbtn-hid" href="?tab=sysinfo&amp;seg=custom" id="navHidBadge" data-tip="Скрыто из меню: <?= (int) $nav_off_n ?>. Нажмите, чтобы настроить" aria-label="Скрыто разделов: <?= (int) $nav_off_n ?> — открыть настройку меню"<?= $nav_off_n ? '' : ' hidden' ?>><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg><span class="hbtn-hid-l">Скрыто разделов:</span><b id="navHidN"><?= (int) $nav_off_n ?></b><?php if ($nav_off_alert): ?><span class="hbtn-dot"></span><?php endif; ?></a>
