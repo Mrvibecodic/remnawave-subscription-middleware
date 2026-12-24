@@ -12,16 +12,16 @@
         </div>
         <p class="muted">Исходящие пересылки вебхука адресатам («тройник»). <code>ok</code> = адресат ответил 2xx. Настройка — во вкладке <a href="?tab=webhooks">Вебхуки → Раздвоение</a>.</p>
         <table class="logtbl" style="margin-top:1rem">
-            <tr><th>Время</th><th>Событие</th><th>Адресат</th><th>Код</th><th>Результат</th><th>Ошибка</th></tr>
+            <thead><tr><th>Время</th><th>Событие</th><th>Адресат</th><th>Код</th><th>Результат</th><th>Ошибка</th></tr></thead>
             <tbody id="flBody" class="lp-cap">
             <?php foreach ($fwdlog as $r): ?>
             <tr>
-                <td class="muted fl-time" data-ts="<?= (int) ($r['ts_epoch'] ?? 0) ?>"><?= h($r['ts']) ?></td>
+                <td class="muted c-dt fl-time" data-ts="<?= (int) ($r['ts_epoch'] ?? 0) ?>"><?= h($r['ts']) ?></td>
                 <td><?= h($r['event']) ?></td>
-                <td><?= h($r['target']) ?></td>
+                <td class="c-txt"><?= h($r['target']) ?></td>
                 <td class="muted"><?= $r['http_code'] !== null ? h($r['http_code']) : '—' ?></td>
                 <td><?= $r['ok'] ? '<span class="tag normal">ok</span>' : '<span class="tag error">fail</span>' ?></td>
-                <td class="muted"><?= h(mb_substr((string) $r['error'], 0, 80)) ?></td>
+                <td class="muted c-txt"><?= h(mb_substr((string) $r['error'], 0, 80)) ?></td>
             </tr>
             <?php endforeach; ?>
             <?php if (!$fwdlog): ?><tr><td colspan="6" class="muted">Пусто</td></tr><?php endif; ?>

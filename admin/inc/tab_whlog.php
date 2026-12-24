@@ -105,19 +105,19 @@
         <p class="muted"><?= $wh_full
             ? 'События, связанные с пользователями: user.*, либо с shortUuid/именем. Клик по событию, пользователю, shortUuid или действию в таблице ставит фильтр по этому значению.'
             : 'Всё остальное: служебные/прочие события и хуки без привязки к пользователю (включая неверную подпись). Клик по событию ставит фильтр.' ?></p>
-        <table class="logtbl">
-            <tr><th>Время</th><th>Событие</th><th>Подпись</th><th>Действие</th><?php if ($wh_full): ?><th>shortUuid</th><th>Пользователь</th><th>Статус</th><th>Изменения</th><?php endif; ?></tr>
+        <table class="logtbl t-tight">
+            <thead><tr><th>Время</th><th>Событие</th><th>Подпись</th><th>Действие</th><?php if ($wh_full): ?><th>shortUuid</th><th>Пользователь</th><th>Статус</th><th>Изменения</th><?php endif; ?></tr></thead>
             <tbody id="whBody" class="lp-cap">
             <?php foreach ($whlog as $r): ?>
             <?php $wh_ec = $wh_evcls($r['event']); ?>
             <tr>
-                <td class="muted wh-time" data-ts="<?= (int) ($r['ts_epoch'] ?? 0) ?>"><?= h($r['ts']) ?></td>
+                <td class="muted c-dt wh-time" data-ts="<?= (int) ($r['ts_epoch'] ?? 0) ?>"><?= h($r['ts']) ?></td>
                 <td><a href="<?= h($wh_link(['wh_event' => (string) $r['event']])) ?>" title="Фильтровать по событию"><?= $wh_ec !== '' ? '<span class="tag ' . h($wh_ec) . '">' . h($r['event']) . '</span>' : h($r['event']) ?></a></td>
                 <td><?= $r['sig_ok'] ? '<span class="tag normal">ok</span>' : '<span class="tag error">bad</span>' ?></td>
                 <td><?php if ($wh_full && (string) $r['action'] !== ''): ?><a href="<?= h($wh_link(['wh_act' => (string) $r['action']])) ?>" title="Фильтровать по действию"><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span></a><?php else: ?><span class="tag <?= h($r['action']) ?>"><?= h($r['action']) ?></span><?php endif; ?></td>
                 <?php if ($wh_full): ?>
-                <td><?= (string) $r['short_uuid'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['short_uuid']])) . '" title="Фильтровать по shortUuid"><code>' . h($r['short_uuid']) . '</code></a>' : '<span class="muted">—</span>' ?></td>
-                <td><?= (string) $r['username'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['username']])) . '" title="Фильтровать по пользователю">' . h($r['username']) . '</a>' : '<span class="muted">—</span>' ?></td>
+                <td class="c-txt"><?= (string) $r['short_uuid'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['short_uuid']])) . '" title="Фильтровать по shortUuid"><code>' . h($r['short_uuid']) . '</code></a>' : '<span class="muted">—</span>' ?></td>
+                <td class="c-txt"><?= (string) $r['username'] !== '' ? '<a href="' . h($wh_link(['wh_user' => (string) $r['username']])) . '" title="Фильтровать по пользователю">' . h($r['username']) . '</a>' : '<span class="muted">—</span>' ?></td>
                 <td><?= (string) $r['status'] !== '' ? '<span class="tag ' . h($r['status']) . '">' . h($r['status']) . '</span>' : '<span class="muted">—</span>' ?></td>
                 <td>
                     <?php $wm = whlog_meta($r); ?>

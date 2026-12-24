@@ -48,7 +48,7 @@ $chan_plu   = function ($n, $one, $few, $many) {
     .capp:hover .st{border-color:var(--accent);color:var(--accent-text)}
     .capp .st svg{color:var(--amber)}
     .cwho{display:flex;flex-direction:column;line-height:1.3;min-width:0}
-    .cwho .nm{color:var(--text-strong);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .cwho .nm{color:var(--text-strong);font-weight:600;overflow-wrap:anywhere}
     .cwho .nm.pend{color:var(--muted);font-weight:500}
     .cwho .su{font-family:ui-monospace,monospace;font-size:.75rem;color:var(--muted)}
     .ctg{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-top:.7rem}
@@ -185,16 +185,16 @@ $chan_plu   = function ($n, $one, $few, $many) {
         <?php if ((int) $chan_st['downgrades'] > 0): ?>
         <div class="warn">Есть откаты на открытый HTTP. Сам клиент так не делает, поэтому каждый случай — либо старая версия приложения, либо посредник, который режет защищённый путь.</div>
         <?php endif; ?>
-        <table class="logtbl" id="clodWho" data-upd="<?= $chan_nupd ? '1' : '0' ?>">
+        <table class="logtbl t-tight" id="clodWho" data-upd="<?= $chan_nupd ? '1' : '0' ?>">
             <thead><tr><th>Учётная запись</th><th>Первый раз</th><th>Последний</th><th>Запросов</th><th>Откатов</th><th>Клиент</th><th>Жёстко</th></tr></thead>
             <tbody>
             <?php foreach ($chan_rows as $r):
                 $c_su = (string) $r['short_uuid'];
                 $c_nm = (string) ($chan_names[$c_su] ?? ''); ?>
                 <tr>
-                    <td><span class="cwho"><span class="nm<?= $c_nm === '' ? ' pend' : '' ?>" data-unm="<?= h($c_su) ?>"><?= $c_nm === '' ? '—' : h($c_nm) ?></span><span class="su"><?= h($c_su) ?></span></span></td>
-                    <td class="ct-time muted" data-ts="<?= (int) $r['first_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['first_seen'])) ?></td>
-                    <td class="ct-time muted" data-ts="<?= (int) $r['last_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['last_seen'])) ?></td>
+                    <td class="c-txt"><span class="cwho"><span class="nm<?= $c_nm === '' ? ' pend' : '' ?>" data-unm="<?= h($c_su) ?>"><?= $c_nm === '' ? '—' : h($c_nm) ?></span><span class="su"><?= h($c_su) ?></span></span></td>
+                    <td class="ct-time muted c-dt" data-ts="<?= (int) $r['first_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['first_seen'])) ?></td>
+                    <td class="ct-time muted c-dt" data-ts="<?= (int) $r['last_seen'] ?>"><?= h(date('Y-m-d H:i', (int) $r['last_seen'])) ?></td>
                     <td><?= (int) $r['hits'] ?></td>
                     <td><?= (int) $r['downgrades'] > 0 ? '<b>' . (int) $r['downgrades'] . '</b>' : '0' ?></td>
                     <td class="muted"><?= h(mb_substr((string) ($r['ua'] ?? ''), 0, 40)) ?></td>

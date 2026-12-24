@@ -137,7 +137,7 @@
         var A = [], U = [], D = [], TS = 0, TTL = 0, CV = true, ERR = '';
         var PF = '', S = {c: -1, p: '', v: null}, Q = '', OLD = false, PG = 1, SORT = 'n', VALL = {};
         // Список людей ставится рядом с тем, что нажали, — строк на странице столько, чтобы он целиком помещался в окно.
-        var REM = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        var REM = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, HDR = document.querySelector('.rw-header');
         var PS = innerWidth > 900 ? Math.max(5, Math.min(12, Math.floor((innerHeight - 64 - 17.5 * REM) / (2.85 * REM)))) : 12;
 
         var pic = function (p, s) { return ico(PIC[p] || 'pc', s); };
@@ -276,9 +276,9 @@
                 + '<div class="card ua-uc"><div class="loghead"><h2>Пользователи<span class="ua-sub" id="uaCnt"></span></h2><div class="loghead-r"><button type="button" class="btn ghost" data-act="csv" data-tip="Скачать показанный список">CSV</button></div></div>'
                 + '<div class="ua-bc" id="uaBc"></div><div class="ua-tb"><input type="text" id="uaQ" placeholder="Имя, ID или устройство" autocomplete="off" aria-label="Поиск по списку" value="' + esc(Q) + '"><label class="chk"><input type="checkbox" id="uaOld"' + (OLD ? ' checked' : '') + '> Только старые версии</label></div><div id="uaBody"></div></div></div>';
             drawUsers();
-            // position:sticky здесь не работает (.rw-main — контейнер с overflow), поэтому список сдвигается к видимой части при выборе.
+            // Список пользователей при выборе приложения сдвигается к видимой части, под шапку.
             var g = root.querySelector('.ua-g'), c = g.lastElementChild;
-            if (getComputedStyle(g).gridTemplateColumns.split(' ').length > 1) c.style.marginTop = Math.max(0, Math.min(REM - g.getBoundingClientRect().top, g.firstElementChild.offsetHeight - c.offsetHeight)) + 'px';
+            if (getComputedStyle(g).gridTemplateColumns.split(' ').length > 1) c.style.marginTop = Math.max(0, Math.min(HDR.offsetHeight + REM - g.getBoundingClientRect().top, g.firstElementChild.offsetHeight - c.offsetHeight)) + 'px';
         };
 
         // Значение, которое табличный редактор принял бы за формулу, получает апостроф.

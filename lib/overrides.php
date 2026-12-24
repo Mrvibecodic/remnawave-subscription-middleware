@@ -42,9 +42,10 @@ function find_override_in($match_type, array $candidates) {
 function overrides_list($auto = 500) {
     if (!($p = db())) return [[], 0];
     $own = "(reason = 'blocked' OR source = 'manual')";
+    $cols = '*, ' . sql_epoch('updated_at') . ' AS updated_ep';
     try {
-        $rows = $p->query("SELECT * FROM overrides WHERE $own ORDER BY updated_at DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
-        $marks = $p->query("SELECT * FROM overrides WHERE NOT $own ORDER BY updated_at DESC, id DESC LIMIT " . (int) $auto)->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $p->query("SELECT $cols FROM overrides WHERE $own ORDER BY updated_at DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
+        $marks = $p->query("SELECT $cols FROM overrides WHERE NOT $own ORDER BY updated_at DESC, id DESC LIMIT " . (int) $auto)->fetchAll(PDO::FETCH_ASSOC);
         $all = (int) $p->query("SELECT COUNT(*) FROM overrides WHERE NOT $own")->fetchColumn();
         return [array_merge($rows, $marks), max(0, $all - count($marks))];
     } catch (Throwable $e) { error_log('submw overrides_list: ' . $e->getMessage()); return [[], 0]; }

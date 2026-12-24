@@ -106,7 +106,7 @@ $__jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HE
 .ux-acts{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
 .ux-flt{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .ux-flt .sp{flex:1}
-.ux-flt input#uxQ{width:20rem;flex:0 1 20rem;min-width:10rem;height:38px;min-height:38px;margin:0}
+.ux-flt input#uxQ{flex:99 1 12rem;max-width:20rem;min-width:0;height:38px;min-height:38px;margin:0}
 .ux-flt select{width:auto;height:38px;min-height:38px;padding-top:0;padding-bottom:0;font-size:.84rem;margin:0}
 .ux-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .6rem;border:1px solid var(--accent);border-radius:999px;background:var(--accent-light);color:var(--accent-text);font-size:.8rem;font-weight:600}
 .ux .ux-chip button{all:unset;cursor:pointer;line-height:1;opacity:.8}
@@ -414,7 +414,7 @@ html{scrollbar-gutter:stable}
 .ux-tr{min-width:0;width:60%}
 }
 @media(max-width:820px){
-.ux-flt input#uxQ{flex:1 1 100%;width:100%}
+.ux-flt input#uxQ{flex:1 1 100%;max-width:none}
 .ux-g2{grid-template-columns:minmax(0,1fr)}
 .ux-rt{grid-template-columns:auto minmax(0,1fr)}
 .ux-rt .ar{display:none}
@@ -2382,7 +2382,7 @@ function hvActRow(b){
   var K=hvNewPk('ed'),s=o.m&&o.m.settings;K.h=o.h;K.p=o.p;K.v=o.v;K.ed=id;K.eds=b.dataset.ids||String(id);
   if(o.v==='own'){K.f=hvFields(o.p,s);if(!K.f){K.js=true;K.json=JSON.stringify(o.m,null,2);}}else K.f=hvFields(o.p,(HVPR[o.p][o.v]||{}).s);
   CARD.hvpk=K;hvReveal(hvRedrawAt(hvSelOf(b)));return true;}
- if(k==='del'){var su=CARD.u.su;post('hv_del',{id:b.dataset.ids||b.dataset.id}).then(function(d){if(CARD&&CARD.u.su===su){if(CARD.hvpk&&(CARD.hvpk.ed===+b.dataset.id||CARD.hvpk.scid===+b.dataset.id))CARD.hvpk=null;hvDone(d,'Подмена снята — параметр снова как в панели');}});return true;}
+ if(k==='del'){var su=CARD.u.su;uiConfirm('Снять подмену? Параметр снова будет как в панели.',function(){post('hv_del',{id:b.dataset.ids||b.dataset.id}).then(function(d){if(CARD&&CARD.u.su===su){if(CARD.hvpk&&(CARD.hvpk.ed===+b.dataset.id||CARD.hvpk.scid===+b.dataset.id))CARD.hvpk=null;hvDone(d,'Подмена снята — параметр снова как в панели');}});},'Снять',true);return true;}
  if(k==='sc'){var sid=+b.dataset.id,G=hvGroups().filter(function(x){return x.o.id===sid;})[0];if(!G)return true;
   if(CARD.hvpk&&CARD.hvpk.scid===sid){CARD.hvpk=null;hvRedrawAt(hvSelOf(b));return true;}
   var K2=hvNewPk('sc');K2.scid=sid;K2.scids=hvIds(G);K2.h=G.h;K2.p=G.o.p;K2.v=G.o.v;K2.apl={};

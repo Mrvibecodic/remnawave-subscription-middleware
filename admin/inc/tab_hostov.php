@@ -26,7 +26,7 @@ $hv_jf = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_H
 .hv-sg button:hover{background:var(--hover);color:var(--text)}
 .hv-sg button.on{background:var(--accent-light);color:var(--accent-text);font-weight:600}
 .hv-sg button .c{margin-left:.3rem;font-size:.72rem;opacity:.8;font-variant-numeric:tabular-nums}
-.hv-tw2{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.hv-tw2{border:1px solid var(--line);border-radius:12px;overflow-x:auto}
 table.hv-tb{width:100%;border-collapse:collapse;font-size:.86rem}
 .hv-tb th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:.65rem .8rem;border-bottom:1px solid var(--line);background:var(--bg2);white-space:nowrap}
 .hv-tb td{padding:.6rem .8rem;border-top:1px solid var(--line);vertical-align:middle}
@@ -52,16 +52,18 @@ table.hv-tb{width:100%;border-collapse:collapse;font-size:.86rem}
 .hv-emp .ic{width:46px;height:46px;border-radius:13px;background:var(--bg2);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;margin-bottom:.7rem}
 .hv-emp .ic svg{width:22px;height:22px}
 .hv-emp b{display:block;color:var(--text-strong);font-size:.95rem;margin-bottom:.25rem}
-@media(max-width:1100px){.hv-tb .c-ls{display:none}}
+@media(max-width:1280px){.hv-tb .c-ls{display:none}}
 @media(max-width:820px){
  .hv-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
  .hv-kpi{padding:.7rem .75rem}.hv-kpi .v{font-size:1.3rem}.hv-kpi .d{display:none}
- .hv-tw2{border:0;border-radius:0}
  .hv-tools .srch{max-width:none;flex:1 1 100%}
  .hv-sg{display:grid;grid-template-columns:1fr 1fr;width:100%}
  .hv-sg button{text-align:center;border-left:0;border-top:1px solid var(--line)}
  .hv-sg button:nth-child(-n+2){border-top:0}.hv-sg button:nth-child(even){border-left:1px solid var(--line)}
  .hv-tools .sp{display:none}.hv-tools .btn{width:100%;justify-content:center}
+}
+@media(max-width:1060px){
+ .hv-tw2{border:0;border-radius:0;overflow:visible}
  table.hv-tb,.hv-tb tbody,.hv-tb tr,.hv-tb td{display:block}
  .hv-tb thead{display:none}
  .hv-tb tr{border:1px solid var(--line);border-radius:12px;margin-bottom:.6rem;padding:.65rem .75rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .8rem;background:var(--card)}
@@ -97,7 +99,9 @@ table.hv-tb{width:100%;border-collapse:collapse;font-size:.86rem}
 .hv-was.t{font-family:inherit;font-size:.78rem}
 .hv-xo{font-size:.68rem;font-weight:600;padding:.02rem .4rem;border-radius:5px;background:var(--c-info-bg);color:var(--c-info-fg);white-space:nowrap}
 .hv-tools select.fm-fsel{height:38px;min-height:38px;width:auto;padding-top:0;padding-bottom:0;font-size:.84rem;margin:0}
-@media(min-width:821px){.hv-tools .srch{flex:1 1 12rem;max-width:19rem}.hv-tb td.c-hs,.hv-tb td.c-dv{white-space:nowrap}}
+@media(min-width:821px){.hv-tools .srch{flex:1 1 12rem;max-width:19rem}}
+@media(min-width:1061px){.hv-tb td.c-us{min-width:8.5rem;overflow-wrap:anywhere}.hv-tb td.c-hs{min-width:9rem;overflow-wrap:anywhere}.hv-tb td.c-dv{white-space:nowrap}}
+@media(min-width:1061px) and (max-width:1440px){.hv-tb th,.hv-tb td{padding-left:.55rem;padding-right:.55rem}}
 .hv-dc{display:inline-flex;align-items:center;font-size:.74rem;font-weight:600;color:var(--text);padding:.02rem .4rem;border:1px solid var(--line);border-radius:6px;background:var(--bg2);white-space:nowrap}
 .hv-hn.sb{color:var(--accent-text)}
 
@@ -160,7 +164,7 @@ function done(d,msg){if(!d||!d.ok||!Array.isArray(d.all)){if(window.uiAlert)uiAl
 var box=document.getElementById('hvTab');
 box.addEventListener('click',function(e){var t=e.target,b;
  if((b=t.closest('[data-f]'))){F=b.getAttribute('data-f');draw();return;}
- if((b=t.closest('[data-del]'))){post('hv_del',{id:b.getAttribute('data-del'),all:'1'}).then(function(d){done(d,'Подмена снята — хост снова как в панели');});return;}
+ if((b=t.closest('[data-del]'))){var id=b.getAttribute('data-del'),o=R.filter(function(x){return String(x.id)===id;})[0]||{};uiConfirm('Снять подмену «'+(PN[o.p]||o.p)+'» у '+(o.un||o.su)+'?',function(){post('hv_del',{id:id,all:'1'}).then(function(d){done(d,'Подмена снята — хост снова как в панели');});},'Снять',true);return;}
  if(t.closest('#hvClr')&&!t.closest('#hvClr').disabled){var go=function(){post('hv_clear',{}).then(function(d){done(d,'Недействующие подмены удалены');});};if(window.uiConfirm)uiConfirm('Удалить подмены, у которых вышел срок или которые не срабатывают?',go,'Удалить',true);else go();}
 });
 box.addEventListener('change',function(e){if(e.target.id==='hvP'){FP=e.target.value;draw();}});

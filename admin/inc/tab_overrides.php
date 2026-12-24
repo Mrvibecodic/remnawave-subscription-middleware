@@ -39,18 +39,18 @@
             return '—';
         };
         ?>
-        <table class="tcards">
-            <tr><th>Тип</th><th>Значение</th><th>Причина</th><th>Источник</th><th>Юзер</th><th>Заметка</th><th>Обновлён</th><th title="До какого момента оверрайд влияет на юзера: blocked — бессрочно; expired с будущим expireAt — дата истечения из панели; с прошлым — expireAt + expired_grace_days; или «до продления»">Действует до</th><th></th></tr>
+        <table class="tcards t-tight">
+            <thead><tr><th>Тип</th><th>Значение</th><th>Причина</th><th>Источник</th><th>Юзер</th><th>Заметка</th><th>Обновлён</th><th title="До какого момента оверрайд влияет на юзера: blocked — бессрочно; expired с будущим expireAt — дата истечения из панели; с прошлым — expireAt + expired_grace_days; или «до продления»">Действует до</th><th></th></tr></thead>
             <tbody id="ovBody" class="lp-cap">
             <?php foreach ($overrides as $o): ?>
             <tr>
                 <td><?= h($o['match_type']) ?></td>
-                <td><code><?= h($o['match_value']) ?></code></td>
+                <td class="c-id"><code><?= h($o['match_value']) ?></code></td>
                 <td><span class="tag <?= h($o['reason']) ?>"><?= h($o['reason']) ?></span></td>
                 <td><span class="tag <?= h($o['source']) ?>"><?= h($o['source']) ?></span></td>
-                <td><?= h($o['username']) ?></td>
-                <td><?= h($o['note']) ?></td>
-                <td class="muted"><?= h($o['updated_at']) ?></td>
+                <td class="c-txt"><?= h($o['username']) ?></td>
+                <td class="c-txt"><?= h($o['note']) ?></td>
+                <td class="muted c-dt ov-time" data-ts="<?= (int) $o['updated_ep'] ?>"><?= h($o['updated_at']) ?></td>
                 <td class="muted"><?= $od_cell($o) ?></td>
                 <td><form method="post" onsubmit="return uiConfirmForm(this,'Удалить оверрайд?')">
                     <input type="hidden" name="csrf" value="<?= h($token) ?>">
@@ -65,6 +65,6 @@
         <div id="ov_pgrBot" class="pgr-bot"></div>
     </div>
     <script>
-    document.querySelectorAll('.ov-till[data-ts]').forEach(function(td){var ep=parseInt(td.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);if(isNaN(d.getTime()))return;function p(n){return(n<10?'0':'')+n;}td.textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());});
+    document.querySelectorAll('.ov-till[data-ts],.ov-time[data-ts]').forEach(function(td){var ep=parseInt(td.getAttribute('data-ts'),10);if(!ep)return;var d=new Date(ep*1000);if(isNaN(d.getTime()))return;function p(n){return(n<10?'0':'')+n;}td.textContent=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+(td.classList.contains('ov-time')?' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()):'');});
     LogPager({bodyId:'ovBody', topId:'ov_pgrTop', botId:'ov_pgrBot', storeKey:'pg_overrides'});
     </script>

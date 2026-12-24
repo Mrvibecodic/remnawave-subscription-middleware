@@ -37,8 +37,8 @@
     .rl-tbl{min-width:58rem;border-collapse:separate;font-size:.88rem;table-layout:fixed}
     .rl-tbl th{background:var(--bg2);font-size:.71rem;padding:.6rem .75rem;box-shadow:inset 0 -1px 0 var(--line);white-space:nowrap}
     .rl-tbl td{padding:.5rem .75rem;box-shadow:inset 0 -1px 0 var(--line)}
-    .rl-tbl tr.rowb td{overflow:hidden;text-overflow:ellipsis}
-    .rl-tbl td:first-child{text-overflow:clip;padding-right:.3rem}
+    .rl-tbl tr.rowb td:not(:first-child){overflow:hidden;text-overflow:ellipsis}
+    .rl-tbl td:first-child{padding-right:.3rem}
     .rl-tbl tr.rowb{cursor:pointer}
     .rl-tbl tr.rowb.open td{background:var(--hover2)}
     .c-tgl{width:4%}.c-time{width:10%}.c-dec{width:14%}.c-as{width:14%}.c-user{width:20%}.c-client{width:22%}.c-cnt{width:16%}
