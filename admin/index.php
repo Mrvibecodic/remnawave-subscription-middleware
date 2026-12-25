@@ -1254,7 +1254,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && is_auth()) {
     if ($action === 'save_grace') {
         set_setting('grace_squad_enabled', isset($_POST['grace_squad_enabled']) ? '1' : '0');
         set_setting('grace_watch', isset($_POST['grace_watch']) && !isset($_POST['grace_squad_enabled']) ? '1' : '0');
-        set_setting('grace_squad_uuid', trim($_POST['grace_squad_uuid'] ?? ''));
+        // Поля сквада нет, когда панель не отдала список: выбранный остаётся.
+        if (isset($_POST['grace_squad_uuid'])) set_setting('grace_squad_uuid', trim((string) $_POST['grace_squad_uuid']));
         $gb = (float) str_replace(',', '.', (string) ($_POST['grace_traffic_gb'] ?? '0'));
         set_setting('grace_traffic_bytes', (string) (int) round(max(0, $gb) * 1073741824));
         $strat = (string) ($_POST['grace_traffic_strategy'] ?? 'NO_RESET');
@@ -1264,7 +1265,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && is_auth()) {
         set_setting('grace_hwid_limit', $gh === '' ? '' : (string) max(0, (int) $gh));
         set_setting('grace_days', ($_POST['grace_days'] ?? '') === '' ? '' : (string) max(0, (int) $_POST['grace_days']));
         set_setting('grace_external_enabled', isset($_POST['grace_external_enabled']) ? '1' : '0');
-        set_setting('grace_external_squad_uuid', trim($_POST['grace_external_squad_uuid'] ?? ''));
+        if (isset($_POST['grace_external_squad_uuid'])) set_setting('grace_external_squad_uuid', trim((string) $_POST['grace_external_squad_uuid']));
         set_setting('grace_announce', grace_announce_normalize($_POST['grace_announce'] ?? ''));
         flash('Настройки грейс-сквада сохранены');
         form_saved('subst');

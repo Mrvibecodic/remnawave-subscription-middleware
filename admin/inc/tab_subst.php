@@ -36,6 +36,7 @@
             <?php elseif (!$grace_squads): ?>
                 <p class="muted">Список сквадов пуст или API не настроен — заполните «Подключение» (URL панели + токен).</p>
             <?php else: $cur = grace_squad_uuid(); ?>
+                <input type="hidden" name="grace_squad_uuid" value="">
                 <div class="sq-grid">
                 <?php foreach ($grace_squads as $s): ?>
                     <label class="sq-item<?= $cur === $s['uuid'] ? ' on' : '' ?>">
@@ -73,6 +74,7 @@
             <?php elseif (!$ext_squads): ?>
                 <p class="muted">Внешних сквадов нет или API не настроен. Создайте внешний сквад в панели и задайте в его Subscription Settings нужный <code>announce</code>/заголовки.</p>
             <?php else: $curx = grace_external_squad_uuid(); ?>
+                <input type="hidden" name="grace_external_squad_uuid" value="">
                 <div class="sq-grid">
                 <?php foreach ($ext_squads as $s): ?>
                     <label class="sq-item<?= $curx === $s['uuid'] ? ' on' : '' ?>">

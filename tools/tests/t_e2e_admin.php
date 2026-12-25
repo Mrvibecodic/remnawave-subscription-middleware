@@ -140,4 +140,28 @@ unset($GLOBALS['submw_settings_cache']);
 t_ok('принятый вебхук отмечен как живой', time() - (int) setting('webhook_seen_ts', '0') < 60);
 t_settings(['addsub_enabled' => '0']);
 
+// Грейс-сквад: форма уходит ровно с теми полями, что есть на странице.
+$gsv = static function (array $squads, array $x = []) use ($mw, $jar, $state): array {
+    file_put_contents($state, json_encode(['users' => []] + $squads));
+    db()->exec("DELETE FROM admin_cache WHERE k LIKE 'pref%'");
+    [, , $p] = t_http('GET', $mw . '/admin/index.php?tab=subst', [], null, $jar);
+    $p = substr($p, (int) strpos($p, 'value="save_grace"'));
+    preg_match('~name="csrf" value="([0-9a-f]+)"~', $p, $m);
+    $f = ['csrf' => $m[1], 'action' => 'save_grace', 'xhr' => '1'];
+    foreach (['grace_squad_uuid', 'grace_external_squad_uuid'] as $k) {
+        if (strpos($p, 'type="hidden" name="' . $k . '"') !== false) $f[$k] = '';
+        if (preg_match('~type="radio" name="' . $k . '" value="([^"]*)" checked~', $p, $r)) $f[$k] = $r[1];
+    }
+    t_http('POST', $mw . '/admin/index.php', ['content-type' => 'application/x-www-form-urlencoded'], http_build_query($x + $f), $jar);
+    unset($GLOBALS['submw_settings_cache']);
+    return [setting('grace_squad_uuid'), setting('grace_external_squad_uuid')];
+};
+$gl = ['squads' => [['uuid' => 'sq-1', 'name' => 'A'], ['uuid' => 'sq-2', 'name' => 'B']], 'esquads' => [['uuid' => 'ex-1', 'name' => 'E']]];
+set_setting('grace_squad_uuid', ''); set_setting('grace_external_squad_uuid', '');
+t_eq('грейс-сквад: не выбран — пусто', $gsv($gl), ['', '']);
+t_eq('грейс-сквад: выбор сохраняется', $gsv($gl, ['grace_squad_uuid' => 'sq-2', 'grace_external_squad_uuid' => 'ex-1']), ['sq-2', 'ex-1']);
+t_eq('грейс-сквад: другая правка на вкладке выбор не трогает', $gsv($gl, ['grace_days' => '5']), ['sq-2', 'ex-1']);
+t_eq('грейс-сквад: панель не отдала список — выбор на месте', $gsv([], ['grace_days' => '6']), ['sq-2', 'ex-1']);
+t_eq('грейс-сквад: выбранный удалён в панели — сбрасывается', $gsv(['squads' => [['uuid' => 'sq-1', 'name' => 'A']]] + $gl), ['', 'ex-1']);
+
 t_done();
