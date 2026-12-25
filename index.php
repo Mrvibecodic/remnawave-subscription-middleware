@@ -125,6 +125,8 @@ if (!$strip_conditional && !$junk_path && function_exists('hostov_req_hwid') && 
 }
 $conditional_hdrs = ['if-none-match', 'if-modified-since', 'if-match', 'if-unmodified-since', 'if-range'];
 
+// Наверх всегда уходит GET без тела: с этими заголовками сервер ждёт тело и отвечает 400.
+$drop_hdrs = ['host', 'content-length', 'transfer-encoding'];
 $request_headers = [];
 $strip_fwd = $to_panel;
 if (!empty($GLOBALS['chan_headers'])) {
@@ -134,7 +136,7 @@ if (!empty($GLOBALS['chan_headers'])) {
 } elseif (function_exists('getallheaders')) {
     foreach (getallheaders() as $key => $value) {
         $lk = strtolower($key);
-        if ($lk === 'host') continue;
+        if (in_array($lk, $drop_hdrs, true)) continue;
         if ($strip_fwd && ($lk === 'x-forwarded-for' || $lk === 'x-forwarded-proto')) continue;
         if ($strip_conditional && in_array($lk, $conditional_hdrs, true)) continue;
         $request_headers[] = "$key: $value";
@@ -144,7 +146,7 @@ if (!empty($GLOBALS['chan_headers'])) {
         if (substr($key, 0, 5) === 'HTTP_') {
             $hn = str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($key, 5)))));
             $lh = strtolower($hn);
-            if ($lh === 'host') continue;
+            if (in_array($lh, $drop_hdrs, true)) continue;
             if ($strip_fwd && ($lh === 'x-forwarded-for' || $lh === 'x-forwarded-proto')) continue;
             if ($strip_conditional && in_array($lh, $conditional_hdrs, true)) continue;
             $request_headers[] = "$hn: $value";

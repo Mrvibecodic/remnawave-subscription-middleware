@@ -374,7 +374,7 @@ function addsub_fetch_prepare($url, $client_override = null) {
     $url = trim((string) $url);
     if ($url === '') return [null, null];
     $skip = [
-        'host', 'connection', 'content-length', 'content-type', 'accept-encoding',
+        'host', 'connection', 'content-length', 'transfer-encoding', 'content-type', 'accept-encoding',
         'cookie', 'authorization', 'x-forwarded-for', 'x-forwarded-proto',
         'x-remnawave-real-ip',
         'if-none-match', 'if-modified-since', 'if-match', 'if-unmodified-since', 'if-range',

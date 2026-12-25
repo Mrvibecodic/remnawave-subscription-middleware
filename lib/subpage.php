@@ -47,7 +47,7 @@ function subpage_external_proxy($path, $query) {
     $cw = function_exists('chat_subpage_enabled') && chat_subpage_enabled() && strpos('/' . ltrim((string) $path, '/'), '/assets/') !== 0;
     if (function_exists('getallheaders')) {
         foreach (getallheaders() as $k => $v) {
-            if (strtolower($k) === 'host') continue;
+            if (in_array(strtolower($k), ['host', 'content-length', 'transfer-encoding'], true)) continue;
             if (($pk || $cw) && in_array(strtolower($k), ['if-none-match', 'if-modified-since', 'if-match', 'if-unmodified-since', 'if-range'], true)) continue;
             $headers[] = "$k: $v";
         }
