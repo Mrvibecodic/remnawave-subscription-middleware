@@ -198,6 +198,8 @@ if ($short_uuid !== '') {
     }
 }
 
+if ($event !== 'user.deleted' && function_exists('grace_watch_see')) grace_watch_see(['shortUuid' => $short_uuid] + $data);
+
 if ($short_uuid !== '' && $event === 'user.first_connected') {
     $fa = fc_apply($short_uuid, $data);
     if ($fa !== '') $action = $fa;

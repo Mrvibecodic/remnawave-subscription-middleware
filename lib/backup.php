@@ -567,7 +567,7 @@ function backup_ensure_schema() {
     foreach (db_schema_ddl(db_driver()) as $sql) {
         try { $p->exec($sql); } catch (Throwable $e) {}
     }
-    foreach (['ensure_metrics_tables', 'ensure_forward_log', 'ensure_panel_write_log', 'ensure_grace_table', 'grace_queue_ensure', 'ensure_chat_tables', 'ensure_wg_user_cache',
+    foreach (['ensure_metrics_tables', 'ensure_forward_log', 'ensure_panel_write_log', 'ensure_grace_table', 'grace_queue_ensure', 'grace_watch_ensure', 'ensure_chat_tables', 'ensure_wg_user_cache',
               'ensure_reqlog_hwid', 'whlog_ensure_meta', 'rep_ensure', 'sess_ensure', 'apistat_ensure', 'pr_snap_ensure', 'geonet_ensure', 'junk_ensure',
               'addsub_ensure', 'addsub_swap_ensure', 'app_ensure', 'chan_ensure', 'fc_ensure', 'squadconf_ensure', 'squadconf_cache_ensure', 'wglease_ensure', 'hostov_ensure'] as $f) {
         if (function_exists($f)) { try { $f(); } catch (Throwable $e) {} }

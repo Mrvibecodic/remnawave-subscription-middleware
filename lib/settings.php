@@ -121,6 +121,11 @@ function grace_squad_active() {
     return grace_squad_enabled() && grace_squad_uuid() !== '' && remnawave_url() !== '' && remnawave_token() !== '';
 }
 
+// Грейс ведёт бот: прослойка сама никого не переводит, а только видит, кто стоит в грейс-скваде.
+function grace_watch_active() {
+    return function_exists('grace_watch_see') && setting('grace_watch', '0') === '1' && !grace_squad_enabled() && grace_squad_uuid() !== '';
+}
+
 function grace_external_enabled() { return setting('grace_external_enabled', '0') === '1'; }
 
 function grace_external_squad_uuid() { return trim((string) setting('grace_external_squad_uuid', '')); }

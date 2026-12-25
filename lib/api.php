@@ -420,7 +420,7 @@ function panel_ref_ts($name) {
 // этих полей: полный объект пользователя в снимок не кладётся, иначе на большой панели он растёт в разы).
 // Кто сходил в панель за полным списком, тот и обновил снимок (panel_users_feed); остальные читают его,
 // пока он не старше их maxAge. Горячий путь подписки снимком не пользуется.
-const PANEL_USERS_FIELDS = ['id', 'uuid', 'shortUuid', 'username', 'status', 'hwidDeviceLimit', 'expireAt', 'externalSquadUuid', 'activeInternalSquads'];
+const PANEL_USERS_FIELDS = ['id', 'uuid', 'shortUuid', 'username', 'status', 'hwidDeviceLimit', 'expireAt', 'externalSquadUuid', 'activeInternalSquads', 'updatedAt'];
 const PANEL_USERS_GZ = 262144;
 const PANEL_USERS_PATCH_GAP = 5;
 

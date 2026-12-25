@@ -23,7 +23,7 @@ function relink_olds(PDO $p, array $u) {
         foreach (['id', 'uuid'] as $k) if (in_array((string) ($r[$k] ?? ''), $ids, true)) $out[] = $r['shortUuid'] ?? '';
     }
     $in = implode(',', array_fill(0, count($ids), '?'));
-    foreach (['hwid_devices' => 'seen_ts DESC', 'grace_users' => 'grace_until DESC'] as $t => $order) {
+    foreach (['hwid_devices' => 'seen_ts DESC', 'grace_users' => 'grace_until DESC', 'grace_watch' => 'grace_until DESC'] as $t => $order) {
         if (!in_array($t, $have, true)) continue;
         $st = $p->prepare("SELECT short_uuid FROM $t WHERE user_uuid IN ($in) ORDER BY $order");
         $st->execute($ids);
@@ -67,6 +67,7 @@ function user_moved(array $u) {
             $p->beginTransaction();
             relink_row($p, 'overrides', 'match_value', $olds, $new, "match_type = 'shortuuid' AND", static fn($r) => $r['reason'] === 'blocked' ? 0 : 1);
             relink_row($p, 'grace_users', 'short_uuid', $olds, $new, '', static fn($r) => (int) $r['ended_ts'] > 0 ? 1 : 0);
+            if (isset($have['grace_watch'])) relink_row($p, 'grace_watch', 'short_uuid', $olds, $new, '', static fn($r) => -(int) $r['grace_until']);
             foreach (['grace_queue' => 'short_uuid', 'first_conn' => 'short_uuid', 'chan_state' => 'short_uuid', 'addsub_map' => 'main_short', 'addsub_swap' => 'main_short'] as $t => $col) {
                 if (isset($have[$t])) relink_row($p, $t, $col, $olds, $new);
             }

@@ -270,7 +270,7 @@ function ua_fields(array $in, $create, &$err) {
 
 function ua_grace_info($short) {
     $g = grace_find($short);
-    if (!$g || grace_ended($g)) return null;
+    if (!$g || grace_ended($g)) return grace_watch_active() ? grace_watch_info(grace_watch_find($short)) : null;
     $sq = json_decode((string) ($g['orig_squads'] ?? ''), true);
     return [
         'until' => (int) $g['grace_until'],
@@ -311,6 +311,7 @@ function ua_grace_map() {
             if ($gi) $out[(string) $r['short_uuid']] = $gi;
         }
     } catch (Throwable $e) {}
+    if (grace_watch_active()) foreach (grace_watch_rows(true) as $r) $out[(string) $r['short_uuid']] ??= grace_watch_info($r);
     return $out;
 }
 
@@ -413,6 +414,7 @@ function ua_after_write($short, $u) {
     squadconf_cache_drop($short);
     addsub_cache_drop($short);
     if (is_array($u)) panel_users_patch($u);
+    if (is_array($u) && function_exists('grace_watch_see')) grace_watch_see($u);
     if (is_array($u) && function_exists('addsub_cache_drop_main_of')) addsub_cache_drop_main_of((string) ($u['username'] ?? ''));
     if (is_array($u) && ua_ts($u['expireAt'] ?? null) > time() && ($u['status'] ?? '') === 'ACTIVE') delete_override('shortuuid', $short, 'webhook');
 }

@@ -19,6 +19,7 @@ function cron_tasks() {
         'brand'   => ['Брендинг из панели', 3600, false],
         'update'  => ['Проверка обновлений', 3600, true],
     ] + (function_exists('cron_task_sessions') ? ['sessions' => ['Сессии: опрос нод', sess_every(), false]] : [])
+      + (grace_watch_active() ? ['gwatch' => ['Грейс бота: сверка по скваду', GRACE_WATCH_EVERY, false]] : [])
       + (function_exists('cron_task_geo') && geoip_ipinfo() ? ['geo' => ['Гео: уточнение адресов через ipinfo', 60, false]] : [])
       + (function_exists('cron_task_backup') && backup_auto_on() ? ['backup' => ['Бэкап по расписанию', (function_exists('backup_auto_hours') ? backup_auto_hours() : 24) * 3600, true]] : [])
       + (function_exists('cron_task_bktg') && backup_tg_pending() !== null && backup_tg_on() ? ['bktg' => ['Бэкап: отправка в Telegram', 900, true]] : [])
@@ -172,6 +173,8 @@ function cron_task_grace($ctx) {
     } while (microtime(true) < $end);
     return ($n > 0 && $err === $n) ? 'панель не ответила ни на одну проверку (' . $n . ')' : '';
 }
+
+function cron_task_gwatch($ctx) { return grace_watch_refresh(); }
 
 function cron_task_reports($ctx) {
     $sess = function_exists('sess_enabled') && sess_enabled();

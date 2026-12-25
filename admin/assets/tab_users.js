@@ -76,6 +76,9 @@ function gbv(b){return Math.round(b/GB*100)/100;}
 function expMs(u){return u.exp*1000;}
 function gInfo(u){return C.gr[u.su]||null;}
 function isGr(u){return !!gInfo(u);}
+// Грейс ведёт прослойка — тариф возвращает она; g.w — ведёт бот, тогда в панель уходит только новая дата.
+function isOwn(u){var g=gInfo(u);return !!g&&!g.w;}
+function grNote(u){return ['hour','vio','Грейс завершится',isOwn(u)?'прежний тариф вернётся':'прежний тариф вернёт бот в течение получаса'];}
 function sqName(id){if(META)for(var i=0;i<META.sq.length;i++)if(META.sq[i].uuid===id)return META.sq[i].name;return SQN[id]||(id?id.slice(0,8):'');}
 function exName(id){if(!id)return '';if(META)for(var i=0;i<META.ex.length;i++)if(META.ex[i].uuid===id)return META.ex[i].name;return id.slice(0,8);}
 function nodeName(id){return META&&META.nodes&&META.nodes[id]||(ND[id]&&ND[id].n)||'';}
@@ -124,7 +127,7 @@ function renderKpis(){
  Object.keys(FLT).forEach(function(k){n[k]=U.filter(FLT[k].fn).length;});
  U.forEach(function(u){if(u.on&&now()-u.on*1000<DAY)on24++;});
  var dis=U.filter(function(u){return u.st==='DISABLED';}).length,lim=U.filter(function(u){return u.st==='LIMITED';}).length;
- var d={all:'онлайн за сутки — '+on24,active:'подписка работает',online:now()-L0<60000?'за последние 5 мин':'за 5 мин до '+UI.date(L0/1000,'H:i'),soon:'пора продлить',grace:'тариф запомнен',expired:'без грейса',off:dis+' выключ. · '+lim+' лимит'};
+ var d={all:'онлайн за сутки — '+on24,active:'подписка работает',online:now()-L0<60000?'за последние 5 мин':'за 5 мин до '+UI.date(L0/1000,'H:i'),soon:'пора продлить',grace:C.gw?'ведёт бот':'тариф запомнен',expired:'без грейса',off:dis+' выключ. · '+lim+' лимит'};
  $('uxKpis').innerHTML=Object.keys(FLT).map(function(k){var f=FLT[k];return '<button type="button" class="kpi ux-kpi'+(S.f===k?' on':'')+'" data-f="'+k+'"><span class="k">'+(f.dot?'<i style="background:'+f.dot+'"></i>':'')+f.k+'</span><span class="v">'+n[k]+'</span><span class="d">'+d[k]+'</span></button>';}).join('');
 }
 function fillSelects(){
@@ -282,18 +285,18 @@ function closeMenu(){$('uxMenu').classList.remove('open');menuFor=null;}
 
 function busy(on){var ok=$('uxCfOk');if(ok){ok.disabled=on;ok.classList.toggle('busy',on);}}
 function runOne(a,data,okMsg){busy(true);return post(a,data).then(function(d){busy(false);if(!d.ok){if(d.conflict&&d.user){cfClose();putUser(d.user,d.mw,data.su);render();if(CARD)drawCard();}if(window.uiAlert)uiAlert(d.conflict?'Пользователя изменили, пока страница была открыта. Данные обновлены — проверьте и повторите.':(d.error||'Ошибка'),d.conflict?'Данные устарели':'Панель не приняла');return d;}cfClose();if(d.user)putUser(d.user,d.mw,data.su);if(d.warn&&window.uiAlert)uiAlert(d.warn);else if(okMsg)toast(okMsg);render();if(CARD)drawCard();return d;});}
-function graceRestore(u){var g=gInfo(u);if(!g)return{};var f={trafficLimitBytes:g.tl,trafficLimitStrategy:g.ts,hwidDeviceLimit:g.hw};if(g.sq&&g.sq.length)f.activeInternalSquads=g.sq;if(g.ex!==null)f.externalSquadUuid=g.ex||null;return f;}
+function graceRestore(u){var g=gInfo(u);if(!g||g.w)return{};var f={trafficLimitBytes:g.tl,trafficLimitStrategy:g.ts,hwidDeviceLimit:g.hw};if(g.sq&&g.sq.length)f.activeInternalSquads=g.sq;if(g.ex!==null)f.externalSquadUuid=g.ex||null;return f;}
 function extFields(u,days){var b=isGr(u)?now():Math.max(now(),expMs(u));var f=isGr(u)?graceRestore(u):{};f.expireAt=Math.round((b+days*DAY)/1000);return f;}
 function extend(u,days){
  var notes=[];
- if(isGr(u))notes.push(['hour','vio','Грейс завершится','прежний тариф вернётся']);
+ if(isGr(u))notes.push(grNote(u));
  if(isGr(u)&&u.st==='DISABLED')notes.push(['power','warn','Останется выключенным','включите отдельно']);
  if(u.st==='EXPIRED')notes.push(['check','ok','Станет «Активен»','срок — от сегодня']);
  if(fcPend(u.su))notes.push(['hour','info','Отсчёт от подключения отменится','срок будет таким, как здесь']);
  cfm({ic:'calp',title:'Продлить на '+dd(days),sub:'<b>'+esc(u.un)+'</b>',
   rows:[['cal','Срок',u.exp?fd(expMs(u)):'—',fd(extFields(u,days).expireAt*1000)]],
   notes:notes,hint:'Активным — от текущей даты окончания',ok:'Продлить',onOk:function(){
-   runOne('ua_save',{su:u.su,fields:JSON.stringify(extFields(u,days)),upd:u.upd,reset:isGr(u)&&(C.reset||u.st==='LIMITED')?'1':''},'Продлено · '+u.un);
+   runOne('ua_save',{su:u.su,fields:JSON.stringify(extFields(u,days)),upd:u.upd,reset:isOwn(u)&&(C.reset||u.st==='LIMITED')?'1':''},'Продлено · '+u.un);
   }});
 }
 function act(u,a){
@@ -359,6 +362,7 @@ function qkHwWhy(u){var b=qkBase(u);if(b.hw===0)return 'устройства б�
 function qkAvail(u,p){
  if((p.tm||p.hw||p.tl)&&!canW('users:update'))return{off:roTip('users:update')};
  if(p.rs&&!canW('users:reset-traffic'))return{off:roTip('users:reset-traffic')};
+ if(isGr(u)&&!isOwn(u)&&(p.hw||p.tl))return{off:'Грейс ведёт бот: лимиты меняйте после возврата тарифа'};
  if(isGr(u)&&!p.tm&&(p.hw||p.tl))return{off:'В грейсе сначала продлите срок — вернётся прежний тариф'};
  var left=(p.tm?1:0)+(p.rs?1:0),why=[];
  if(p.hw){if(qkHw(u).lim)left++;else why.push(qkHwWhy(u));}
@@ -372,7 +376,7 @@ function qkPlan(u,p){
   if(g)f=graceRestore(u);
   f.expireAt=Math.round(ne/1000);nx.exp=ne;
   rows.push(['cal','Срок',u.exp?fd(expMs(u)):'—',fd(ne)]);
-  if(g){notes.push(['hour','vio','Грейс завершится','прежний тариф вернётся']);rsS=!!(p.rs||C.reset||u.st==='LIMITED');}
+  if(g){notes.push(grNote(u));rsS=!g.w&&!!(p.rs||C.reset||u.st==='LIMITED');}
   if(u.st==='DISABLED')notes.push(['power','warn','Останется выключенным','включите отдельно']);
   else if(!g&&u.st==='EXPIRED')notes.push(['check','ok','Станет «Активен»','срок — от сегодня']);
   if(fcPend(u.su))notes.push(['hour','info','Отсчёт от подключения отменится','срок будет таким, как здесь']);
@@ -552,8 +556,8 @@ function ovHtml(u){
  }
  if(g){
   h+='<div class="ux-gb"><div class="h">'+ico('hour',18)+'В грейсе до '+fdt(g.until*1000)+' · '+rel(g.until*1000)+'</div>'+
-  '<p>'+(g.oexp?'Подписка истекла '+fdt(g.oexp*1000)+'. ':'')+'При продлении вернётся прежний тариф:</p>'+graceRows(u,g)+
-  '<div class="acts"><button type="button" class="wb pri sm" data-a="restore" data-w="users:update">'+ico('back')+'Вернуть тариф и продлить…</button></div></div>';
+  '<p>'+(g.oexp?'Подписка истекла '+fdt(g.oexp*1000)+'. ':'')+(g.w?'Грейс ведёт бот, при продлении он вернёт прежний тариф'+(g.k?':':'.'):'При продлении вернётся прежний тариф:')+'</p>'+(g.w&&!g.k?'':graceRows(u,g))+
+  '<div class="acts"><button type="button" class="wb pri sm" data-a="'+(g.w?'ext':'restore')+'" data-w="users:update">'+(g.w?ico('calp')+'Продлить…':ico('back')+'Вернуть тариф и продлить…')+'</button></div></div>';
  }
  h+='<div id="uxDkW">'+dkHtml(u)+'</div>';
  var sqs=u.sq.map(function(id){return '<span class="ux-sq'+(id===GSQ?' gr':'')+'">'+esc(sqName(id))+'</span>';}).join(' ');
@@ -1440,14 +1444,14 @@ function errs(){
  if(F.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(F.email))E.email='Неверный email';
  if(F.tg&&!/^\d{1,15}$/.test(F.tg))E.tg='Только цифры';
  if(F.hw!==null&&F.hw!==0&&!(F.hw>=1))E.hw='Укажите число';
- if(!cr&&isGr(CARD.u)&&CARD.restore&&Math.abs(F.exp-CARD.O.exp)<60000)E.exp='Поставьте новую дату';
+ if(!cr&&isOwn(CARD.u)&&CARD.restore&&Math.abs(F.exp-CARD.O.exp)<60000)E.exp='Поставьте новую дату';
  return E;
 }
 function fsec(ic,t,body){return '<div class="ux-fs"><div class="t">'+ico(ic)+t+'<span class="sp"></span></div>'+body+'</div>';}
-function was(){var u=CARD.u;if(CARD.create||!u||!isGr(u)||!CARD.restore)return '';return ' <span class="ux-was">прежнее</span>';}
+function was(){var u=CARD.u;if(CARD.create||!u||!isOwn(u)||!CARD.restore)return '';return ' <span class="ux-was">прежнее</span>';}
 function formHtml(create){
- if(!CARD.F){CARD.F=create?newF():snapF(CARD.u);CARD.O=create?newF():snapF(CARD.u);if(!create&&isGr(CARD.u)&&CARD.restore)graceF(gInfo(CARD.u),CARD.F);if(create&&META&&!CARD.F.sq.length){}}
- var F=CARD.F,u=CARD.u,gr=!create&&isGr(u),h='';
+ if(!CARD.F){CARD.F=create?newF():snapF(CARD.u);CARD.O=create?newF():snapF(CARD.u);if(!create&&isOwn(CARD.u)&&CARD.restore)graceF(gInfo(CARD.u),CARD.F);if(create&&META&&!CARD.F.sq.length){}}
+ var F=CARD.F,u=CARD.u,gr=!create&&isOwn(u),h='';
  if(create)h+='<div class="ux-dh"><div class="r1"><div class="ux-av">'+ico('plus',20)+'</div><div><div class="nm">Новый пользователь</div><div class="id">Создаётся в панели Remnawave</div></div><button type="button" class="ux-ib x" data-close aria-label="Закрыть">'+ico('x',18)+'</button></div></div>';
  h+='<div class="ux-db" id="uxForm">';
  if(create){
@@ -1459,6 +1463,7 @@ function formHtml(create){
   (CARD.restore?graceRows(u,g):'<p style="font-size:.82rem">Грейс завершится, сохранятся значения из формы.</p>')+
   '<label class="ux-opt" style="margin-top:.7rem"><input type="checkbox" class="ux-cbx" id="fResetTr"'+(CARD.resetTr||fr?' checked':'')+(fr?' disabled':'')+'><span><b>Сбросить использованный трафик</b><span class="d">'+(fr?'«Лимит» снимается только сбросом трафика.':'Как при обычном выходе из грейса.')+'</span></span></label></div>';
  }
+ if(!create&&isGr(u)&&!gr)h+='<div class="ux-gb"><div class="h">'+ico('hour',18)+'В грейсе до '+fdt(gInfo(u).until*1000)+'</div><p style="margin-bottom:0">Грейс ведёт бот. Новая дата завершит грейс, прежний тариф вернёт бот.</p></div>';
  h+=fsec('cal','Срок и статус',
   '<div class="ux-g2"><div class="ux-f"><label for="fExp">Дата окончания'+(gr&&CARD.restore?' <span class="ux-was">новая</span>':'')+'</label><input type="datetime-local" id="fExp" value="'+dlv(F.exp)+'"><div class="ux-err" data-e="exp"></div>'+
   '<div class="ux-pre">'+[[1,'+1 мес'],[3,'+3 мес'],[6,'+6 мес'],[12,'+1 год']].map(function(p){return '<button type="button" data-mon="'+p[0]+'">'+p[1]+'</button>';}).join('')+'<button type="button" data-mon="2099">2099</button></div>'+
@@ -1481,7 +1486,7 @@ function formHtml(create){
  var sqList=META?META.sq:null;
  h+=fsec('net','Доступ'+was(),
   '<div class="ux-f"><label>Внутренние сквады</label>'+(sqList?'<div class="ux-sqg" id="fSq">'+sqList.map(function(s){var on=F.sq.indexOf(s.uuid)>-1;return '<label class="ux-sqi'+(on?' on':'')+(s.uuid===GSQ?' gr':'')+'"><input type="checkbox" class="ux-cbx" value="'+esc(s.uuid)+'"'+(on?' checked':'')+'><span class="nm">'+esc(s.name)+'</span><span class="c" data-tip="Пользователей в скваде">'+(s.members||0)+'</span></label>';}).join('')+'</div>':'<div class="ux-load">Загрузка сквадов…</div>')+
-  (F.sq.indexOf(GSQ)>-1&&GSQ?'<div class="hint2" style="color:var(--c-violet-fg)">Грейс-сквад обычно ставит и снимает прослойка.</div>':'')+'</div>'+
+  (F.sq.indexOf(GSQ)>-1&&GSQ?'<div class="hint2" style="color:var(--c-violet-fg)">Грейс-сквад обычно ставит и снимает '+(C.gw?'бот':'прослойка')+'.</div>':'')+'</div>'+
   '<div class="ux-f" style="margin-top:.8rem;max-width:22rem"><label for="fEx">Внешний сквад</label><select id="fEx"><option value="">— нет —</option>'+(META?META.ex.map(function(x){return '<option value="'+esc(x.uuid)+'"'+(F.ex===x.uuid?' selected':'')+'>'+esc(x.name)+'</option>';}).join(''):(F.ex?'<option value="'+esc(F.ex)+'" selected>'+esc(exName(F.ex))+'</option>':''))+'</select></div>');
  h+=fsec('tag','Метки и контакты',
   '<div class="ux-g2"><div class="ux-f"><label for="fTag">Тег</label><input type="text" id="fTag" class="mono" value="'+esc(F.tag)+'" placeholder="VIP" maxlength="16" spellcheck="false"><div class="ux-err" data-e="tag"></div></div>'+
@@ -1512,7 +1517,7 @@ function bindForm(create){
   var sw=$('fSt');if(sw&&create){if(F.fc){F.status='ACTIVE';sw.checked=true;}sw.disabled=!!F.fc;}
   var ft=$('fFcT');if(ft)ft.innerHTML=!C.wh?'Нужен вебхук панели — сначала задайте «Секрет вебхука» во вкладке «Подключение».':(!canW('users:update')?esc(roTip('users:update'))+' — дату по подключению записать не выйдет.':(F.fc&&F.exp>now()?'Ждём подключения до <b>'+fdt(fcWait(F))+'</b>'+(fcDur(F)>FC_MAX?' (не дольше 30 дней)':'')+'. Не подключится — истечёт как обычно.':'Пользователь сразу активен, а срок начнёт идти, когда он впервые подключится.'));
   var c=$('fChg');if(c){if(create)c.textContent=Object.keys(E).length?'Исправьте поля, отмеченные красным':'';else c.innerHTML=d.length?'Изменено: <b>'+d.length+'</b> · '+d.map(function(k){return LBL[k].toLowerCase();}).join(', '):'Нет изменений';}
-  var s=$('fSave');if(s){var sc=create?'users:create':'users:update';s.disabled=!canW(sc)||(!create&&(!!Object.keys(allE).length||!d.length));if(!create)s.textContent=isGr(u)&&grTouch(d)&&CARD.restore?'Вернуть тариф и сохранить':'Сохранить';}
+  var s=$('fSave');if(s){var sc=create?'users:create':'users:update';s.disabled=!canW(sc)||(!create&&(!!Object.keys(allE).length||!d.length));if(!create)s.textContent=isOwn(u)&&grTouch(d)&&CARD.restore?'Вернуть тариф и сохранить':'Сохранить';}
  }
  CARD.upd=upd;
  var on=function(id,ev,fn){var el=$(id);if(el)el.addEventListener(ev,fn);};
@@ -1536,7 +1541,7 @@ function bindForm(create){
  on('fDesc','input',function(){F.desc=this.value;upd();});
  on('fAdd','input',function(){F.addsub=this.value.trim();upd();});on('fAdd','blur',function(){touch('addsub');upd();});
  on('fNolog','change',function(){F.nolog=this.checked;});
- on('fTpl','change',function(){F.tpl=this.value;var x=bySu(this.value);if(x){var s=snapF(x);F.sq=s.sq.filter(function(q){return q!==GSQ;});F.tl=s.tl;F.ts=s.ts;F.hw=s.hw;F.ex=s.ex;F.tag=s.tag;if(isGr(x))graceF(gInfo(x),F);}var sc=$('uxForm').scrollTop;drawCard();$('uxForm').scrollTop=sc;});
+ on('fTpl','change',function(){F.tpl=this.value;var x=bySu(this.value);if(x){var s=snapF(x);F.sq=s.sq.filter(function(q){return q!==GSQ;});F.tl=s.tl;F.ts=s.ts;F.hw=s.hw;F.ex=s.ex;F.tag=s.tag;if(isGr(x)&&(isOwn(x)||gInfo(x).k))graceF(gInfo(x),F);}var sc=$('uxForm').scrollTop;drawCard();$('uxForm').scrollTop=sc;});
  on('fRestore','change',function(){CARD.restore=this.checked;var keep={exp:F.exp,status:F.status,tag:F.tag,desc:F.desc,tg:F.tg,email:F.email};CARD.F=snapF(CARD.u);Object.keys(keep).forEach(function(k){CARD.F[k]=keep[k];});if(CARD.restore)graceF(gInfo(CARD.u),CARD.F);var sc=$('uxForm').scrollTop;drawCard();$('uxForm').scrollTop=sc;});
  on('fResetTr','change',function(){CARD.resetTr=this.checked;});
  on('fRevert','click',function(){CARD.F=null;CARD.touched={};drawCard();});
@@ -1548,9 +1553,10 @@ function bindForm(create){
  upd();
 }
 function doSave(){
- var u=CARD.u,F=CARD.F,O=CARD.O,d=diffList(),gr=isGr(u)&&grTouch(d),rs=gr&&(CARD.resetTr||(CARD.restore&&u.st==='LIMITED'));if(!d.length)return;
+ var u=CARD.u,F=CARD.F,O=CARD.O,d=diffList(),gr=isOwn(u)&&grTouch(d),rs=gr&&(CARD.resetTr||(CARD.restore&&u.st==='LIMITED'));if(!d.length)return;
  var notes=[];
  if(gr)notes.push(['hour','vio','Грейс завершится',CARD.restore?'прежний тариф вернётся':'сохранятся значения из формы']);
+ if(isGr(u)&&!isOwn(u)&&d.indexOf('exp')>-1)notes.push(grNote(u));
  if(rs)notes.push(['reset','info','Трафик обнулится','сейчас '+fb(u.used)]);
  if(gr&&u.st==='DISABLED'&&F.status!=='ACTIVE')notes.push(['power','warn','Останется выключенным','статус в форме не менялся']);
  if(fcPend(u.su)&&d.indexOf('exp')>-1)notes.push(['hour','info','Отсчёт от подключения отменится','срок будет таким, как в форме']);

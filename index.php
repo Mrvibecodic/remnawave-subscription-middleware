@@ -548,7 +548,8 @@ foreach ($grabbed_headers as $name => $value) {
     header($name . ': ' . $value);
 }
 $is_grace = ($short_uuid !== '' && grace_is_active($short_uuid));
-if ($is_grace && !grace_external_active() && ($ga = grace_announce()) !== '') {
+// Когда грейс ведёт бот, заголовки остаются такими, как их отдала панель.
+if ($is_grace && !grace_watch_active() && !grace_external_active() && ($ga = grace_announce()) !== '') {
     header('announce: ' . rules_encode_value('announce', $ga));
 }
 echo $response;

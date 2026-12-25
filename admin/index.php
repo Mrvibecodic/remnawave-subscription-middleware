@@ -1253,6 +1253,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && is_auth()) {
 
     if ($action === 'save_grace') {
         set_setting('grace_squad_enabled', isset($_POST['grace_squad_enabled']) ? '1' : '0');
+        set_setting('grace_watch', isset($_POST['grace_watch']) && !isset($_POST['grace_squad_enabled']) ? '1' : '0');
         set_setting('grace_squad_uuid', trim($_POST['grace_squad_uuid'] ?? ''));
         $gb = (float) str_replace(',', '.', (string) ($_POST['grace_traffic_gb'] ?? '0'));
         set_setting('grace_traffic_bytes', (string) (int) round(max(0, $gb) * 1073741824));
@@ -2037,7 +2038,10 @@ $nolog_set = [];
 if ($tab === 'users' && $ux_view === '') {
     $users_t0 = time();
     $users = remnawave_all_users($users_err);
-    if ($users_err === '' && remnawave_url() !== '' && remnawave_token() !== '') panel_users_feed($users, $users_t0);
+    if ($users_err === '' && remnawave_url() !== '' && remnawave_token() !== '') {
+        panel_users_feed($users, $users_t0);
+        if (function_exists('grace_watch_sync')) grace_watch_sync($users);
+    }
     $nolog_set = nolog_shortuuids();
 }
 $addsub_links = [];
@@ -2201,11 +2205,19 @@ if ($tab === 'sysinfo') {
 }
 
 $grace_list = [];
+$grace_watch_err = '';
 if ($db_ok && $tab === 'grace_users') {
     ensure_grace_table();
     $gr_tail = ', ' . sql_epoch('created_at') . ' AS created_epoch FROM grace_users ORDER BY grace_until DESC LIMIT 500';
     try { $grace_list = $pdo->query('SELECT short_uuid, username, grace_until, ended_ts, created_at' . $gr_tail)->fetchAll(); }
     catch (Throwable $e) { try { foreach ($pdo->query('SELECT *' . $gr_tail) as $r) $grace_list[] = $r; } catch (Throwable $e) {} }
+    if (grace_watch_active()) {
+        // Из своего грейса остаются только незаконченные: их тариф ещё вернёт прослойка.
+        $grace_watch_err = grace_watch_refresh();
+        $grace_list = array_column(array_filter($grace_list, static fn($r) => (int) ($r['ended_ts'] ?? 0) <= 0), null, 'short_uuid');
+        foreach (grace_watch_rows() as $r) $grace_list[$r['short_uuid']] ??= $r + ['ended_ts' => grace_watch_live($r) ? 0 : 1,
+            'created_at' => $r['since_ts'] ? date('Y-m-d H:i', (int) $r['since_ts']) : '—', 'created_epoch' => $r['since_ts']];
+    }
 }
 
 $blocked_text  = implode("\n", get_blocked_remarks());

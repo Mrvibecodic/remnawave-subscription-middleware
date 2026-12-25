@@ -22,9 +22,15 @@
             <input type="hidden" name="action" value="save_grace">
             <div class="set-row">
                 <div class="set-info"><div class="set-t">Включить грейс-сквад</div><div class="set-d">На <code>user.expired</code> переносить истёкшего в ограниченный сквад вместо обычного истечения.</div></div>
-                <label class="switch"><input type="checkbox" name="grace_squad_enabled" <?= grace_squad_enabled()?'checked':'' ?>><span class="sl"></span></label>
+                <label class="switch"><input type="checkbox" name="grace_squad_enabled" data-reload onchange="if(this.checked)this.form.elements.grace_watch.checked=false" <?= grace_squad_enabled()?'checked':'' ?>><span class="sl"></span></label>
+            </div>
+            <?php $gw_on = setting('grace_watch', '0') === '1' && !grace_squad_enabled(); ?>
+            <div class="set-row">
+                <div class="set-info"><div class="set-t">Грейс ведёт бот — только отслеживать</div><div class="set-d">Прослойка никого не переводит и ничего не меняет в панели, а показывает в грейсе тех, кто стоит в выбранном скваде. Нужен вебхук панели. Выберите тот же сквад, что задан для грейса в боте: в тарифах его быть не должно. На время грейса вторая подписка, закреплённые WG / AWG и подмены хостов не выдаются.</div></div>
+                <label class="switch"><input type="checkbox" name="grace_watch" data-reload onchange="if(this.checked)this.form.elements.grace_squad_enabled.checked=false" <?= $gw_on ? 'checked' : '' ?>><span class="sl"></span></label>
             </div>
             <label style="margin-top:1.25rem;display:block">Сквад для истёкших</label>
+            <?php if ($gw_on && grace_squad_uuid() === ''): ?><div class="warn">Выберите сквад — без него отслеживать некого.</div><?php endif; ?>
             <?php if ($grace_squads_err !== ''): ?>
                 <div class="warn">Не удалось получить список сквадов: <?= h($grace_squads_err) ?>. Проверьте URL и токен в «Подключении».</div>
             <?php elseif (!$grace_squads): ?>
@@ -40,6 +46,7 @@
                 <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+            <div<?= $gw_on ? ' hidden' : '' ?>>
             <div class="row" style="margin-top:1rem">
                 <div><label>Грейс, дней <span class="hint">пусто — значение по умолчанию</span></label><input type="number" name="grace_days" min="0" value="<?= h((string) setting('grace_days','')) ?>" placeholder="<?= h(expired_grace_days()) ?>"></div>
                 <div><label>Лимит трафика, ГБ <span class="hint">0 — без лимита</span></label><input type="text" name="grace_traffic_gb" value="<?= h(rtrim(rtrim(number_format(grace_traffic_bytes() / 1073741824, 2, '.', ''), '0'), '.')) ?>" placeholder="0"></div>
@@ -90,6 +97,7 @@
                         <div class="ga-c-body" id="ga-prev"></div>
                     </div>
                 </div>
+            </div>
             </div>
             <div style="margin-top:1.25rem"><button type="submit">💾 Сохранить</button></div>
         </form>

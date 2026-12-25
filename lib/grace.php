@@ -539,7 +539,11 @@ function grace_start($short, $username) {
     return 'grace_started';
 }
 
-function grace_cleanup($short) { grace_delete($short); grace_queue_drop($short); }
+function grace_cleanup($short) {
+    grace_delete($short);
+    grace_queue_drop($short);
+    if (function_exists('grace_watch_delete')) grace_watch_delete($short);
+}
 
 function grace_refresh_refs($limit = 200) {
     ensure_grace_table();
@@ -619,8 +623,10 @@ function grace_retry_pending($limit = 2) {
 
 function grace_is_active($short) {
     static $memo = [];
-    if ($short === '' || !grace_squad_active()) return false;
+    $watch = grace_watch_active();
+    if ($short === '' || (!$watch && !grace_squad_active())) return false;
     if (array_key_exists($short, $memo)) return $memo[$short];
+    if ($watch) return $memo[$short] = grace_watch_live(grace_watch_find($short));
     $r = grace_find($short);
     return $memo[$short] = ($r && !grace_ended($r) && (int) $r['grace_until'] > time());
 }

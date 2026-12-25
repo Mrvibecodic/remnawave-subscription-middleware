@@ -14,6 +14,7 @@ $ux_cfg = [
     'csrf'  => $token,
     't0'    => (int) ($users_t0 ?? time()),
     'gsq'   => grace_squad_uuid(),
+    'gw'    => grace_watch_active(),
     'reset' => grace_reset_traffic_on_exit(),
     'gr'    => (object) ua_grace_map(),
     'ovb'   => (object) $ux_ovb,
