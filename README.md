@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://mrvibecodic.github.io/subm/"><b>Документация</b></a> (наполняется)
+  <a href="https://mrvibecodic.github.io/subm/"><b>Документация</b></a>
   ·
   <a href="https://t.me/+2lmP1yhxpCE3MDcy"><b>Группа</b></a> — новости и релизы
   ·
@@ -18,9 +18,9 @@
 
 <p align="center">
   <img alt="status: beta" src="https://img.shields.io/badge/status-beta-e2b341">
-  <img alt="PHP 8.1+" src="https://img.shields.io/badge/PHP-8.1%2B-7c9cff">
+  <img alt="PHP 8.3+" src="https://img.shields.io/badge/PHP-8.3%2B-7c9cff">
   <img alt="docker: ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ed">
-  <img alt="Remnawave 2.7.4+ / 3.x" src="https://img.shields.io/badge/Remnawave-2.7.4%2B%20%2F%203.x-14b8a6">
+  <img alt="Remnawave 3.0+" src="https://img.shields.io/badge/Remnawave-3.0%2B-14b8a6">
 </p>
 
 ---
@@ -30,18 +30,18 @@
 Прослойка забирает подписку у панели, применяет свои правила и отдаёт ответ VPN-клиенту. Ссылки у пользователей остаются прежними, если она стоит на домене подписки, или выдаются новые на домене зеркала. В комплекте идёт веб-админка поверх API панели.
 
 * **Зеркало подписок** — клиенты ходят на ваш домен, даже если домен панели у них не открывается.
-* **Грейс вместо отключения** — истёкший пользователь на время попадает в ограниченный сквад.
+* **Грейс вместо отключения** — истёкший пользователь на время попадает в ограниченный сквад. Если грейс уже ведёт бот, прослойка только отслеживает его.
 * **Блокировка устройств по HWID**, лог запросов, сессии и аномалии по IP.
 * **Доп. конфиги по сквадам** — WireGuard, AmneziaWG до 3.1, VLESS — и слияние двух подписок в одну ссылку.
-* **Админка** — пользователи, устройства, логи, брендинг, чат поддержки, пересылка вебхуков.
+* **Админка** — пользователи, устройства, логи, брендинг, чат поддержки с фото, пересылка вебхуков, бэкап по расписанию.
 * **Для [Clod Clash](https://github.com/Mrvibecodic/clod-clash)** — защищённый канал подписки и статистика узлов; [приложение для Android](https://github.com/Mrvibecodic/submw-android) с уведомлениями.
 
 ## Стек
 
-* PHP 8.1+ без фреймворков и сторонних зависимостей.
-* Docker-образ `ghcr.io/mrvibecodic/remnawave-subscription-middleware` (nginx + PHP-FPM): `v1` — стабильный, `dev` — тестовый. Без Docker — любой хостинг с PHP, Apache или nginx.
+* PHP 8.3+ без фреймворков и сторонних зависимостей.
+* Docker-образ `ghcr.io/mrvibecodic/remnawave-subscription-middleware` (nginx + PHP-FPM): `v1` — стабильный, `dev` — тестовый. Без Docker — сервер или хостинг с PHP-FPM и nginx или Caddy.
 * База данных: SQLite по умолчанию, MySQL / MariaDB по выбору.
-* Панель Remnawave 2.7.4+ и 3.x — через её API и вебхуки.
+* Панель Remnawave 3.0+ — через её API и вебхуки.
 
 ## Установка
 
